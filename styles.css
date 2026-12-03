@@ -2438,7 +2438,8 @@ body{ background-image:none; letter-spacing:-0.005em; font-variant-numeric:tabul
 /* Logoet: navnet står stadig i Newsreader; kurslinjen og flisen i accentfarven. */
 .brand-name{ font-family:var(--font-brand); }
 .brand-o .logo-line{ fill:var(--akt); stroke:var(--akt); }
-.brand-logo .logo-tile, .brand-logo .logo-gap{ fill:var(--accent-solid); stroke:var(--accent-solid); }
+/* Samme ametyst-gradient som app-ikonet (defs i index.html). */
+.brand-logo .logo-tile, .brand-logo .logo-gap{ fill:url(#brandTile); stroke:url(#brandTile); }
 .brand-logo .logo-glyph{ fill:#FFFFFF; }
 .brand-logo .logo-line{ fill:#FFFFFF; stroke:#FFFFFF; }
 

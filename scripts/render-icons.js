@@ -8,7 +8,7 @@
  *   ikonet til en cirkel eller en anden form uden at skære i det.
  *
  * App-ikonet findes i tre farver, som man vælger mellem i indstillingerne (se js/pwa.js):
- * grøn (standard, i icons/), sort (icons/black/) og hvid (icons/white/). Hver farve får
+ * ametyst (standard, i icons/), midnat (icons/black/) og hvid (icons/white/). Hver farve får
  * sit eget manifest (manifest-black.webmanifest ...), som peger på dens ikoner.
  */
 const fs = require('fs');
@@ -18,24 +18,28 @@ const { chromium } = require('@playwright/test');
 const ICONS = path.join(__dirname, '..', 'icons');
 const source = fs.readFileSync(path.join(ICONS, 'icon.svg'), 'utf8');
 
-/** Farverne i hver variant: flade, O, kurslinje (luften om linjen har fladens farve). */
+/**
+ * Farverne i hver variant: flade (to farver = gradient fra øverst til venstre), O og kurslinje.
+ * Luften om linjen har fladens farve, så den følger gradienten. Mappen black/ hedder "Midnat" i appen.
+ */
 const VARIANTS = {
-    green: {dir: '', tile: '#0B6B4F', glyph: '#FFFFFF', line: '#FFFFFF'},
-    black: {dir: 'black', tile: '#151517', glyph: '#EDEDEE', line: '#3CC08E'},
-    white: {dir: 'white', tile: '#FCFBF8', glyph: '#14231C', line: '#0B7A55'}
+    ametyst: {dir: '', tile: ['#26188A', '#5B3BE8'], glyph: '#FFFFFF', line: '#FFFFFF'},
+    black: {dir: 'black', tile: '#15172A', glyph: '#F2F3FA', line: '#A88BFF'},
+    white: {dir: 'white', tile: '#FFFFFF', glyph: '#0E1022', line: '#5B3BE8'}
 };
 
-/** icon.svg (den grønne) omfarvet til en variant. */
+/** icon.svg (ametyst) omfarvet til en variant. */
 function recolor(svg, {tile, glyph, line}){
+    const [from, to] = Array.isArray(tile) ? tile : [tile, tile];
     return svg
-        .replace(/(<rect class="logo-tile"[^>]*fill=")#[0-9A-F]{6}/i, `$1${tile}`)
+        .replace(/(<stop class="tile-from"[^>]*stop-color=")#[0-9A-F]{6}/i, `$1${from}`)
+        .replace(/(<stop class="tile-to"[^>]*stop-color=")#[0-9A-F]{6}/i, `$1${to}`)
         .replace(/(<path class="logo-glyph"[^>]*fill=")#[0-9A-F]{6}/i, `$1${glyph}`)
-        .replace(/<g class="logo-gap" fill="#[0-9A-F]{6}" stroke="#[0-9A-F]{6}"/i, `<g class="logo-gap" fill="${tile}" stroke="${tile}"`)
         .replace(/<g class="logo-line" fill="#[0-9A-F]{6}" stroke="#[0-9A-F]{6}"/i, `<g class="logo-line" fill="${line}" stroke="${line}"`);
 }
 
 /** @param {{full?:boolean, markScale?:number, colors?:object}} opts */
-function variant({full = false, markScale = 1, colors = VARIANTS.green} = {}){
+function variant({full = false, markScale = 1, colors = VARIANTS.ametyst} = {}){
     let svg = recolor(source, colors);
     if(full) svg = svg.replace(/rx="\d+"/, 'rx="0"');
     if(markScale !== 1){
@@ -45,14 +49,14 @@ function variant({full = false, markScale = 1, colors = VARIANTS.green} = {}){
     return svg;
 }
 
-// Faneikonet (favicon) findes kun i grøn; app-ikonerne i alle tre farver.
+// Faneikonet (favicon) findes kun i ametyst; app-ikonerne i alle tre farver.
 const APP_ICONS = [
     {file: 'icon-192.png', size: 192},
     {file: 'icon-512.png', size: 512},
     {file: 'apple-touch-icon.png', size: 180, full: true},
     {file: 'icon-maskable-512.png', size: 512, full: true, markScale: 0.8}
 ];
-const OUTPUTS = [{file: 'favicon-32.png', size: 32, colors: VARIANTS.green}];
+const OUTPUTS = [{file: 'favicon-32.png', size: 32, colors: VARIANTS.ametyst}];
 for(const colors of Object.values(VARIANTS)){
     for(const icon of APP_ICONS) OUTPUTS.push({...icon, colors, file: path.join(colors.dir, icon.file)});
 }

@@ -10,7 +10,8 @@
 const WHATS_NEW = [
     {date: '2026-12-03', items: [
         'Nyt udseende, bygget til telefonen og med mørkt tema først. Nettoformuen står på et farvet kort øverst, dine mål vises som ringe, og hver kategori har sin egen farve.',
-        'På Formue ligger dine kategorier som kort i en tegnebog. På telefonen trykker du på et kort for at folde det ud.'
+        'På Formue ligger dine kategorier som kort i en tegnebog. På telefonen trykker du på et kort for at folde det ud.',
+        'Nyt app-ikon i ametyst. Under Indstillinger › Udseende og app kan du vælge Ametyst, Midnat eller Hvid, før du lægger appen på hjemmeskærmen.'
     ]},
     {date: '2026-10-17', items: [
         'Opsparing og afkast i Månedsoverblik: hvor meget af din fremgang der kom fra det, du sparer op, og hvor meget fra markedet.'
