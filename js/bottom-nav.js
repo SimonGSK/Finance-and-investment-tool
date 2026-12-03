@@ -11,7 +11,7 @@
 // Trackerne i den rækkefølge og med de navne, de har i arket.
 const TRACKERS = [['formue', 'Formuetracker'], ['portfolio', 'Porteføljetracker'], ['month', 'Månedsoverblik']];
 const TRACKER_SECTIONS = TRACKERS.map(([section]) => section);
-const TOOL_SECTIONS = ['tools', 'housing', 'budget'];
+const TOOL_SECTIONS = ['tools', 'housing', 'budget', 'learn'];
 
 /**
  * Markerer fanen for den viste side i bundmenuen. Kaldes fra showSection.
@@ -55,7 +55,7 @@ function navSheetIcon(source){
     return (card || source.querySelector('svg'))?.cloneNode(true) || null;
 }
 
-/** @returns {HTMLElement[]} arket "Værktøjer": de tre grupper fra menukortet */
+/** @returns {HTMLElement[]} arket "Værktøjer": grupperne fra menukortet (Investering, Bolig & lån, Budget og Lær) */
 function toolsSheetContent(){
     const current = document.body.dataset.section;
     // Værktøjer, man har skjult (Indstillinger › Værktøjer), er heller ikke med her.

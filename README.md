@@ -28,8 +28,6 @@ The start page. Each key-figure card opens the page its number comes from (Formu
 
 **Skattegrænse** — Type in this year's numbers for your aktiedepot from your bank and see how close your aktieindkomst is to the 27 % limit (79.400 kr. in 2026, doubled for married couples), above which tax rises to 42 %. Aktieindkomst is realised gains minus losses, plus dividends and the year's gain on ETFs from the positive list (taxed on unrealised gains). Shows a progress bar, how much more gain you can realise at 27 %, and an estimated tax. The numbers are saved per tax year and included in the backup file. A simplified calculation; the annual tax statement is final.
 
-**Tips & viden** — A beginner's guide in foldable sections: before you start, account types (aktiedepot, ASK, pension, børneopsparing), tax and the positive-list lookup (search Skattestyrelsens list by ISIN or name, loaded only when you search), shares vs funds vs ETFs vs bonds, sectors and their volatility, risk, a glossary (afkast, udbytte, GAK …) and company key figures from easy (market value, revenue) to technical (EBITDA, free cash flow, net debt/EBITDA). General knowledge, not advice.
-
 ### Bolig & lån
 
 **Hvor meget kan jeg låne?** — The highest home price you can buy given three limits: savings covering at least a 5% down payment plus purchase costs (2026 tinglysning fees included), your debt factor, and optionally a maximum monthly payment. Shows which limit binds and a full breakdown of loans and monthly payments after interest deduction.
@@ -41,6 +39,16 @@ The start page. Each key-figure card opens the page its number comes from (Formu
 ### Budget
 
 Build a monthly budget from itemised posts in 15 categories plus your own, each edited in its own dialog. Posts can be monthly, quarterly, half-yearly or yearly. Shows the split across needs / wants / savings against the 50/30/20 rule, and projects yearly savings. **Udskriv overblik** prints (or saves as PDF) a one-page overview of net worth, budget, loans, goals and portfolio; **Download budget** saves a CSV (opens in Excel or Numbers) with every post per month and per year plus a 50/30/20 summary, e.g. to show a financial advisor.
+
+### Lær
+
+Reading pages for beginners, in foldable sections. Each section starts with a short "Kort sagt" summary, the figures are drawn in the theme's colours (dark and light), and every page ends with a note that it is general knowledge, not advice.
+
+**Tips & viden** — A beginner's guide in foldable sections: before you start, account types (aktiedepot, ASK, pension, børneopsparing), tax and the positive-list lookup (search Skattestyrelsens list by ISIN or name, loaded only when you search), shares vs funds vs ETFs vs bonds, sectors and their volatility, risk, a glossary (afkast, udbytte, GAK …) and company key figures from easy (market value, revenue) to technical (EBITDA, free cash flow, net debt/EBITDA). General knowledge, not advice.
+
+**Fundamental analyse** — What a company is worth, using one made-up company (Eksempel A/S) throughout so every ratio is worked out from the same numbers: from revenue to profit (EBITDA, EBIT, margins), P/E, P/B and EV/EBITDA, debt and the balance sheet, free cash flow, dividends and buybacks, moats, reading an annual report in ten minutes, and common pitfalls.
+
+**Teknisk analyse** — Reading a price chart: candles, trend, support and resistance, moving averages, volume, RSI and MACD at a basic level, and an honest section on the limits (momentum is the best-documented effect; most simple rules and most day traders do not beat buying and holding after costs). The charts are made-up examples; the moving average and RSI are calculated from the same made-up prices.
 
 ### Månedsoverblik
 
@@ -77,7 +85,7 @@ The page is **responsive**: one layout that adapts to the space available rather
 - **Phones (below 640 px).** Body text is about 14.5 px and small text never under 12 px, in line with Apple's and Material Design's type scales. Form fields stay at 16 px so iPhone doesn't zoom in. Cards are tighter (8 px apart, slightly smaller headings), charts have a landscape shape (roughly 4:3), long explanations are folded, and **Tilføj datapunkt** in Formue and Portefølje starts folded until you open it (then it's remembered).
 - **Themes.** The light theme is forest green on warm off-white; the dark theme is black and greys with the same green and red.
 - **Explanations behind "?".** Cards show their numbers; the text that explains them (a subtitle, a "Hvorfor …?" fold or a help text, marked `data-card-help` in the HTML) sits behind a small "?" in the card's top-right corner and opens at the top of the card, like the "?" next to fields ([`js/card-help.js`](js/card-help.js)). Cards that are themselves an explanation, such as *Om 4%-reglen* and *Regler og antagelser*, stay as they are.
-- **Keyboard shortcuts (computer).** `1`–`7` open the menu items in their order, `N` a new monthly status, `B` hides or shows amounts, `←`/`→` change month in Månedsoverblik and `?` lists them all ([`js/shortcuts.js`](js/shortcuts.js)). They never fire while typing in a field, with a dialog or sheet open, behind the code lock, or together with Cmd/Ctrl/Alt, so a number typed into a field stays in the field and Cmd+1 still switches browser tabs.
+- **Keyboard shortcuts (computer).** `1`–`8` open the menu items in their order, `N` a new monthly status, `B` hides or shows amounts, `←`/`→` change month in Månedsoverblik and `?` lists them all ([`js/shortcuts.js`](js/shortcuts.js)). They never fire while typing in a field, with a dialog or sheet open, behind the code lock, or together with Cmd/Ctrl/Alt, so a number typed into a field stays in the field and Cmd+1 still switches browser tabs.
 - **Fonts.** Newsreader for headings, key figures and the name, Manrope for text, and IBM Plex Mono for amounts in tables, charts and fields. They're hosted with the site (`@font-face` at the top of `styles.css`, preloaded in `index.html`).
 
 All colours, spacing and radii are variables at the top of [`styles.css`](styles.css). The redesign (top bar, menu card, Oversigt, themes and phone adjustments) is the last part of the file, after the original component styles.
@@ -141,7 +149,7 @@ js/tool3-fire.js        FIRE calculator
 js/tool4-portfolio.js   Portfolio tracker
 js/pension.js           Pension
 js/tax-tracker.js       Skattegrænse (27 %-grænsen for aktieindkomst)
-js/etf-tax.js           Positive-list lookup in Tips & viden
+js/etf-tax.js           Positive-list lookup in Tips & viden (under Lær)
 data/positivliste.json  Skattestyrelsens positive list (built by scripts/build-positivliste.py)
 js/loan-capacity.js     Hvor meget kan jeg låne?
 js/buy-vs-rent.js       Køb eller leje?
@@ -154,7 +162,7 @@ js/month-overview.js    Månedsoverblik: change per category for a month or a ye
 js/goals.js             Formue goals
 js/navigation.js        Menu, sections and tools, page header, settings dialog, reminders
 js/bottom-nav.js        Bottom bar and sheets on phones
-js/shortcuts.js         Keyboard shortcuts on computers (1-7, N, B, ?)
+js/shortcuts.js         Keyboard shortcuts on computers (1-8, N, B, ?)
 js/card-help.js         Card explanations behind a "?" in the corner
 js/sync.js              Backup file and syncing between devices (merge, not overwrite)
 js/app-lock.js          Kodelås: lock screen, code and Face ID / fingerprint
