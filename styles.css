@@ -7,30 +7,43 @@
 @font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:500; font-display:swap; src:url(fonts/ibm-plex-mono-500.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 @font-face{ font-family:'IBM Plex Mono'; font-style:normal; font-weight:600; font-display:swap; src:url(fonts/ibm-plex-mono-600.woff2) format('woff2'); unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
-/* ---- Tokens ---- */
+/* ---- Tokens ----
+   Juvel: mørkt tema først, bygget til telefonen. Næsten sort grund med en tone af blå,
+   juveltoner til kategorierne og ametyst som accent. Grøn og rød betyder kun op og ned. */
 :root{
-    /* Mørkt tema: næsten sort baggrund, mørkegrå kort og grå tekst, med samme grønne
-       og røde toner som det lyse tema (lidt lysere, så de kan læses på sort). */
-    --bg:#0B0B0C;
-    --panel:#151517;
-    --panel-sunken:#0F0F11;
-    --panel-hover:#1C1C1F;
-    --border:#27272B;
-    --border-strong:#36363C;
-    --text:#EDEDEE;
-    --muted:#A3A3AB;
-    --subtle:#80808A;
-    --ask:#C8924A;
-    --pos:#3CC08E;
-    --akt:#1F9D6F;
-    --akt-soft:#1F9D6F22;     /* 22 (ikke mere): grøn tekst på den grønne baggrund skal have kontrast 4,5 */
-    --on-akt:#0B0B0C;      /* mørk tekst på grønne knapper: bedre kontrast end hvid */
-    --cross:#E0655A;
-    --neutral-series:#6F7179;
-    --chart-grid:#1F1F23;
-    --tooltip-bg:#1A1A1D;
-    --glow:rgba(31,157,111,0.05);
+    --bg:#0A0B14;
+    --panel:#15172A;
+    --panel-sunken:#0F1120;
+    --panel-hover:#1E2138;
+    --border:#262A44;
+    --border-strong:#353A5C;
+    --text:#F2F3FA;
+    --muted:#AEB3CF;
+    --subtle:#8A90B0;
+    --ask:#F4B740;            /* anden serie i graferne (guld) */
+    --pos:#34D399;            /* op */
+    --akt:#A88BFF;            /* accent som tekst, linjer og den første serie i graferne */
+    --akt-soft:rgba(168,139,255,0.16);
+    --on-akt:#0A0B14;         /* mørk tekst på den lyse ametyst: kontrast over 7 */
+    --accent-solid:#6E4CF5;   /* fyldte hovedknapper og +-knappen, med hvid tekst */
+    --on-accent:#FFFFFF;
+    --cross:#FF7A93;          /* ned */
+    --neutral-series:#6B7194;
+    --chart-grid:#20233A;
+    /* Én fast farve pr. formuekategori. Afprøvet for farveblindhed i rækkefølgen
+       Kontanter, Aktier, Pension, Friværdi, Andet, Gæld (blå og violet skilles ad i lyshed). */
+    --cat-kontanter:#F4B740; --cat-aktier:#3F6FFF; --cat-pension:#B88EFF;
+    --cat-frivaerdi:#1FB5A8; --cat-andet:#C9CDE3; --cat-gaeld:#F0597F;
+    /* Mål-ringene på Oversigt */
+    --ring-1:#A88BFF; --ring-2:#F4B740; --ring-3:#3F6FFF;
+    --ring-track:rgba(255,255,255,0.08);
+    /* Hovedkortet (nettoformuen): dyb ametyst i begge temaer, med lys tekst */
+    --hero-1:#26188A; --hero-2:#5B3BE8;
+    --tooltip-bg:#1E2138;
+    --bar:rgba(13,14,26,0.86);
+    --glow:transparent;
 
+    --card-shadow:none;
     --shadow-sm:0 1px 2px rgba(0,0,0,0.40);
     --shadow-md:0 8px 24px -8px rgba(0,0,0,0.60);
     --shadow-lg:0 28px 60px -20px rgba(0,0,0,0.80);
@@ -38,37 +51,48 @@
     --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
     --r-sm:10px; --r-md:14px; --r-lg:18px; --r-pill:999px;
 
-    --font-display:'Newsreader',Georgia,serif;
-    --font-sans:'Manrope',system-ui,sans-serif;
-    --font-mono:'IBM Plex Mono',ui-monospace,monospace;
+    /* Systemets skrift (SF Pro på iPhone og Mac). Newsreader bruges kun til navnet i logoet. */
+    --font-system:-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
+    --font-display:var(--font-system);
+    --font-sans:var(--font-system);
+    --font-mono:var(--font-system);
+    --font-brand:'Newsreader',Georgia,serif;
 
     --ease:cubic-bezier(0.4,0,0.2,1);
 }
 [data-theme="light"]{
-    /* Lyst tema: dyb skovgrøn som hovedfarve, varm råhvid baggrund og en gyldenbrun sekundærfarve. */
-    --bg:#F3F1EB;
-    --panel:#FCFBF8;
-    --panel-sunken:#F0EDE5;
-    --panel-hover:#F6F4EE;
-    --border:#E4E0D5;
-    --border-strong:#CFC9BA;
-    --text:#14231C;
-    --muted:#4B5A52;
-    --subtle:#606C66;         /* kontrast 4,5 også på den mørkeste flade (--panel-sunken) */
-    --ask:#9A6A2C;
-    --akt:#0B6B4F;
-    --akt-soft:#0B6B4F14;
+    /* Lyst tema: kølig lysegrå grund, hvide kort med en blød skygge, dybere juveltoner. */
+    --bg:#F2F3F8;
+    --panel:#FFFFFF;
+    --panel-sunken:#F4F5FA;
+    --panel-hover:#F7F8FC;
+    --border:#E4E6EF;
+    --border-strong:#CBCFDD;
+    --text:#0E1022;
+    --muted:#545A78;
+    --subtle:#646A8A;         /* kontrast 4,5 også på --panel-sunken */
+    --ask:#96620A;
+    --akt:#5B3BE8;
+    --akt-soft:rgba(91,59,232,0.10);
     --on-akt:#FFFFFF;
-    --pos:#0B7A55;
-    --cross:#B4473A;
-    --neutral-series:#8A958F;
-    --chart-grid:#E8E4DA;
+    --accent-solid:#5B3BE8;
+    --on-accent:#FFFFFF;
+    --pos:#087A50;
+    --cross:#C02E58;
+    --neutral-series:#8A90AA;
+    --chart-grid:#ECEEF4;
+    --cat-kontanter:#C98612; --cat-aktier:#2457E6; --cat-pension:#9A72F0;
+    --cat-frivaerdi:#0B8F86; --cat-andet:#B3B7CC; --cat-gaeld:#D0406B;
+    --ring-1:#5B3BE8; --ring-2:#C98612; --ring-3:#2457E6;
+    --ring-track:rgba(14,16,34,0.07);
     --tooltip-bg:#FFFFFF;
-    --glow:rgba(11,107,79,0.05);
+    --bar:rgba(255,255,255,0.9);
+    --glow:transparent;
 
-    --shadow-sm:0 1px 2px rgba(20,35,28,0.05);
-    --shadow-md:0 8px 24px -10px rgba(20,35,28,0.14);
-    --shadow-lg:0 28px 60px -22px rgba(20,35,28,0.20);
+    --card-shadow:0 1px 2px rgba(14,16,34,0.05), 0 8px 24px -14px rgba(14,16,34,0.14);
+    --shadow-sm:0 1px 2px rgba(14,16,34,0.05);
+    --shadow-md:0 8px 24px -10px rgba(14,16,34,0.14);
+    --shadow-lg:0 28px 60px -22px rgba(14,16,34,0.20);
 }
 
 *{box-sizing:border-box;}
@@ -352,8 +376,8 @@ h1{
     box-shadow:0 0 0 3px var(--akt-soft);
 }
 .limit-hint{
-    font-family:var(--font-mono);
-    font-size:11px;
+    font-size:13px;
+    line-height:1.45;
     color:var(--subtle);
     margin-top:var(--s2);
 }
@@ -1448,6 +1472,15 @@ table.data-table td.empty-cell{ text-align:left; color:var(--muted); white-space
 .eyebrow{ font-family:var(--font-sans); font-size:12px; font-weight:600; letter-spacing:0.14em; color:var(--subtle); }
 .panel-title-row{ display:flex; justify-content:space-between; align-items:flex-start; gap:var(--s3); margin-bottom:var(--s5); }
 .panel-title{ margin:0; font-family:var(--font-display); font-size:25px; font-weight:600; letter-spacing:-0.01em; color:var(--text); }
+/* Kort, der åbner med en lille etiket (fx Formuehistorik, Parametre), får samme overskrift
+   som kortene på Oversigt og Månedsoverblik. Etiketter inde i et kort (Aktiver, Gæld) er uændrede.
+   first-of-type, fordi kortets "?"-knap (card-help.js) lægges ind før etiketten. */
+.panel:not(.collapsible) > div.eyebrow:first-of-type:not(.eyebrow-section), .panel > .panel-head > .eyebrow{
+    font-family:var(--font-display); font-size:25px; font-weight:600; line-height:1.2; letter-spacing:-0.01em;
+    text-transform:none; color:var(--text); margin-bottom:var(--s4);
+}
+.panel > .panel-head > .eyebrow{ margin-bottom:0; }
+.panel > .chart-title{ margin-bottom:var(--s3); }
 .panel-sub{ margin:var(--s1) 0 0; font-size:15px; color:var(--muted); }
 .intro-banner{ background:var(--panel); border-color:var(--border); border-radius:var(--r-card); }
 
@@ -1540,7 +1573,7 @@ table.data-table td.empty-cell{ text-align:left; color:var(--muted); white-space
     .overview-kpis{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
     .stat .value{ font-size:24px; }
     .panel{ padding:20px; }
-    .panel-title{ font-size:21px; }
+    .panel-title, .panel:not(.collapsible) > div.eyebrow:first-of-type:not(.eyebrow-section), .panel > .panel-head > .eyebrow{ font-size:21px; }
     .ov-next li{ flex-direction:column; align-items:flex-start; gap:var(--s2); }
     .ov-chart-wrap{ height:220px; }
 }
@@ -1727,7 +1760,8 @@ table.data-table td.empty-cell{ text-align:left; color:var(--muted); white-space
     .stat .sub{ font-size:12px; margin-top:2px; }
     .overview-grid, .ov-side{ gap:var(--s3); margin-bottom:var(--s3); }
     .panel-title-row{ margin-bottom:var(--s3); }
-    .panel-title{ font-size:17px; }
+    .panel-title, .panel:not(.collapsible) > div.eyebrow:first-of-type:not(.eyebrow-section), .panel > .panel-head > .eyebrow{ font-size:17px; }
+    .panel:not(.collapsible) > div.eyebrow:first-of-type:not(.eyebrow-section){ margin-bottom:var(--s3); }
     .panel-sub{ font-size:12.5px; }
     .panel-toggle{ font-size:16px; }
     .ov-row{ font-size:13.5px; margin-bottom:6px; }
@@ -2149,7 +2183,7 @@ kbd{
     .stats, .overview-kpis, .compact-stats{ margin-bottom:var(--s2); }
     .overview-grid, .ov-side{ gap:var(--s2); margin-bottom:var(--s2); }
     .page-header h1{ font-size:20px; }
-    .panel-title{ font-size:16px; }
+    .panel-title, .panel:not(.collapsible) > div.eyebrow:first-of-type:not(.eyebrow-section), .panel > .panel-head > .eyebrow{ font-size:16px; }
     .tool-intro{ font-size:14px; }
     .explainer, .notice, .result-sub, .dialog-hint, .month-range{ font-size:13px; }
     .result-value{ font-size:22px; }
@@ -2386,3 +2420,176 @@ button.stat-link:hover .stat-go{ color:var(--akt); }
 @media (max-width:640px){
     #ovKpis .ov-spark{ display:none; }
 }
+
+/* Fordeling af aktiver på Formue: cirklen fylder ikke hele kortet på store skærme. */
+.chart-wrap:has(#netWorthChart){ flex:none; height:320px; min-height:0; }
+
+/* ==================================================================
+   Juvel (december 2026): mobil først og mørkt tema først, med juveltoner.
+   Bygger oven på lagene ovenfor; farverne og skriften kommer fra tokens øverst.
+   ================================================================== */
+:root{ --r-card:24px; }
+body{ background-image:none; letter-spacing:-0.005em; font-variant-numeric:tabular-nums; }
+::selection{ background:color-mix(in srgb, var(--akt) 35%, transparent); }
+:focus-visible{ outline-color:var(--akt); }
+
+/* Logoet: navnet står stadig i Newsreader; kurslinjen og flisen i accentfarven. */
+.brand-name{ font-family:var(--font-brand); }
+.brand-o .logo-line{ fill:var(--akt); stroke:var(--akt); }
+.brand-logo .logo-tile, .brand-logo .logo-gap{ fill:var(--accent-solid); stroke:var(--accent-solid); }
+.brand-logo .logo-glyph{ fill:#FFFFFF; }
+.brand-logo .logo-line{ fill:#FFFFFF; stroke:#FFFFFF; }
+
+/* Overskrifter: store, fede titler som i iOS. */
+.page-header h1, .legal-page h1{ font-size:34px; font-weight:700; letter-spacing:-0.03em; line-height:1.12; }
+.page-eyebrow{ font-size:13px; font-weight:600; letter-spacing:0.06em; color:var(--muted); }
+.panel-title, .panel:not(.collapsible) > div.eyebrow:first-of-type:not(.eyebrow-section), .panel > .panel-head > .eyebrow{
+    font-size:21px; font-weight:700; letter-spacing:-0.02em;
+}
+.dialog-title, .lock-title, .guide-subhead, .legal-page h2{ font-weight:700; letter-spacing:-0.02em; }
+.eyebrow{ font-size:12.5px; letter-spacing:0.06em; color:var(--muted); }
+.stat .value, .result-value, .year-fact dd, .savings-split-row dd{ font-weight:650; letter-spacing:-0.03em; }
+.stat .value{ font-size:28px; }
+
+/* Kort: ingen kant; i lyst tema en blød skygge. */
+.panel, .stat, .sidebar, .intro-banner{ border-color:transparent; box-shadow:var(--card-shadow); }
+.dialog{ border-color:transparent; border-radius:22px; }
+
+/* Knapper: afrundede rektangler; hovedknappen er fyldt ametyst. */
+.btn{ border-radius:14px; }
+.btn-primary, .btn-dark{ background:var(--accent-solid); border-color:var(--accent-solid); color:var(--on-accent); }
+.btn-primary:hover, .btn-dark:hover{ background:var(--accent-solid); filter:brightness(1.1); opacity:1; }
+.btn-secondary{ background:var(--panel-hover); border-color:transparent; }
+.btn-secondary:hover{ border-color:var(--border-strong); }
+
+/* Felter: fyldte flader uden kant, ametyst ring ved fokus. */
+.number-input, select.number-input, .field select, .field input[type=text], .field input[type=date]{
+    border-color:transparent; border-radius:12px; font-family:var(--font-system);
+}
+.number-input:hover{ border-color:var(--border-strong); }
+input[type=range]{ accent-color:var(--accent-solid); }
+
+/* Menuen (computer og tablet) */
+.nav-item{ border-radius:12px; }
+.nav-label{ letter-spacing:0.06em; }
+
+/* ---- Oversigt: nettoformuen på et ametyst-kort ---- */
+.ov-chart-panel{
+    color:#FFFFFF; box-shadow:0 20px 40px -24px rgba(0,0,0,0.65);
+    background:radial-gradient(120% 80% at 0% 0%, rgba(255,255,255,0.16), rgba(255,255,255,0) 55%), linear-gradient(155deg, var(--hero-1), var(--hero-2));
+}
+.ov-chart-panel .panel-title{ font-size:15px; font-weight:500; letter-spacing:0; color:rgba(255,255,255,0.8); }
+.ov-hero-value{ margin:6px 0 2px; font-size:44px; font-weight:650; letter-spacing:-0.035em; line-height:1.05; color:#FFFFFF; }
+.ov-hero-value[hidden]{ display:none; }
+.ov-hero-unit{ margin-left:6px; font-size:22px; font-weight:600; color:rgba(255,255,255,0.72); }
+.ov-chart-panel .panel-sub{ color:rgba(255,255,255,0.78); }
+.ov-chart-panel .ov-chart-change, .ov-chart-panel .ov-chart-change.is-up, .ov-chart-panel .ov-chart-change.is-down{
+    display:inline-flex; align-items:center; gap:6px; margin-top:10px; padding:4px 11px; border-radius:var(--r-pill);
+    background:rgba(255,255,255,0.16); color:#FFFFFF; font-weight:600;
+}
+.ov-chart-panel .ov-chart-change[hidden]{ display:none; }
+.ov-chart-panel .ov-chart-change.is-up::before, .ov-chart-panel .ov-chart-change.is-down::before{
+    content:''; width:10px; height:8px; background:currentColor; clip-path:polygon(50% 0, 100% 100%, 0 100%);
+}
+.ov-chart-panel .ov-chart-change.is-down::before{ transform:rotate(180deg); }
+.ov-chart-panel .period-select select{ background:rgba(255,255,255,0.16); color:#FFFFFF; }
+.ov-chart-panel .period-select select option{ color:#0E1022; background:#FFFFFF; }
+.ov-chart-panel .period-select::after{ border-color:#FFFFFF; }
+.ov-chart-panel .chart-empty-state, .ov-chart-panel .ov-chart-pick{ color:rgba(255,255,255,0.88); background:transparent; }
+.ov-chart-panel .link-btn{ color:#FFFFFF; }
+.ov-chart-panel :focus-visible{ outline-color:#FFFFFF; }
+.ov-chart-panel .card-help-btn{ color:#FFFFFF; border-color:rgba(255,255,255,0.4); background:transparent; }
+
+/* ---- Oversigt: mål som ringe ---- */
+.ov-goals-wrap{ display:flex; align-items:center; gap:var(--s5); }
+.ov-rings{ flex:none; width:128px; height:128px; display:block; }
+.ov-goals-wrap .ov-goals{ flex:1; min-width:0; gap:var(--s4); }
+.ov-goal .ov-row{ align-items:center; margin-bottom:2px; font-weight:600; }
+.ov-goal-name{ display:inline-flex; align-items:center; gap:8px; min-width:0; }
+.ov-goal-dot{ width:9px; height:9px; border-radius:50%; flex:none; }
+.ov-goal .ov-goal-sub{ margin-top:2px; padding-left:17px; }
+@media (max-width:400px){ .ov-rings{ width:108px; height:108px; } .ov-goals-wrap{ gap:var(--s4); } }
+
+/* ---- Oversigt: værktøjer som lister med farvede ikoner (ikke kort i et kort) ---- */
+.ov-tool{ border-color:transparent; background:transparent; border-radius:16px; padding:var(--s3); }
+.ov-tool:hover{ border-color:transparent; background:var(--panel-hover); }
+.ov-tool-icon{ width:40px; height:40px; border-radius:12px; color:#FFFFFF; background:linear-gradient(140deg, #4B2CC2, #8159F5); }
+.ov-tool:hover .ov-tool-icon{ color:#FFFFFF; background:linear-gradient(140deg, #4B2CC2, #8159F5); }
+.ov-tool:nth-child(6n+2) .ov-tool-icon{ background:linear-gradient(140deg, #1D3FB5, #3466F2); }
+.ov-tool:nth-child(6n+3) .ov-tool-icon{ background:linear-gradient(140deg, #B87C0C, #F2B84A); color:#1F1503; }
+.ov-tool:nth-child(6n+4) .ov-tool-icon{ background:linear-gradient(140deg, #0A6E66, #16A497); }
+.ov-tool:nth-child(6n+5) .ov-tool-icon{ background:linear-gradient(140deg, #9C1E46, #D9466F); }
+.ov-tool:nth-child(6n) .ov-tool-icon{ background:linear-gradient(140deg, #3B4060, #5C6388); }
+
+/* ---- Formue: kategorierne som kort i en tegnebog (net-worth.js: renderWallet) ----
+   Telefon: kortene ligger i en stak, og det valgte foldes ud. Bredere skærme: på række. */
+.wallet{ position:relative; margin:0 0 var(--s4); }
+.wallet:empty{ display:none; }
+.wallet-card{
+    position:absolute; left:0; right:0; height:168px; box-sizing:border-box;
+    display:flex; flex-direction:column; padding:16px 18px; border:0; border-radius:22px;
+    font:inherit; text-align:left; color:#FFFFFF; cursor:pointer; overflow:hidden;
+    box-shadow:0 -1px 0 rgba(255,255,255,0.14) inset, 0 -12px 26px -16px rgba(0,0,0,0.55);
+    transition:top 0.32s var(--ease);
+    background:radial-gradient(120% 90% at 0% 0%, rgba(255,255,255,0.18), rgba(255,255,255,0) 50%), linear-gradient(140deg, var(--w1), var(--w2));
+}
+.wallet-card[data-cat="netCatAktier"]{ --w1:#1D3FB5; --w2:#3466F2; }
+.wallet-card[data-cat="netCatKontanter"]{ --w1:#B87C0C; --w2:#F2B84A; color:#1F1503; }
+.wallet-card[data-cat="netCatPension"]{ --w1:#4B2CC2; --w2:#8159F5; }
+.wallet-card[data-cat="netCatFrivaerdi"]{ --w1:#0A6E66; --w2:#16A497; }
+.wallet-card[data-cat="netCatAndet"]{ --w1:#3B4060; --w2:#5C6388; }
+.wallet-card[data-cat="netDebt"]{ --w1:#9C1E46; --w2:#D9466F; }
+.wallet-card:focus-visible{ outline:2px solid var(--text); outline-offset:3px; }
+.wallet-head{ display:flex; justify-content:space-between; align-items:baseline; gap:var(--s3); font-size:16px; font-weight:600; }
+.wallet-head-value{ display:none; font-weight:600; }
+.wallet-value{ margin-top:4px; font-size:28px; font-weight:650; letter-spacing:-0.03em; line-height:1.15; }
+.wallet-sub{ font-size:13.5px; font-weight:500; opacity:0.88; }
+.wallet-spark{ display:block; width:100%; height:44px; margin-top:auto; opacity:0.9; }
+.wallet-card.is-tucked .wallet-head-value{ display:inline; }
+.wallet-card.is-tucked .wallet-share{ display:none; }
+@media (min-width:641px){
+    .wallet{ display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:var(--s4); height:auto !important; }
+    .wallet-card{ position:relative; top:auto !important; height:150px; cursor:default; }
+    .wallet-card.is-tucked .wallet-head-value{ display:none; }
+    .wallet-card.is-tucked .wallet-share{ display:inline; }
+}
+
+/* ---- Telefon: fanebjælken som i iOS, med en ametyst +-knap ---- */
+@media (max-width:640px){
+    .bottom-nav{
+        background:var(--bar); border-top:0.5px solid var(--border);
+        -webkit-backdrop-filter:blur(20px) saturate(1.6); backdrop-filter:blur(20px) saturate(1.6);
+    }
+    .stat .value{ font-size:24px; }
+    .page-header h1{ font-size:30px; }
+    .ov-hero-value{ font-size:40px; }
+}
+.bottom-tab{ font-weight:590; }
+.bottom-tab[aria-current="page"]{ color:var(--akt); }
+.bottom-plus{
+    width:52px; height:52px; margin-top:-16px; border:0;
+    background:var(--accent-solid); color:#FFFFFF; box-shadow:0 8px 18px -8px rgba(0,0,0,0.55);
+}
+.nav-sheet{ border-radius:22px 22px 0 0; }
+
+/* ---- Månedsstatus på telefonen: ét stort tal ad gangen ---- */
+.guided-label{ font-size:26px; font-weight:700; letter-spacing:-0.025em; }
+.guided-input.number-input{
+    font-size:40px; font-weight:700; letter-spacing:-0.03em; text-align:center;
+    background:transparent; border:0; border-bottom:2px solid var(--accent-solid); border-radius:0; padding:8px 4px;
+}
+.guided-input.number-input:focus{ box-shadow:none; border-bottom-color:var(--akt); }
+.guided .btn{ min-height:52px; justify-content:center; }
+.guided-back{ border-color:transparent; background:var(--panel-hover); }
+@media (max-width:640px){
+    .wallet-card.is-tucked .wallet-value, .wallet-card.is-tucked .wallet-sub, .wallet-card.is-tucked .wallet-spark{ visibility:hidden; }
+}
+/* Mål: i en smal kolonne (computerens højre side) står ringene over listen. */
+#ovGoals{ container-type:inline-size; }
+@container (max-width:320px){
+    .ov-goals-wrap{ flex-direction:column; align-items:stretch; }
+    .ov-rings{ align-self:center; }
+}
+/* Tabelhoveder og grafforklaringer: læsbare i systemets skrift (de var 10,5-11,5 px). */
+table.data-table thead th{ font-size:12px; letter-spacing:0.04em; }
+.legend{ font-size:13px; }

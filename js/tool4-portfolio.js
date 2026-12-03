@@ -20,7 +20,7 @@ const ptCtx2 = document.getElementById('ptChart2').getContext('2d');
 let ptChart2 = new Chart(ptCtx2, {
     data:{labels:[], datasets:[
             {type:'line', label:'Aktieværdi', data:[], borderColor:CHART_COLOR('--akt'), backgroundColor:CHART_COLOR('--akt'), themeVar:'--akt', tension:0.15, pointRadius:0, borderWidth:2.5, yAxisID:'y'},
-            {type:'bar', label:'Køb/solgt (pr. måned)', data:[], backgroundColor:'#8E7BB5', yAxisID:'y1'}
+            {type:'bar', label:'Køb/solgt (pr. måned)', data:[], backgroundColor:CHART_COLOR('--neutral-series') + '8C', themeVar:'--neutral-series', themeAlpha:0.55, maxBarThickness:14, borderRadius:3, yAxisID:'y1'}
         ]},
     options:{
         responsive:true,
@@ -36,7 +36,7 @@ let ptChart2 = new Chart(ptCtx2, {
             }
         },
         scales:{
-            x:{ grid:{color:CHART_COLOR('--chart-grid')}, ticks:{color:CHART_COLOR('--muted'), font:{family:getCSSVar('--font-mono'), size:11}} },
+            x:{ grid:{display:false}, ticks:{color:CHART_COLOR('--muted'), font:{family:getCSSVar('--font-mono'), size:11}} },
             y:{
                 position:'left',
                 grid:{color:CHART_COLOR('--chart-grid')},
@@ -45,6 +45,8 @@ let ptChart2 = new Chart(ptCtx2, {
             y1:{
                 position:'right',
                 grid:{drawOnChartArea:false},
+                // Søjlerne holdes i den nederste tredjedel, så de ikke dækker linjen.
+                afterDataLimits: s => { if(s.max > 0) s.max *= 3; },
                 ticks:{color:CHART_COLOR('--muted'), font:{family:getCSSVar('--font-mono'), size:11}, callback: v => DK.format(v)}
             }
         }

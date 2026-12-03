@@ -13,7 +13,7 @@ function refreshDatasetColors(chartInstance){
         if(!ds.themeVar) return;
         const color = getCSSVar(ds.themeVar);
         ds.borderColor = color;
-        ds.backgroundColor = color;
+        ds.backgroundColor = ds.themeAlpha ? color + Math.round(ds.themeAlpha * 255).toString(16).padStart(2, '0') : color;
     });
 }
 
@@ -31,6 +31,8 @@ function applyLineChartTheme(chartInstance){
     const tooltipBorder = getCSSVar('--border');
     const textColor = getCSSVar('--text');
 
+    // Grafen på Oversigts farvede hovedkort har hvid tekst i begge temaer (overview.js).
+    if(chartInstance.$hero){ chartInstance.update(); return; }
     Object.values(chartInstance.options.scales || {}).forEach(scale => {
         if(scale.grid && scale.grid.drawOnChartArea !== false) scale.grid.color = gridColor;
         if(scale.ticks) scale.ticks.color = tickColor;
@@ -62,6 +64,8 @@ function applyDoughnutChartTheme(chartInstance){
     chartInstance.options.plugins.tooltip.titleColor = textColor;
     chartInstance.options.plugins.tooltip.bodyColor = textColor;
     chartInstance.data.datasets[0].borderColor = sliceBorder;
+    const sliceVars = chartInstance.data.datasets[0].themeVars;
+    if(sliceVars) chartInstance.data.datasets[0].backgroundColor = sliceVars.map(getCSSVar);
     chartInstance.update();
 }
 

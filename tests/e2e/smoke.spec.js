@@ -2571,7 +2571,9 @@ test('Oversigt: kortene åbner deres side, og en søjle vælges med ét tryk og 
     await page.locator('#pageTitle').click();
     await expect(pick).toBeHidden();
 
-    // Andet tryk på samme søjle åbner måneden.
+    // Andet tryk på samme søjle åbner måneden. Klikket på titlen rullede siden op, så grafen
+    // rulles frem igen først (nettoformuen øverst på kortet gør det højere end før).
+    await still();
     p = await barPoint(2);
     await page.mouse.click(p.x, p.y);
     await expect(pick).toContainText('31. aug. 2026');
