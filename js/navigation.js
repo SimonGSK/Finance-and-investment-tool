@@ -38,13 +38,17 @@ function showToolIn(toolPrefix, buttonPrefix, n){
  * Viser et af investeringsværktøjerne. "Dobbelt fradrag" gælder kun de to
  * første og flyttes derfor ind i det værktøj, der vises. Er Investering ikke
  * den viste sektion, skiftes der dertil.
- * @param {number} n 1 ASK vs. depot, 2 månedligt depot, 3 FIRE, 5 pension, 6 tips & viden, 7 skattegrænse;
- *   4 (porteføljen) har nu sin egen side under Trackers og åbner den
+ * @param {number} n 1 ASK vs. depot, 2 månedligt depot, 3 FIRE, 5 pension, 7 skattegrænse;
+ *   4 (porteføljen) har sin egen side under Trackers, og 6 (Tips & viden) ligger under Lær - de åbner dér
  * @param {boolean} [stay] true = skift ikke sektion (bruges ved indlæsning)
  */
 function showTool(n, stay){
     if(n === 4){
         if(!stay) showSection('portfolio');
+        return;
+    }
+    if(n === 6){
+        showLearnTool(1, stay);
         return;
     }
     showToolIn('tool', 'tabBtn', n);
@@ -75,8 +79,36 @@ function showHousingTool(n, stay){
 }
 
 /**
+ * Viser en af siderne under "Lær". Siderne er lange, så en ny side starter i toppen.
+ * @param {number} n 1 Tips & viden, 2 fundamental analyse, 3 teknisk analyse
+ * @param {boolean} [stay] true = skift ikke sektion
+ */
+function showLearnTool(n, stay){
+    const changed = document.getElementById('learn' + n)?.style.display === 'none';
+    showToolIn('learn', 'learnTabBtn', n);
+    if(!stay && document.getElementById('section-learn').style.display === 'none') showSection('learn');
+    else if(!stay && changed) window.scrollTo({top: 0});
+    updatePageHeader();
+    closeNav();
+}
+
+/**
+ * Åbner et afsnit på en af Lær-siderne (fx fra et link på en anden side): viser siden,
+ * folder afsnittet ud og ruller hen til det.
+ * @param {number} n siden, som i showLearnTool
+ * @param {string} id afsnittets id, fx 'guideMetrics'
+ */
+function showLearnSection(n, id){
+    showLearnTool(n);
+    const section = document.getElementById(id);
+    if(!section) return;
+    section.open = true;
+    section.scrollIntoView({block: 'start'});
+}
+
+/**
  * Skifter hovedsektion og gentegner dens synlige grafer.
- * @param {'overview'|'tools'|'housing'|'budget'|'formue'} name
+ * @param {'overview'|'tools'|'housing'|'budget'|'learn'|'formue'|'month'|'portfolio'} name
  */
 function showSection(name){
     document.body.dataset.section = name;      // fx viser Oversigtens knapper i sidehovedet
@@ -131,7 +163,7 @@ function updatePageHeader(){
 }
 
 /**
- * Folder en menugruppe (Investering, Bolig & lån) ud eller sammen. Siden skifter
+ * Folder en menugruppe (Investering, Bolig & lån, Lær) ud eller sammen. Siden skifter
  * ikke - det sker først, når man vælger et værktøj i gruppen.
  * @param {HTMLButtonElement} btn
  */
@@ -164,6 +196,7 @@ document.addEventListener('keydown', e => { if(e.key === 'Escape' && document.bo
 document.body.dataset.section = 'overview';
 showTool(1, true);
 showHousingTool(1, true);
+showLearnTool(1, true);
 
 // BACKUP_KEYS, exportAllData og importAllData ligger i sync.js.
 

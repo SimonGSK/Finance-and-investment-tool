@@ -11,7 +11,7 @@ test.use({ reducedMotion: 'reduce' });
 test.setTimeout(90000);
 
 const VIEWS = [['overview'], ['tools', 'showTool', 1], ['tools', 'showTool', 2], ['tools', 'showTool', 3], ['tools', 'showTool', 5],
-    ['tools', 'showTool', 6], ['tools', 'showTool', 7], ['housing', 'showHousingTool', 1], ['housing', 'showHousingTool', 2],
+    ['tools', 'showTool', 7], ['learn', 'showLearnTool', 1], ['learn', 'showLearnTool', 2], ['learn', 'showLearnTool', 3], ['housing', 'showHousingTool', 1], ['housing', 'showHousingTool', 2],
     ['housing', 'showHousingTool', 3], ['budget'], ['formue'], ['month'], ['portfolio']];
 
 /** Kører axe og giver en kort, læsbar liste over fejl (tom, når alt er i orden). */
@@ -42,6 +42,12 @@ for(const theme of ['dark', 'light']){
             await page.evaluate(([s, f, n]) => { showSection(s); if(f) window[f](n); }, [section, fn, n]);
             await page.waitForTimeout(100);
             found.push(...await violations(page, section + (n || '')));
+        }
+        // Lær: de nye sider med alle afsnit foldet ud, så figurerne og eksempelkortet også bliver tjekket.
+        for(const n of [2, 3]){
+            await page.evaluate(n => { showLearnTool(n); document.querySelectorAll(`#learn${n} details`).forEach(d => { d.open = true; }); }, n);
+            await page.waitForTimeout(100);
+            found.push(...await violations(page, `learn${n} foldet ud`));
         }
         // Dialogerne: indstillinger, månedsstatus, hjælp, feedback og genveje.
         for(const [name, open] of [['indstillinger', () => toggleSettings(true)], ['månedsstatus', () => openMonthlyStatus()],
