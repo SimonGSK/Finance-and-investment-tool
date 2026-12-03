@@ -2596,3 +2596,14 @@ input[type=range]{ accent-color:var(--accent-solid); }
 /* Tabelhoveder og grafforklaringer: læsbare i systemets skrift (de var 10,5-11,5 px). */
 table.data-table thead th{ font-size:12px; letter-spacing:0.04em; }
 .legend{ font-size:13px; }
+
+/* Indlæsning: indholdet er usynligt, til scripterne har udfyldt det (index.html), så siden ikke
+   springer på telefonen, når undertitlen og bannerne kommer til. Vises under alle omstændigheder
+   efter 2 sekunder, hvis et script skulle fejle. */
+html.booting .site-content{ visibility:hidden; animation:boot-reveal 0s 2s forwards; }
+@keyframes boot-reveal{ to{ visibility:visible; } }
+/* Små telefoner: knapperne ved en kortoverskrift (fx Formuehistorik) går på ny linje i stedet for at stikke ud. */
+.panel-head{ flex-wrap:wrap; row-gap:var(--s2); column-gap:var(--s2); }
+@media (max-width:640px){
+    .panel-title, .panel:not(.collapsible) > div.eyebrow:first-of-type:not(.eyebrow-section), .panel > .panel-head > .eyebrow{ font-size:19px; }
+}
