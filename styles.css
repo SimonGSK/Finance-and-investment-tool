@@ -51,8 +51,10 @@
     --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
     --r-sm:10px; --r-md:14px; --r-lg:18px; --r-pill:999px;
 
-    /* Systemets skrift (SF Pro på iPhone og Mac). Newsreader bruges kun til navnet i logoet. */
-    --font-system:-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, system-ui, sans-serif;
+    /* Systemets skrift (SF Pro på iPhone og Mac, Segoe UI på Windows). Andre steder Manrope, som
+       ligger på siden: en bred standardskrift (fx på Linux og i testene) presser ellers teksten
+       ud af små kort. Newsreader bruges kun til navnet i logoet. */
+    --font-system:-apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Manrope', system-ui, sans-serif;
     --font-display:var(--font-system);
     --font-sans:var(--font-system);
     --font-mono:var(--font-system);
