@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0A0B14">
     <!-- Sidens version (sættes af npm run stamp). Den åbne side tjekker, om der er en nyere (js/update-check.js). -->
-    <meta name="app-version" content="71944b17">
+    <meta name="app-version" content="39f37d46">
     <meta name="description" content="Budget, formue, investering og lån – danske økonomiværktøjer, hvor dine tal bliver på din egen enhed.">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -39,7 +39,7 @@
     <script>document.documentElement.classList.add('booting');</script>
     <!-- Skjul beløb: sløres med det samme, før siden tegnes (se js/hide-amounts.js). -->
     <script>try{ if(localStorage.getItem('hideAmounts')) document.documentElement.classList.add('amounts-hidden'); }catch(e){}</script>
-    <link rel="stylesheet" href="styles.css?v=a39deb5a">
+    <link rel="stylesheet" href="styles.css?v=4d2c19cc">
 </head>
 <body>
 
@@ -113,14 +113,13 @@
                 <button class="top-tab-btn nav-item active" data-section="overview" type="button" onclick="showSection('overview')"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg>Oversigt</button>
 
                 <div class="nav-label">Værktøjer</div>
-                <button class="top-tab-btn nav-item nav-group" data-section="tools" type="button" onclick="toggleNavGroup(this)" aria-expanded="false" aria-controls="navSubTools"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Investering<span class="nav-count" aria-hidden="true">6</span></button>
+                <button class="top-tab-btn nav-item nav-group" data-section="tools" type="button" onclick="toggleNavGroup(this)" aria-expanded="false" aria-controls="navSubTools"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Investering<span class="nav-count" aria-hidden="true">5</span></button>
                 <div class="nav-sub" id="navSubTools">
                 <button class="tab-btn nav-subitem active" id="tabBtn1" type="button" onclick="showTool(1)">ASK vs. Aktiedepot</button>
                 <button class="tab-btn nav-subitem" id="tabBtn2" type="button" onclick="showTool(2)">Aktiedepot: fast + månedligt</button>
                 <button class="tab-btn nav-subitem" id="tabBtn3" type="button" onclick="showTool(3)">FIRE-beregner (4%-reglen)</button>
                 <button class="tab-btn nav-subitem" id="tabBtn5" type="button" onclick="showTool(5)">Pension</button>
                 <button class="tab-btn nav-subitem" id="tabBtn7" type="button" onclick="showTool(7)">Skattegrænse</button>
-                <button class="tab-btn nav-subitem" id="tabBtn6" type="button" onclick="showTool(6)">Tips &amp; viden</button>
                 </div>
                 <button class="top-tab-btn nav-item nav-group" data-section="housing" type="button" onclick="toggleNavGroup(this)" aria-expanded="false" aria-controls="navSubHousing"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>Bolig &amp; lån<span class="nav-count" aria-hidden="true">3</span></button>
                 <div class="nav-sub" id="navSubHousing">
@@ -129,6 +128,12 @@
                 <button class="tab-btn nav-subitem" id="housingTabBtn3" type="button" onclick="showHousingTool(3)">Gældsafvikling</button>
                 </div>
                 <button class="top-tab-btn nav-item" data-section="budget" type="button" onclick="showSection('budget')"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg>Budget</button>
+                <button class="top-tab-btn nav-item nav-group" data-section="learn" type="button" onclick="toggleNavGroup(this)" aria-expanded="false" aria-controls="navSubLearn"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4.5"/><path d="M21.5 9.5V15"/></svg>Lær<span class="nav-count" aria-hidden="true">3</span></button>
+                <div class="nav-sub" id="navSubLearn">
+                <button class="tab-btn nav-subitem active" id="learnTabBtn1" type="button" onclick="showLearnTool(1)">Tips &amp; viden</button>
+                <button class="tab-btn nav-subitem" id="learnTabBtn2" type="button" onclick="showLearnTool(2)">Fundamental analyse</button>
+                <button class="tab-btn nav-subitem" id="learnTabBtn3" type="button" onclick="showLearnTool(3)">Teknisk analyse</button>
+                </div>
 
                 <div class="nav-label">Trackers</div>
                 <button class="top-tab-btn nav-item" data-section="formue" type="button" onclick="showSection('formue')"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 17V10M9.5 17V10M14.5 17V10M19 17V10"/><path d="M3 8l9-5 9 5"/></svg>Formue</button>
@@ -310,7 +315,9 @@
             <button type="button" class="ov-tool" onclick="showHousingTool(2)"><span class="ov-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M9 15h6M13 13l2 2-2 2"/></svg></span><span class="ov-tool-text"><strong>Køb eller leje?</strong><span>Hvad er billigst på lang sigt?</span></span></button>
             <button type="button" class="ov-tool" onclick="showHousingTool(3)"><span class="ov-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l6 6 4-4 8 8"/><path d="M15 17h6v-6"/></svg></span><span class="ov-tool-text"><strong>Gældsafvikling</strong><span>Hvornår er du gældfri – lavine eller snebold?</span></span></button>
             <button type="button" class="ov-tool" onclick="showTool(7)"><span class="ov-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 5L5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></svg></span><span class="ov-tool-text"><strong>Skattegrænse</strong><span>Hvor meget kan du realisere til 27 % i år?</span></span></button>
-            <button type="button" class="ov-tool" onclick="showTool(6)"><span class="ov-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/><path d="M9 7h6"/></svg></span><span class="ov-tool-text"><strong>Tips &amp; viden</strong><span>Grundbegreber, skat, risiko og nøgletal.</span></span></button>
+            <button type="button" class="ov-tool" onclick="showLearnTool(1)"><span class="ov-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/><path d="M9 7h6"/></svg></span><span class="ov-tool-text"><strong>Tips &amp; viden</strong><span>Grundbegreber, skat, risiko og nøgletal.</span></span></button>
+            <button type="button" class="ov-tool" onclick="showLearnTool(2)"><span class="ov-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V6l7-3v18"/><path d="M11 9h8v12"/><path d="M7 8h1M7 12h1M7 16h1M14 13h2M14 17h2"/><path d="M3 21h18"/></svg></span><span class="ov-tool-text"><strong>Fundamental analyse</strong><span>Hvad er et selskab værd? Nøgletal og årsrapporten.</span></span></button>
+            <button type="button" class="ov-tool" onclick="showLearnTool(3)"><span class="ov-tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v4M7 15v6M17 3v3M17 14v7"/><rect x="5" y="7" width="4" height="8" rx="1"/><rect x="15" y="6" width="4" height="8" rx="1"/></svg></span><span class="ov-tool-text"><strong>Teknisk analyse</strong><span>Kursgrafer, trend og indikatorer – og deres grænser.</span></span></button>
         </div>
     </div>
 </div>
@@ -665,204 +672,6 @@
                 </div>
                 <button class="btn btn-secondary" onclick="downloadTableAsCSV('dataTableBody3', 'fire-beregner.csv')">Download som CSV</button>
             </div>
-        </div>
-    </div>
-
-    <div id="tool6" style="display:none;">
-        <div class="tool-head">
-            <details class="tool-about">
-                <summary>Hvad gør dette værktøj?</summary>
-                <p class="tool-intro">Grundlæggende viden om investering: hvilke konti du kan investere fra, hvordan de beskattes, hvad forskellen på aktier, fonde, ETF'er og obligationer er, hvad risiko betyder, de ord du møder som investor, og hvordan du læser en virksomheds nøgletal. Vi fortæller ikke, hvad du skal købe – det her er viden, ikke rådgivning.</p>
-            </details>
-        </div>
-
-        <div class="guide">
-            <details class="guide-section" open>
-                <summary><span class="guide-num">1</span>Før du starter</summary>
-                <div class="guide-body">
-                    <ul class="guide-list">
-                        <li><strong>Buffer først.</strong> Hav 3–6 måneders faste udgifter stående på en almindelig konto, før du investerer. Så skal du ikke sælge, hvis tandlægen, bilen eller jobbet driller – og slet ikke, når markedet lige er faldet. Se din buffer under <button type="button" class="link-btn" onclick="showSection('formue')">Formue</button>.</li>
-                        <li><strong>Dyr gæld før investering.</strong> At betale et forbrugslån eller kreditkort med 15–25 % i rente af svarer til et sikkert afkast på 15–25 %. Det slår aktiemarkedet. Se <button type="button" class="link-btn" onclick="showSection('housing'); showHousingTool(3)">Gældsafvikling</button>.</li>
-                        <li><strong>Tænk i år, ikke måneder.</strong> Aktier kan falde 30–50 % og være flere år om at komme tilbage. Penge, du skal bruge inden for 3–5 år, hører typisk ikke hjemme i aktier.</li>
-                        <li><strong>Spred risikoen.</strong> Ejer du mange selskaber i mange lande og brancher – fx gennem en bred indeksfond – betyder det mindre, hvis ét af dem går dårligt.</li>
-                        <li><strong>Omkostninger tæller mere, end man tror.</strong> 100.000 kr. i 30 år med 7 % om året bliver til ca. 761.000 kr.; med 6 % – fordi 1 procentpoint går til omkostninger – kun ca. 574.000 kr. Tjek fondens ÅOP.</li>
-                        <li><strong>Tid i markedet slår timing.</strong> Ingen ved, hvornår markedet topper eller bunder. Faste månedlige køb spreder dine købskurser, så du ikke skal ramme det rigtige tidspunkt.</li>
-                        <li><strong>Invester kun penge, du kan undvære</strong> – og vælg noget, du kan holde fast i, når det falder.</li>
-                    </ul>
-                </div>
-            </details>
-
-            <details class="guide-section">
-                <summary><span class="guide-num">2</span>Kontotyper</summary>
-                <div class="guide-body">
-                    <div class="data-table-wrap">
-                        <table class="data-table etf-rules">
-                            <thead><tr><th>Konto</th><th>Hvad kan den</th><th>Skat</th><th>Godt at vide</th></tr></thead>
-                            <tbody>
-                                <tr><td>Aktiedepot (frie midler)</td><td>Intet loft. Aktier, fonde, ETF'er og obligationer. Pengene kan tages ud når som helst.</td><td>Aktieindkomst: <span data-rule="AKT_TAX_LOW">27</span> % op til <span data-rule="TAX_LIMIT_27">79.400</span> kr. om året, <span data-rule="AKT_TAX_HIGH">42</span> % derover. Nogle ETF'er som kapitalindkomst.</td><td>Aktier beskattes først ved salg; ETF'er og akkumulerende fonde hvert år.</td></tr>
-                                <tr><td>Aktiesparekonto (ASK)</td><td>Højst <span data-rule="ASK_DEPOSIT_LIMIT">174.200</span> kr. i indskud. Kun børsnoterede aktier og fonde på positivlisten.</td><td><span data-rule="ASK_TAX">17</span> % af årets afkast hvert år (lager).</td><td>Én pr. person. Tab kan kun trækkes fra senere gevinster på samme konto.</td></tr>
-                                <tr><td>Ratepension</td><td>Loft på <span data-rule="RATEPENSION_LIMIT">68.700</span> kr. om året med fradrag.</td><td><span data-rule="PAL_SKAT">15,3</span> % PAL-skat af afkastet. Udbetalingerne beskattes som indkomst.</td><td>Fradrag nu, skat senere. Bundet til pensionsalderen.</td></tr>
-                                <tr><td>Aldersopsparing</td><td>Højst <span data-rule="ALDERSOPSPARING_LIMIT">9.900</span> kr. om året (<span data-rule="ALDERSOPSPARING_NEAR_LIMIT">64.200</span> kr. tæt på pensionsalderen).</td><td><span data-rule="PAL_SKAT">15,3</span> % PAL-skat af afkastet. Skattefri udbetaling.</td><td>Intet fradrag, men pengene er dine uden skat, når de udbetales.</td></tr>
-                                <tr><td>Børneopsparing</td><td>Højst <span data-rule="BOERNE_YEAR">6.000</span> kr. om året og <span data-rule="BOERNE_TOTAL">72.000</span> kr. i alt pr. barn.</td><td>Afkastet er skattefrit.</td><td>Pengene er bundet i en årrække og tilhører barnet.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <p class="guide-note">Se hvad forskellen betyder i kroner under <button type="button" class="link-btn" onclick="showTool(1)">ASK vs. Aktiedepot</button> og <button type="button" class="link-btn" onclick="showTool(5)">Pension</button>.</p>
-                </div>
-            </details>
-
-            <details class="guide-section">
-                <summary><span class="guide-num">3</span>Skat og positivlisten</summary>
-                <div class="guide-body">
-                <div class="panel etf-lookup">
-                    <div class="eyebrow">Er den på positivlisten?</div>
-                    <div class="field">
-                        <label for="etfSearch">Søg på ISIN eller navn</label>
-                        <input type="search" id="etfSearch" class="number-input etf-search" placeholder="Fx IE00B4L5Y983 eller MSCI World" autocomplete="off" spellcheck="false">
-                        <div class="limit-hint">ISIN-koden (12 tegn) står på fondens faktaark og hos din bank eller netbank.</div>
-                    </div>
-                    <div id="etfResults" class="etf-results" role="status" aria-live="polite"></div>
-                    <div class="etf-verdict etf-dk-note">
-                        <p><strong>Danske udbyttebetalende fonde står ikke på listen – og skal heller ikke.</strong> Positivlisten gælder kun <em>akkumulerende</em> fonde og udenlandske ETF'er. En dansk udbyttebetalende (udloddende) investeringsforening, der er <strong>aktiebaseret</strong>, beskattes altid som <strong>aktieindkomst efter realisationsprincippet</strong>: gevinsten beskattes først, når du sælger, og udbyttet hvert år. Er den obligationsbaseret, beskattes den som kapitalindkomst.</p>
-                    </div>
-                    <p class="explainer" id="etfSource"></p>
-                </div>
-                <div class="panel">
-                    <div class="eyebrow">Sådan beskattes det (<span data-rule="TAX_YEAR">2026</span>)</div>
-                    <div class="data-table-wrap">
-                        <table class="data-table etf-rules">
-                            <thead><tr><th>Type</th><th>Hvordan</th><th>Sats</th><th>På aktiesparekonto?</th></tr></thead>
-                            <tbody>
-                                <tr><td>ETF/fond på positivlisten</td><td>Lager: årets gevinst beskattes hvert år, også uden salg</td><td>Aktieindkomst: <span data-rule="AKT_TAX_LOW">27</span> % / <span data-rule="AKT_TAX_HIGH">42</span> %</td><td>Ja</td></tr>
-                                <tr><td>Udenlandsk ETF/fond, ikke på listen</td><td>Lager: årets gevinst hvert år</td><td>Kapitalindkomst: ca. 37–42 %</td><td>Nej</td></tr>
-                                <tr><td>Dansk akkumulerende aktiefond (står på positivlisten)</td><td>Lager: årets gevinst beskattes hvert år, også uden salg – der udbetales intet udbytte</td><td>Aktieindkomst: <span data-rule="AKT_TAX_LOW">27</span> % / <span data-rule="AKT_TAX_HIGH">42</span> %</td><td>Ja</td></tr>
-                                <tr><td>Dansk udbyttebetalende aktiefond</td><td>Realisation: gevinsten ved salg, udbyttet hvert år</td><td>Aktieindkomst: <span data-rule="AKT_TAX_LOW">27</span> % / <span data-rule="AKT_TAX_HIGH">42</span> %</td><td>Ja</td></tr>
-                                <tr><td>Dansk udbyttebetalende obligationsfond</td><td>Realisation: gevinsten ved salg, udbyttet hvert år</td><td>Kapitalindkomst: ca. 37–42 %</td><td>Nej</td></tr>
-                                <tr><td>Børsnoterede aktier</td><td>Realisation: gevinsten ved salg, udbyttet hvert år</td><td>Aktieindkomst: <span data-rule="AKT_TAX_LOW">27</span> % / <span data-rule="AKT_TAX_HIGH">42</span> %</td><td>Ja</td></tr>
-                                <tr><td>Aktiesparekonto</td><td>Lager</td><td><span data-rule="ASK_TAX">17</span> %</td><td>Loft: <span data-rule="ASK_DEPOSIT_LIMIT">174.200</span> kr. i indskud</td></tr>
-                                <tr><td>Pension</td><td>Lager (PAL-skat)</td><td><span data-rule="PAL_SKAT">15,3</span> %</td><td>–</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <p class="explainer"><strong>Lager</strong> betyder, at du betaler skat af årets stigning, selvom du ikke har solgt; falder værdien, kan tabet trækkes fra senere gevinster. <strong>Realisation</strong> betyder, at gevinsten først beskattes, når du sælger – så skatten udskydes, og pengene kan imens give afkast. <strong>Aktieindkomst</strong> beskattes med <span data-rule="AKT_TAX_LOW">27</span> % op til <span data-rule="TAX_LIMIT_27">79.400</span> kr. om året (det dobbelte for ægtepar) og <span data-rule="AKT_TAX_HIGH">42</span> % derover. <strong>Kapitalindkomst</strong> beskattes med ca. 37 % for de fleste og op til ca. 42 %, hvis du har over <span data-rule="CAPITAL_INCOME_LIMIT">55.000</span> kr. i positiv kapitalindkomst og din samlede indkomst giver mellemskat. Ikke rådgivning. Kilde: <a href="https://skat.dk/erhverv/ekapital/vaerdipapirer/beviser-og-aktier-i-investeringsforeninger-og-selskaber-ifpa" target="_blank" rel="noopener">Skattestyrelsens liste over aktiebaserede investeringsselskaber</a>.</p>
-                </div>
-                </div>
-            </details>
-
-            <details class="guide-section">
-                <summary><span class="guide-num">4</span>Aktier, fonde, ETF'er og obligationer</summary>
-                <div class="guide-body">
-                    <dl class="guide-cards">
-                        <div><dt>Aktier</dt><dd>En lille ejerandel af ét selskab. Du tjener på, at kursen stiger, og på udbytte. En enkelt aktie kan stige meget – eller falde til nul – så risikoen er høj, hvis du kun ejer få.</dd></div>
-                        <div><dt>Investeringsforeninger og fonde</dt><dd>Mange investorers penge samlet i én pulje, der køber mange aktier eller obligationer. Du får spredning med ét køb. <em>Aktive</em> fonde har en forvalter, der vælger; <em>passive</em> følger et indeks. Danske fonde er enten udbyttebetalende eller akkumulerende (se skat ovenfor).</dd></div>
-                        <div><dt>Indeksfonde</dt><dd>Passive fonde, der ejer alle – eller næsten alle – selskaber i et indeks, fx de største selskaber i verden. Lave omkostninger og bred spredning; du får markedets afkast, hverken mere eller mindre.</dd></div>
-                        <div><dt>ETF'er</dt><dd>Fonde, der handles på børsen som en aktie (Exchange Traded Fund). De fleste er indeksfonde med lave omkostninger. Mange er udenlandske, så tjek positivlisten – ellers beskattes de som kapitalindkomst.</dd></div>
-                        <div><dt>Obligationer</dt><dd>Et lån til en stat, et realkreditinstitut eller en virksomhed, som betaler rente. Lavere risiko og lavere forventet afkast end aktier. Når renterne i samfundet stiger, falder kursen på eksisterende obligationer – og omvendt.</dd></div>
-                        <div><dt>Blandede fonde</dt><dd>Aktier og obligationer i én fond, fx 60 % aktier og 40 % obligationer. Svinger mindre end rene aktiefonde og rebalanceres automatisk.</dd></div>
-                        <div><dt>Kontanter</dt><dd>Sikre – indestående er dækket op til 100.000 euro pr. person pr. bank – men inflationen æder langsomt købekraften, hvis renten er lavere end prisstigningerne.</dd></div>
-                    </dl>
-                </div>
-            </details>
-
-            <details class="guide-section">
-                <summary><span class="guide-num">5</span>Risiko</summary>
-                <div class="guide-body">
-                    <p class="guide-text">Risiko er, hvor meget værdien kan svinge – og hvor meget den kan falde, før den (måske) kommer igen. Højere forventet afkast kommer næsten altid med højere risiko.</p>
-                    <div class="risk-scale" role="img" aria-label="Risikoskala fra 1 til 7">
-                        <div class="risk-step" style="--r:1"><strong>1–2</strong><span>Kontanter, korte obligationer</span></div>
-                        <div class="risk-step" style="--r:3"><strong>3</strong><span>Blandede fonde med mange obligationer</span></div>
-                        <div class="risk-step" style="--r:4"><strong>4–5</strong><span>Brede globale aktiefonde</span></div>
-                        <div class="risk-step" style="--r:6"><strong>6–7</strong><span>Enkeltaktier, smalle brancher og lande</span></div>
-                    </div>
-                    <ul class="guide-list">
-                        <li><strong>Risikoskalaen 1–7</strong> står i hver fonds dokument "Central information" (også kaldet KID). Tallene ovenfor er typiske eksempler, ikke regler.</li>
-                        <li><strong>Store fald sker.</strong> Globale aktier faldt omkring halvdelen under finanskrisen 2007–09 og var flere år om at komme tilbage.</li>
-                        <li><strong>Tid mindsker risikoen for at tabe.</strong> Over en enkelt dag er aktier et lotteri; over 15–20 år har brede aktiefonde historisk næsten altid givet et positivt afkast – men det er ingen garanti.</li>
-                        <li><strong>Andre risici:</strong> valutarisiko (udenlandske aktier i dollar og euro), koncentrationsrisiko (for få selskaber eller én branche), renterisiko (obligationer) og likviditetsrisiko (svært at sælge til en fair pris).</li>
-                    </ul>
-
-                    <h3 class="guide-subhead">Brancher svinger forskelligt</h3>
-                    <p class="guide-text">Nogle brancher sælger noget, folk køber uanset økonomien – de kaldes <strong>defensive</strong> og svinger typisk mindre. Andre følger økonomien op og ned – de kaldes <strong>cykliske</strong> og svinger mere, både når det går godt og skidt. Oversigten er en tommelfingerregel; enkelte selskaber kan opføre sig helt anderledes end deres branche.</p>
-                    <div class="data-table-wrap">
-                        <table class="data-table etf-rules sector-table">
-                            <thead><tr><th>Branche</th><th>Udsving</th><th>Hvorfor</th></tr></thead>
-                            <tbody>
-                                <tr><td>Forsyning (el, vand, varme)</td><td><span class="level level-1">Lav</span></td><td>Stabil efterspørgsel og ofte regulerede priser. Påvirkes dog af renten, fordi selskaberne har meget gæld.</td></tr>
-                                <tr><td>Dagligvarer (mad, drikke, husholdning)</td><td><span class="level level-1">Lav</span></td><td>Folk køber tandpasta og kaffe, også i en krise.</td></tr>
-                                <tr><td>Sundhed og medicin</td><td><span class="level level-1">Lav</span>–<span class="level level-2">Mellem</span></td><td>Syge skal behandles uanset økonomien. Store medicinalselskaber er stabile; små biotekselskaber kan stige eller falde voldsomt på ét forsøgsresultat.</td></tr>
-                                <tr><td>Telekommunikation</td><td><span class="level level-1">Lav</span>–<span class="level level-2">Mellem</span></td><td>Faste abonnementer giver stabile indtægter.</td></tr>
-                                <tr><td>Industri (transport, maskiner, byggeri)</td><td><span class="level level-2">Mellem</span></td><td>Følger investeringer og handel i økonomien.</td></tr>
-                                <tr><td>Ejendomme</td><td><span class="level level-2">Mellem</span></td><td>Følsomme over for renten: stiger renten, falder værdien af ejendomme ofte.</td></tr>
-                                <tr><td>Finans (banker, forsikring)</td><td><span class="level level-2">Mellem</span>–<span class="level level-3">Høj</span></td><td>Tjener på renter og lån, men rammes hårdt i finanskriser, når kunder ikke kan betale.</td></tr>
-                                <tr><td>Materialer og råvarer (metal, kemi)</td><td><span class="level level-3">Høj</span></td><td>Indtjeningen følger råvarepriserne, som svinger meget.</td></tr>
-                                <tr><td>Energi (olie og gas)</td><td><span class="level level-3">Høj</span></td><td>Olieprisen kan halveres eller fordobles på kort tid.</td></tr>
-                                <tr><td>Forbrugsgoder (biler, tøj, luksus, rejser)</td><td><span class="level level-3">Høj</span></td><td>Noget, man kan udskyde. I dårlige tider sparer folk her først.</td></tr>
-                                <tr><td>Teknologi og IT</td><td><span class="level level-3">Høj</span></td><td>Prisen bygger på forventninger om vækst langt ude i fremtiden, så den ændrer sig meget, når forventningerne eller renten gør.</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <p class="guide-note">En bred global indeksfond ejer alle brancherne på én gang, så udsvingene i de enkelte brancher udjævner hinanden. Ejer du kun få aktier i samme branche, får du hele dens udsving.</p>
-                </div>
-            </details>
-
-            <details class="guide-section">
-                <summary><span class="guide-num">6</span>Ordbog</summary>
-                <div class="guide-body">
-                    <dl class="glossary">
-                        <dt>Afkast</dt><dd>Hvad investeringen har tjent – kursstigning plus udbytte – ofte i procent pr. år.</dd>
-                        <dt>Aktieindkomst</dt><dd>Gevinster og udbytter fra aktier og aktiefonde. Beskattes med <span data-rule="AKT_TAX_LOW">27</span> % op til <span data-rule="TAX_LIMIT_27">79.400</span> kr. om året og <span data-rule="AKT_TAX_HIGH">42</span> % derover.</dd>
-                        <dt>Akkumulerende</dt><dd>En fond, der geninvesterer udbyttet i stedet for at udbetale det. Beskattes af årets stigning (lager).</dd>
-                        <dt>Børsnoteret</dt><dd>En aktie eller fond, der handles på en børs, fx Nasdaq København.</dd>
-                        <dt>Diversificering</dt><dd>At sprede pengene over mange investeringer, så ét dårligt valg ikke betyder så meget.</dd>
-                        <dt>GAK</dt><dd>Gennemsnitlig anskaffelseskurs: den gennemsnitlige pris, du har betalt pr. aktie eller andel, inklusiv kurtage. Din skattepligtige gevinst regnes ud fra den.</dd>
-                        <dt>Indeks</dt><dd>En samling værdipapirer, der måler et marked, fx C25 (de 25 største danske selskaber) eller MSCI World.</dd>
-                        <dt>Indre værdi</dt><dd>For en fond: værdien af alt, den ejer, delt med antallet af andele. For et selskab: egenkapitalen pr. aktie.</dd>
-                        <dt>ISIN</dt><dd>En international kode på 12 tegn, der entydigt identificerer et værdipapir, fx IE00B4L5Y983.</dd>
-                        <dt>Kapitalindkomst</dt><dd>Fx renter og gevinst på ETF'er, der ikke står på positivlisten. Beskattes med ca. 37–42 %.</dd>
-                        <dt>Kurs</dt><dd>Prisen på én aktie eller andel lige nu.</dd>
-                        <dt>Kurtage</dt><dd>Gebyret til banken, når du køber eller sælger. Ofte et minimumsbeløb – så mange små handler kan blive dyre.</dd>
-                        <dt>Lagerbeskatning</dt><dd>Du betaler skat af årets stigning, selvom du ikke har solgt.</dd>
-                        <dt>Likviditet</dt><dd>Hvor let et værdipapir kan købes og sælges til en fair pris.</dd>
-                        <dt>Markedsværdi</dt><dd>Hvad hele selskabet er værd på børsen: kursen gange antallet af aktier.</dd>
-                        <dt>Positivlisten</dt><dd>Skattestyrelsens liste over aktiebaserede fonde og ETF'er, der beskattes som aktieindkomst. Kan slås op under "Skat og positivlisten".</dd>
-                        <dt>Realisationsbeskatning</dt><dd>Gevinsten beskattes først, når du sælger. Gælder almindelige aktier og danske udbyttebetalende aktiefonde.</dd>
-                        <dt>Rebalancering</dt><dd>At købe og sælge, så fordelingen (fx 80 % aktier, 20 % obligationer) kommer tilbage til det, du har besluttet.</dd>
-                        <dt>Renters rente</dt><dd>At afkastet selv giver afkast. Jo længere tid, jo større betydning – det er grunden til at starte tidligt.</dd>
-                        <dt>Spread</dt><dd>Forskellen på købs- og salgskursen. Et skjult ekstra gebyr, især på små og sjældent handlede papirer.</dd>
-                        <dt>Ticker</dt><dd>Et kort handelssymbol for en aktie eller ETF, fx NOVO B.</dd>
-                        <dt>Udbytte</dt><dd>Den del af overskuddet, et selskab eller en fond udbetaler til ejerne. For danske aktier trækker banken automatisk skatten.</dd>
-                        <dt>Udbyttebetalende (udloddende)</dt><dd>En fond, der udbetaler udbytte hvert år. Danske aktiebaserede af slagsen beskattes ved salg og af udbyttet.</dd>
-                        <dt>Valutakurtage</dt><dd>Et gebyr, når banken veksler kroner til fx dollar for at købe udenlandske aktier. Kaldes også vekselgebyr.</dd>
-                        <dt>Vekselgebyr</dt><dd>Det, banken tager for at veksle dine penge til en anden valuta – fx når du køber amerikanske aktier for kroner, og igen når du sælger dem og får kroner tilbage. Typisk en lille procentdel af beløbet, som lægges oven i kursen, så man ikke altid ser det. Det samme som valutakurtage; nogle banker tilbyder en valutakonto, så du slipper for at veksle frem og tilbage.</dd>
-                        <dt>Volatilitet</dt><dd>Hvor meget kursen svinger op og ned. Høj volatilitet betyder store udsving – begge veje.</dd>
-                        <dt>ÅOP</dt><dd>Årlige omkostninger i procent: hvad fonden koster dig om året, alt inklusive. Jo lavere, jo mere af afkastet beholder du.</dd>
-                    </dl>
-                </div>
-            </details>
-
-            <details class="guide-section">
-                <summary><span class="guide-num">7</span>Nøgletal: sådan læser du en virksomhed</summary>
-                <div class="guide-body">
-                    <p class="guide-text">Nøgletal står i selskabets årsrapport, på selskabets investorside og hos de fleste netbanker. De er sorteret fra de letteste og mest brugbare til de mere tekniske. Sammenlign altid med selskaber i samme branche og med selskabets egne tidligere år – ét tal alene siger sjældent meget.</p>
-                    <ol class="metric-list">
-                        <li><div class="metric-head"><strong>Markedsværdi</strong><span class="level level-1">Let</span></div><p>Hvad hele selskabet koster på børsen. <em>Kurs × antal aktier.</em> Brug den – ikke kursen – når du sammenligner selskabers størrelse: en aktie til 50 kr. kan godt være dyrere end en til 2.000 kr.</p></li>
-                        <li><div class="metric-head"><strong>Omsætning</strong><span class="level level-1">Let</span></div><p>Hvad selskabet har solgt for i året. Kig på væksten fra år til år: vokser salget? Høj omsætning er ikke det samme som overskud.</p></li>
-                        <li><div class="metric-head"><strong>Overskud (nettoresultat)</strong><span class="level level-1">Let</span></div><p>Hvad der er tilbage efter alle omkostninger, renter og skat. Et selskab kan vokse i omsætning og stadig tabe penge.</p></li>
-                        <li><div class="metric-head"><strong>Udbytte pr. aktie (DPS) og direkte afkast</strong><span class="level level-1">Let</span></div><p>DPS er udbyttet pr. aktie. <em>Direkte afkast = DPS ÷ kurs.</em> 3 % betyder 3 kr. om året for hver 100 kr., du har investeret. Et meget højt direkte afkast kan være et faresignal: måske er kursen faldet, fordi udbyttet ventes skåret ned.</p></li>
-                        <li><div class="metric-head"><strong>Indtjening pr. aktie (EPS)</strong><span class="level level-2">Mellem</span></div><p><em>Overskud ÷ antal aktier.</em> Hvor meget af overskuddet der hører til hver aktie. Stigende EPS over flere år er et godt tegn.</p></li>
-                        <li><div class="metric-head"><strong>P/E (kurs/indtjening)</strong><span class="level level-2">Mellem</span></div><p><em>Kurs ÷ EPS.</em> Hvor mange års overskud du betaler for aktien. P/E 15 betyder, at du betaler 15 kr. for hver 1 kr., selskabet tjener om året. Lav P/E kan betyde billig – eller at markedet forventer problemer; høj P/E betyder høje forventninger til vækst. Giver ingen mening, hvis overskuddet er negativt.</p></li>
-                        <li><div class="metric-head"><strong>Egenkapital og soliditetsgrad</strong><span class="level level-2">Mellem</span></div><p>Egenkapitalen er selskabets aktiver minus gæld – det ejerne ejer. <em>Soliditetsgrad = egenkapital ÷ samlede aktiver.</em> Jo højere, jo bedre kan selskabet tåle dårlige tider.</p></li>
-                        <li><div class="metric-head"><strong>P/B (kurs/indre værdi)</strong><span class="level level-2">Mellem</span></div><p><em>Markedsværdi ÷ egenkapital.</em> Under 1 betyder, at du betaler mindre end regnskabsværdien. Mest brugbar for banker og selskaber med mange fysiske aktiver; mindre for software og medicin.</p></li>
-                        <li><div class="metric-head"><strong>EBIT og overskudsgrad</strong><span class="level level-2">Mellem</span></div><p>EBIT er driftsresultatet: overskuddet fra selve forretningen før renter og skat. <em>Overskudsgrad = EBIT ÷ omsætning.</em> Hvor mange øre der bliver tilbage af hver krone, selskabet sælger for. Sammenlign inden for samme branche.</p></li>
-                        <li><div class="metric-head"><strong>EBITDA</strong><span class="level level-3">Avanceret</span></div><p>EBIT plus afskrivninger. Viser driften, før slid på maskiner, bygninger og opkøb trækkes fra. Nyttig til at sammenligne selskaber med forskellig gæld, men kan få selskaber med store investeringer til at se bedre ud, end de er.</p></li>
-                        <li><div class="metric-head"><strong>Pengestrømme og frie pengestrømme (cash flow)</strong><span class="level level-3">Avanceret</span></div><p>Hvor mange penge der faktisk kommer ind på kontoen. <em>Frie pengestrømme = pengestrøm fra driften − investeringer.</em> Det er dem, der kan betale udbytte, gæld og opkøb. Overskud, der ikke bliver til pengestrømme over tid, er et advarselstegn.</p></li>
-                        <li><div class="metric-head"><strong>Egenkapitalforrentning (ROE)</strong><span class="level level-3">Avanceret</span></div><p><em>Overskud ÷ egenkapital.</em> Hvor godt selskabet forrenter ejernes penge. Højt er godt – men kan være pustet op af meget gæld, så se den sammen med soliditetsgraden.</p></li>
-                        <li><div class="metric-head"><strong>Gæld i forhold til EBITDA</strong><span class="level level-3">Avanceret</span></div><p><em>Nettorentebærende gæld ÷ EBITDA.</em> Hvor mange års drift det ville tage at betale gælden. Over 3–4 er meget for de fleste brancher; stabile forsyningsselskaber kan bære mere.</p></li>
-                    </ol>
-                </div>
-            </details>
-
-            <p class="guide-disclaimer">Alt her er generel viden, ikke personlig rådgivning. Tal og regler er for <span data-rule="TAX_YEAR">2026</span> og kan ændre sig – tjek altid skat.dk og dit pengeinstitut, før du beslutter noget stort.</p>
         </div>
     </div>
 
@@ -1341,6 +1150,590 @@
                     <div class="sub" id="ruleOpsparingSum">0 kr. pr. måned</div>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- Lær: Tips & viden og to sider om fundamental og teknisk analyse. Generel viden, ikke rådgivning. -->
+<div id="section-learn" style="display:none;">
+
+    <div id="learn1" style="display:none;">
+        <div class="tool-head">
+            <details class="tool-about">
+                <summary>Hvad lærer du her?</summary>
+                <p class="tool-intro">Grundlæggende viden om investering: hvilke konti du kan investere fra, hvordan de beskattes, hvad forskellen på aktier, fonde, ETF'er og obligationer er, hvad risiko betyder, de ord du møder som investor, og hvordan du læser en virksomheds nøgletal. Vi fortæller ikke, hvad du skal købe – det her er viden, ikke rådgivning.</p>
+            </details>
+        </div>
+
+        <div class="guide">
+            <details class="guide-section" id="guideStart" open>
+                <summary><span class="guide-num">1</span>Før du starter</summary>
+                <div class="guide-body">
+                    <ul class="guide-list">
+                        <li><strong>Buffer først.</strong> Hav 3–6 måneders faste udgifter stående på en almindelig konto, før du investerer. Så skal du ikke sælge, hvis tandlægen, bilen eller jobbet driller – og slet ikke, når markedet lige er faldet. Se din buffer under <button type="button" class="link-btn" onclick="showSection('formue')">Formue</button>.</li>
+                        <li><strong>Dyr gæld før investering.</strong> At betale et forbrugslån eller kreditkort med 15–25 % i rente af svarer til et sikkert afkast på 15–25 %. Det slår aktiemarkedet. Se <button type="button" class="link-btn" onclick="showSection('housing'); showHousingTool(3)">Gældsafvikling</button>.</li>
+                        <li><strong>Tænk i år, ikke måneder.</strong> Aktier kan falde 30–50 % og være flere år om at komme tilbage. Penge, du skal bruge inden for 3–5 år, hører typisk ikke hjemme i aktier.</li>
+                        <li><strong>Spred risikoen.</strong> Ejer du mange selskaber i mange lande og brancher – fx gennem en bred indeksfond – betyder det mindre, hvis ét af dem går dårligt.</li>
+                        <li><strong>Omkostninger tæller mere, end man tror.</strong> 100.000 kr. i 30 år med 7 % om året bliver til ca. 761.000 kr.; med 6 % – fordi 1 procentpoint går til omkostninger – kun ca. 574.000 kr. Tjek fondens ÅOP.</li>
+                        <li><strong>Tid i markedet slår timing.</strong> Ingen ved, hvornår markedet topper eller bunder. Faste månedlige køb spreder dine købskurser, så du ikke skal ramme det rigtige tidspunkt.</li>
+                        <li><strong>Invester kun penge, du kan undvære</strong> – og vælg noget, du kan holde fast i, når det falder.</li>
+                    </ul>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">2</span>Kontotyper</summary>
+                <div class="guide-body">
+                    <div class="data-table-wrap">
+                        <table class="data-table etf-rules">
+                            <thead><tr><th>Konto</th><th>Hvad kan den</th><th>Skat</th><th>Godt at vide</th></tr></thead>
+                            <tbody>
+                                <tr><td>Aktiedepot (frie midler)</td><td>Intet loft. Aktier, fonde, ETF'er og obligationer. Pengene kan tages ud når som helst.</td><td>Aktieindkomst: <span data-rule="AKT_TAX_LOW">27</span> % op til <span data-rule="TAX_LIMIT_27">79.400</span> kr. om året, <span data-rule="AKT_TAX_HIGH">42</span> % derover. Nogle ETF'er som kapitalindkomst.</td><td>Aktier beskattes først ved salg; ETF'er og akkumulerende fonde hvert år.</td></tr>
+                                <tr><td>Aktiesparekonto (ASK)</td><td>Højst <span data-rule="ASK_DEPOSIT_LIMIT">174.200</span> kr. i indskud. Kun børsnoterede aktier og fonde på positivlisten.</td><td><span data-rule="ASK_TAX">17</span> % af årets afkast hvert år (lager).</td><td>Én pr. person. Tab kan kun trækkes fra senere gevinster på samme konto.</td></tr>
+                                <tr><td>Ratepension</td><td>Loft på <span data-rule="RATEPENSION_LIMIT">68.700</span> kr. om året med fradrag.</td><td><span data-rule="PAL_SKAT">15,3</span> % PAL-skat af afkastet. Udbetalingerne beskattes som indkomst.</td><td>Fradrag nu, skat senere. Bundet til pensionsalderen.</td></tr>
+                                <tr><td>Aldersopsparing</td><td>Højst <span data-rule="ALDERSOPSPARING_LIMIT">9.900</span> kr. om året (<span data-rule="ALDERSOPSPARING_NEAR_LIMIT">64.200</span> kr. tæt på pensionsalderen).</td><td><span data-rule="PAL_SKAT">15,3</span> % PAL-skat af afkastet. Skattefri udbetaling.</td><td>Intet fradrag, men pengene er dine uden skat, når de udbetales.</td></tr>
+                                <tr><td>Børneopsparing</td><td>Højst <span data-rule="BOERNE_YEAR">6.000</span> kr. om året og <span data-rule="BOERNE_TOTAL">72.000</span> kr. i alt pr. barn.</td><td>Afkastet er skattefrit.</td><td>Pengene er bundet i en årrække og tilhører barnet.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="guide-note">Se hvad forskellen betyder i kroner under <button type="button" class="link-btn" onclick="showTool(1)">ASK vs. Aktiedepot</button> og <button type="button" class="link-btn" onclick="showTool(5)">Pension</button>.</p>
+                </div>
+            </details>
+
+            <details class="guide-section" id="guideTax">
+                <summary><span class="guide-num">3</span>Skat og positivlisten</summary>
+                <div class="guide-body">
+                <div class="panel etf-lookup">
+                    <div class="eyebrow">Er den på positivlisten?</div>
+                    <div class="field">
+                        <label for="etfSearch">Søg på ISIN eller navn</label>
+                        <input type="search" id="etfSearch" class="number-input etf-search" placeholder="Fx IE00B4L5Y983 eller MSCI World" autocomplete="off" spellcheck="false">
+                        <div class="limit-hint">ISIN-koden (12 tegn) står på fondens faktaark og hos din bank eller netbank.</div>
+                    </div>
+                    <div id="etfResults" class="etf-results" role="status" aria-live="polite"></div>
+                    <div class="etf-verdict etf-dk-note">
+                        <p><strong>Danske udbyttebetalende fonde står ikke på listen – og skal heller ikke.</strong> Positivlisten gælder kun <em>akkumulerende</em> fonde og udenlandske ETF'er. En dansk udbyttebetalende (udloddende) investeringsforening, der er <strong>aktiebaseret</strong>, beskattes altid som <strong>aktieindkomst efter realisationsprincippet</strong>: gevinsten beskattes først, når du sælger, og udbyttet hvert år. Er den obligationsbaseret, beskattes den som kapitalindkomst.</p>
+                    </div>
+                    <p class="explainer" id="etfSource"></p>
+                </div>
+                <div class="panel">
+                    <div class="eyebrow">Sådan beskattes det (<span data-rule="TAX_YEAR">2026</span>)</div>
+                    <div class="data-table-wrap">
+                        <table class="data-table etf-rules">
+                            <thead><tr><th>Type</th><th>Hvordan</th><th>Sats</th><th>På aktiesparekonto?</th></tr></thead>
+                            <tbody>
+                                <tr><td>ETF/fond på positivlisten</td><td>Lager: årets gevinst beskattes hvert år, også uden salg</td><td>Aktieindkomst: <span data-rule="AKT_TAX_LOW">27</span> % / <span data-rule="AKT_TAX_HIGH">42</span> %</td><td>Ja</td></tr>
+                                <tr><td>Udenlandsk ETF/fond, ikke på listen</td><td>Lager: årets gevinst hvert år</td><td>Kapitalindkomst: ca. 37–42 %</td><td>Nej</td></tr>
+                                <tr><td>Dansk akkumulerende aktiefond (står på positivlisten)</td><td>Lager: årets gevinst beskattes hvert år, også uden salg – der udbetales intet udbytte</td><td>Aktieindkomst: <span data-rule="AKT_TAX_LOW">27</span> % / <span data-rule="AKT_TAX_HIGH">42</span> %</td><td>Ja</td></tr>
+                                <tr><td>Dansk udbyttebetalende aktiefond</td><td>Realisation: gevinsten ved salg, udbyttet hvert år</td><td>Aktieindkomst: <span data-rule="AKT_TAX_LOW">27</span> % / <span data-rule="AKT_TAX_HIGH">42</span> %</td><td>Ja</td></tr>
+                                <tr><td>Dansk udbyttebetalende obligationsfond</td><td>Realisation: gevinsten ved salg, udbyttet hvert år</td><td>Kapitalindkomst: ca. 37–42 %</td><td>Nej</td></tr>
+                                <tr><td>Børsnoterede aktier</td><td>Realisation: gevinsten ved salg, udbyttet hvert år</td><td>Aktieindkomst: <span data-rule="AKT_TAX_LOW">27</span> % / <span data-rule="AKT_TAX_HIGH">42</span> %</td><td>Ja</td></tr>
+                                <tr><td>Aktiesparekonto</td><td>Lager</td><td><span data-rule="ASK_TAX">17</span> %</td><td>Loft: <span data-rule="ASK_DEPOSIT_LIMIT">174.200</span> kr. i indskud</td></tr>
+                                <tr><td>Pension</td><td>Lager (PAL-skat)</td><td><span data-rule="PAL_SKAT">15,3</span> %</td><td>–</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="explainer"><strong>Lager</strong> betyder, at du betaler skat af årets stigning, selvom du ikke har solgt; falder værdien, kan tabet trækkes fra senere gevinster. <strong>Realisation</strong> betyder, at gevinsten først beskattes, når du sælger – så skatten udskydes, og pengene kan imens give afkast. <strong>Aktieindkomst</strong> beskattes med <span data-rule="AKT_TAX_LOW">27</span> % op til <span data-rule="TAX_LIMIT_27">79.400</span> kr. om året (det dobbelte for ægtepar) og <span data-rule="AKT_TAX_HIGH">42</span> % derover. <strong>Kapitalindkomst</strong> beskattes med ca. 37 % for de fleste og op til ca. 42 %, hvis du har over <span data-rule="CAPITAL_INCOME_LIMIT">55.000</span> kr. i positiv kapitalindkomst og din samlede indkomst giver mellemskat. Ikke rådgivning. Kilde: <a href="https://skat.dk/erhverv/ekapital/vaerdipapirer/beviser-og-aktier-i-investeringsforeninger-og-selskaber-ifpa" target="_blank" rel="noopener">Skattestyrelsens liste over aktiebaserede investeringsselskaber</a>.</p>
+                </div>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">4</span>Aktier, fonde, ETF'er og obligationer</summary>
+                <div class="guide-body">
+                    <dl class="guide-cards">
+                        <div><dt>Aktier</dt><dd>En lille ejerandel af ét selskab. Du tjener på, at kursen stiger, og på udbytte. En enkelt aktie kan stige meget – eller falde til nul – så risikoen er høj, hvis du kun ejer få.</dd></div>
+                        <div><dt>Investeringsforeninger og fonde</dt><dd>Mange investorers penge samlet i én pulje, der køber mange aktier eller obligationer. Du får spredning med ét køb. <em>Aktive</em> fonde har en forvalter, der vælger; <em>passive</em> følger et indeks. Danske fonde er enten udbyttebetalende eller akkumulerende (se skat ovenfor).</dd></div>
+                        <div><dt>Indeksfonde</dt><dd>Passive fonde, der ejer alle – eller næsten alle – selskaber i et indeks, fx de største selskaber i verden. Lave omkostninger og bred spredning; du får markedets afkast, hverken mere eller mindre.</dd></div>
+                        <div><dt>ETF'er</dt><dd>Fonde, der handles på børsen som en aktie (Exchange Traded Fund). De fleste er indeksfonde med lave omkostninger. Mange er udenlandske, så tjek positivlisten – ellers beskattes de som kapitalindkomst.</dd></div>
+                        <div><dt>Obligationer</dt><dd>Et lån til en stat, et realkreditinstitut eller en virksomhed, som betaler rente. Lavere risiko og lavere forventet afkast end aktier. Når renterne i samfundet stiger, falder kursen på eksisterende obligationer – og omvendt.</dd></div>
+                        <div><dt>Blandede fonde</dt><dd>Aktier og obligationer i én fond, fx 60 % aktier og 40 % obligationer. Svinger mindre end rene aktiefonde og rebalanceres automatisk.</dd></div>
+                        <div><dt>Kontanter</dt><dd>Sikre – indestående er dækket op til 100.000 euro pr. person pr. bank – men inflationen æder langsomt købekraften, hvis renten er lavere end prisstigningerne.</dd></div>
+                    </dl>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">5</span>Risiko</summary>
+                <div class="guide-body">
+                    <p class="guide-text">Risiko er, hvor meget værdien kan svinge – og hvor meget den kan falde, før den (måske) kommer igen. Højere forventet afkast kommer næsten altid med højere risiko.</p>
+                    <div class="risk-scale" role="img" aria-label="Risikoskala fra 1 til 7">
+                        <div class="risk-step" style="--r:1"><strong>1–2</strong><span>Kontanter, korte obligationer</span></div>
+                        <div class="risk-step" style="--r:3"><strong>3</strong><span>Blandede fonde med mange obligationer</span></div>
+                        <div class="risk-step" style="--r:4"><strong>4–5</strong><span>Brede globale aktiefonde</span></div>
+                        <div class="risk-step" style="--r:6"><strong>6–7</strong><span>Enkeltaktier, smalle brancher og lande</span></div>
+                    </div>
+                    <ul class="guide-list">
+                        <li><strong>Risikoskalaen 1–7</strong> står i hver fonds dokument "Central information" (også kaldet KID). Tallene ovenfor er typiske eksempler, ikke regler.</li>
+                        <li><strong>Store fald sker.</strong> Globale aktier faldt omkring halvdelen under finanskrisen 2007–09 og var flere år om at komme tilbage.</li>
+                        <li><strong>Tid mindsker risikoen for at tabe.</strong> Over en enkelt dag er aktier et lotteri; over 15–20 år har brede aktiefonde historisk næsten altid givet et positivt afkast – men det er ingen garanti.</li>
+                        <li><strong>Andre risici:</strong> valutarisiko (udenlandske aktier i dollar og euro), koncentrationsrisiko (for få selskaber eller én branche), renterisiko (obligationer) og likviditetsrisiko (svært at sælge til en fair pris).</li>
+                    </ul>
+
+                    <h3 class="guide-subhead">Brancher svinger forskelligt</h3>
+                    <p class="guide-text">Nogle brancher sælger noget, folk køber uanset økonomien – de kaldes <strong>defensive</strong> og svinger typisk mindre. Andre følger økonomien op og ned – de kaldes <strong>cykliske</strong> og svinger mere, både når det går godt og skidt. Oversigten er en tommelfingerregel; enkelte selskaber kan opføre sig helt anderledes end deres branche.</p>
+                    <div class="data-table-wrap">
+                        <table class="data-table etf-rules sector-table">
+                            <thead><tr><th>Branche</th><th>Udsving</th><th>Hvorfor</th></tr></thead>
+                            <tbody>
+                                <tr><td>Forsyning (el, vand, varme)</td><td><span class="level level-1">Lav</span></td><td>Stabil efterspørgsel og ofte regulerede priser. Påvirkes dog af renten, fordi selskaberne har meget gæld.</td></tr>
+                                <tr><td>Dagligvarer (mad, drikke, husholdning)</td><td><span class="level level-1">Lav</span></td><td>Folk køber tandpasta og kaffe, også i en krise.</td></tr>
+                                <tr><td>Sundhed og medicin</td><td><span class="level level-1">Lav</span>–<span class="level level-2">Mellem</span></td><td>Syge skal behandles uanset økonomien. Store medicinalselskaber er stabile; små biotekselskaber kan stige eller falde voldsomt på ét forsøgsresultat.</td></tr>
+                                <tr><td>Telekommunikation</td><td><span class="level level-1">Lav</span>–<span class="level level-2">Mellem</span></td><td>Faste abonnementer giver stabile indtægter.</td></tr>
+                                <tr><td>Industri (transport, maskiner, byggeri)</td><td><span class="level level-2">Mellem</span></td><td>Følger investeringer og handel i økonomien.</td></tr>
+                                <tr><td>Ejendomme</td><td><span class="level level-2">Mellem</span></td><td>Følsomme over for renten: stiger renten, falder værdien af ejendomme ofte.</td></tr>
+                                <tr><td>Finans (banker, forsikring)</td><td><span class="level level-2">Mellem</span>–<span class="level level-3">Høj</span></td><td>Tjener på renter og lån, men rammes hårdt i finanskriser, når kunder ikke kan betale.</td></tr>
+                                <tr><td>Materialer og råvarer (metal, kemi)</td><td><span class="level level-3">Høj</span></td><td>Indtjeningen følger råvarepriserne, som svinger meget.</td></tr>
+                                <tr><td>Energi (olie og gas)</td><td><span class="level level-3">Høj</span></td><td>Olieprisen kan halveres eller fordobles på kort tid.</td></tr>
+                                <tr><td>Forbrugsgoder (biler, tøj, luksus, rejser)</td><td><span class="level level-3">Høj</span></td><td>Noget, man kan udskyde. I dårlige tider sparer folk her først.</td></tr>
+                                <tr><td>Teknologi og IT</td><td><span class="level level-3">Høj</span></td><td>Prisen bygger på forventninger om vækst langt ude i fremtiden, så den ændrer sig meget, når forventningerne eller renten gør.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <p class="guide-note">En bred global indeksfond ejer alle brancherne på én gang, så udsvingene i de enkelte brancher udjævner hinanden. Ejer du kun få aktier i samme branche, får du hele dens udsving.</p>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">6</span>Ordbog</summary>
+                <div class="guide-body">
+                    <dl class="glossary">
+                        <dt>Afkast</dt><dd>Hvad investeringen har tjent – kursstigning plus udbytte – ofte i procent pr. år.</dd>
+                        <dt>Aktieindkomst</dt><dd>Gevinster og udbytter fra aktier og aktiefonde. Beskattes med <span data-rule="AKT_TAX_LOW">27</span> % op til <span data-rule="TAX_LIMIT_27">79.400</span> kr. om året og <span data-rule="AKT_TAX_HIGH">42</span> % derover.</dd>
+                        <dt>Akkumulerende</dt><dd>En fond, der geninvesterer udbyttet i stedet for at udbetale det. Beskattes af årets stigning (lager).</dd>
+                        <dt>Børsnoteret</dt><dd>En aktie eller fond, der handles på en børs, fx Nasdaq København.</dd>
+                        <dt>Diversificering</dt><dd>At sprede pengene over mange investeringer, så ét dårligt valg ikke betyder så meget.</dd>
+                        <dt>GAK</dt><dd>Gennemsnitlig anskaffelseskurs: den gennemsnitlige pris, du har betalt pr. aktie eller andel, inklusiv kurtage. Din skattepligtige gevinst regnes ud fra den.</dd>
+                        <dt>Indeks</dt><dd>En samling værdipapirer, der måler et marked, fx C25 (de 25 største danske selskaber) eller MSCI World.</dd>
+                        <dt>Indre værdi</dt><dd>For en fond: værdien af alt, den ejer, delt med antallet af andele. For et selskab: egenkapitalen pr. aktie.</dd>
+                        <dt>ISIN</dt><dd>En international kode på 12 tegn, der entydigt identificerer et værdipapir, fx IE00B4L5Y983.</dd>
+                        <dt>Kapitalindkomst</dt><dd>Fx renter og gevinst på ETF'er, der ikke står på positivlisten. Beskattes med ca. 37–42 %.</dd>
+                        <dt>Kurs</dt><dd>Prisen på én aktie eller andel lige nu.</dd>
+                        <dt>Kurtage</dt><dd>Gebyret til banken, når du køber eller sælger. Ofte et minimumsbeløb – så mange små handler kan blive dyre.</dd>
+                        <dt>Lagerbeskatning</dt><dd>Du betaler skat af årets stigning, selvom du ikke har solgt.</dd>
+                        <dt>Likviditet</dt><dd>Hvor let et værdipapir kan købes og sælges til en fair pris.</dd>
+                        <dt>Markedsværdi</dt><dd>Hvad hele selskabet er værd på børsen: kursen gange antallet af aktier.</dd>
+                        <dt>Positivlisten</dt><dd>Skattestyrelsens liste over aktiebaserede fonde og ETF'er, der beskattes som aktieindkomst. Kan slås op under "Skat og positivlisten".</dd>
+                        <dt>Realisationsbeskatning</dt><dd>Gevinsten beskattes først, når du sælger. Gælder almindelige aktier og danske udbyttebetalende aktiefonde.</dd>
+                        <dt>Rebalancering</dt><dd>At købe og sælge, så fordelingen (fx 80 % aktier, 20 % obligationer) kommer tilbage til det, du har besluttet.</dd>
+                        <dt>Renters rente</dt><dd>At afkastet selv giver afkast. Jo længere tid, jo større betydning – det er grunden til at starte tidligt.</dd>
+                        <dt>Spread</dt><dd>Forskellen på købs- og salgskursen. Et skjult ekstra gebyr, især på små og sjældent handlede papirer.</dd>
+                        <dt>Ticker</dt><dd>Et kort handelssymbol for en aktie eller ETF, fx NOVO B.</dd>
+                        <dt>Udbytte</dt><dd>Den del af overskuddet, et selskab eller en fond udbetaler til ejerne. For danske aktier trækker banken automatisk skatten.</dd>
+                        <dt>Udbyttebetalende (udloddende)</dt><dd>En fond, der udbetaler udbytte hvert år. Danske aktiebaserede af slagsen beskattes ved salg og af udbyttet.</dd>
+                        <dt>Valutakurtage</dt><dd>Et gebyr, når banken veksler kroner til fx dollar for at købe udenlandske aktier. Kaldes også vekselgebyr.</dd>
+                        <dt>Vekselgebyr</dt><dd>Det, banken tager for at veksle dine penge til en anden valuta – fx når du køber amerikanske aktier for kroner, og igen når du sælger dem og får kroner tilbage. Typisk en lille procentdel af beløbet, som lægges oven i kursen, så man ikke altid ser det. Det samme som valutakurtage; nogle banker tilbyder en valutakonto, så du slipper for at veksle frem og tilbage.</dd>
+                        <dt>Volatilitet</dt><dd>Hvor meget kursen svinger op og ned. Høj volatilitet betyder store udsving – begge veje.</dd>
+                        <dt>ÅOP</dt><dd>Årlige omkostninger i procent: hvad fonden koster dig om året, alt inklusive. Jo lavere, jo mere af afkastet beholder du.</dd>
+                    </dl>
+                </div>
+            </details>
+
+            <details class="guide-section" id="guideMetrics">
+                <summary><span class="guide-num">7</span>Nøgletal: sådan læser du en virksomhed</summary>
+                <div class="guide-body">
+                    <p class="guide-text">Nøgletal står i selskabets årsrapport, på selskabets investorside og hos de fleste netbanker. De er sorteret fra de letteste og mest brugbare til de mere tekniske. Sammenlign altid med selskaber i samme branche og med selskabets egne tidligere år – ét tal alene siger sjældent meget. Vil du se nøgletallene regnet ud på ét selskab, så læs <button type="button" class="link-btn" onclick="showLearnTool(2)">Fundamental analyse</button>.</p>
+                    <ol class="metric-list">
+                        <li><div class="metric-head"><strong>Markedsværdi</strong><span class="level level-1">Let</span></div><p>Hvad hele selskabet koster på børsen. <em>Kurs × antal aktier.</em> Brug den – ikke kursen – når du sammenligner selskabers størrelse: en aktie til 50 kr. kan godt være dyrere end en til 2.000 kr.</p></li>
+                        <li><div class="metric-head"><strong>Omsætning</strong><span class="level level-1">Let</span></div><p>Hvad selskabet har solgt for i året. Kig på væksten fra år til år: vokser salget? Høj omsætning er ikke det samme som overskud.</p></li>
+                        <li><div class="metric-head"><strong>Overskud (nettoresultat)</strong><span class="level level-1">Let</span></div><p>Hvad der er tilbage efter alle omkostninger, renter og skat. Et selskab kan vokse i omsætning og stadig tabe penge.</p></li>
+                        <li><div class="metric-head"><strong>Udbytte pr. aktie (DPS) og direkte afkast</strong><span class="level level-1">Let</span></div><p>DPS er udbyttet pr. aktie. <em>Direkte afkast = DPS ÷ kurs.</em> 3 % betyder 3 kr. om året for hver 100 kr., du har investeret. Et meget højt direkte afkast kan være et faresignal: måske er kursen faldet, fordi udbyttet ventes skåret ned.</p></li>
+                        <li><div class="metric-head"><strong>Indtjening pr. aktie (EPS)</strong><span class="level level-2">Mellem</span></div><p><em>Overskud ÷ antal aktier.</em> Hvor meget af overskuddet der hører til hver aktie. Stigende EPS over flere år er et godt tegn.</p></li>
+                        <li><div class="metric-head"><strong>P/E (kurs/indtjening)</strong><span class="level level-2">Mellem</span></div><p><em>Kurs ÷ EPS.</em> Hvor mange års overskud du betaler for aktien. P/E 15 betyder, at du betaler 15 kr. for hver 1 kr., selskabet tjener om året. Lav P/E kan betyde billig – eller at markedet forventer problemer; høj P/E betyder høje forventninger til vækst. Giver ingen mening, hvis overskuddet er negativt.</p></li>
+                        <li><div class="metric-head"><strong>Egenkapital og soliditetsgrad</strong><span class="level level-2">Mellem</span></div><p>Egenkapitalen er selskabets aktiver minus gæld – det ejerne ejer. <em>Soliditetsgrad = egenkapital ÷ samlede aktiver.</em> Jo højere, jo bedre kan selskabet tåle dårlige tider.</p></li>
+                        <li><div class="metric-head"><strong>P/B (kurs/indre værdi)</strong><span class="level level-2">Mellem</span></div><p><em>Markedsværdi ÷ egenkapital.</em> Under 1 betyder, at du betaler mindre end regnskabsværdien. Mest brugbar for banker og selskaber med mange fysiske aktiver; mindre for software og medicin.</p></li>
+                        <li><div class="metric-head"><strong>EBIT og overskudsgrad</strong><span class="level level-2">Mellem</span></div><p>EBIT er driftsresultatet: overskuddet fra selve forretningen før renter og skat. <em>Overskudsgrad = EBIT ÷ omsætning.</em> Hvor mange øre der bliver tilbage af hver krone, selskabet sælger for. Sammenlign inden for samme branche.</p></li>
+                        <li><div class="metric-head"><strong>EBITDA</strong><span class="level level-3">Avanceret</span></div><p>EBIT plus afskrivninger. Viser driften, før slid på maskiner, bygninger og opkøb trækkes fra. Nyttig til at sammenligne selskaber med forskellig gæld, men kan få selskaber med store investeringer til at se bedre ud, end de er.</p></li>
+                        <li><div class="metric-head"><strong>Pengestrømme og frie pengestrømme (cash flow)</strong><span class="level level-3">Avanceret</span></div><p>Hvor mange penge der faktisk kommer ind på kontoen. <em>Frie pengestrømme = pengestrøm fra driften − investeringer.</em> Det er dem, der kan betale udbytte, gæld og opkøb. Overskud, der ikke bliver til pengestrømme over tid, er et advarselstegn.</p></li>
+                        <li><div class="metric-head"><strong>Egenkapitalforrentning (ROE)</strong><span class="level level-3">Avanceret</span></div><p><em>Overskud ÷ egenkapital.</em> Hvor godt selskabet forrenter ejernes penge. Højt er godt – men kan være pustet op af meget gæld, så se den sammen med soliditetsgraden.</p></li>
+                        <li><div class="metric-head"><strong>Gæld i forhold til EBITDA</strong><span class="level level-3">Avanceret</span></div><p><em>Nettorentebærende gæld ÷ EBITDA.</em> Hvor mange års drift det ville tage at betale gælden. Over 3–4 er meget for de fleste brancher; stabile forsyningsselskaber kan bære mere.</p></li>
+                    </ol>
+                </div>
+            </details>
+
+            <p class="guide-disclaimer">Alt her er generel viden, ikke personlig rådgivning. Tal og regler er for <span data-rule="TAX_YEAR">2026</span> og kan ændre sig – tjek altid skat.dk og dit pengeinstitut, før du beslutter noget stort.</p>
+        </div>
+    </div>
+
+    <div id="learn2" style="display:none;">
+        <div class="tool-head">
+            <details class="tool-about">
+                <summary>Hvad lærer du her?</summary>
+                <p class="tool-intro">Fundamental analyse betyder at se på virksomheden bag aktien: hvad den sælger, tjener, ejer og skylder – og om prisen på børsen virker rimelig i forhold til det. Det opdigtede selskab Eksempel A/S går igen i alle afsnit, så du kan se, hvordan tallene hænger sammen. Vi fortæller ikke, hvad du skal købe – det her er viden, ikke rådgivning.</p>
+            </details>
+        </div>
+
+        <div class="guide">
+            <details class="guide-section" open>
+                <summary><span class="guide-num">1</span>Hvad er et selskab værd?</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> En aktie er en lille bid af et selskab. På lang sigt følger kursen typisk det, selskabet tjener – men på kort sigt kan den svinge langt fra det.</p>
+                    <p class="guide-text">Når du køber en aktie, køber du en andel af alt det, selskabet tjener i fremtiden. I princippet er et selskab værd de penge, det vil tjene til ejerne i alle de kommende år, regnet om til hvad de er værd i dag. Ingen kender fremtiden, så enhver værdiansættelse er et skøn. Fundamental analyse er at lave det skøn så godt som muligt og sammenligne det med kursen.</p>
+                    <ul class="guide-list">
+                        <li><strong>Kurs og værdi er to forskellige ting.</strong> Kursen er det, du betaler. Værdien er det, du får. De kan ligge langt fra hinanden i lang tid.</li>
+                        <li><strong>Markedsværdi = kurs × antal aktier.</strong> Det er prisen på hele selskabet. Sammenlign selskaber på markedsværdi, ikke på kurs: en aktie til 50 kr. kan godt være dyrere end en til 2.000 kr.</li>
+                    </ul>
+                    <div class="learn-company">
+                        <div class="learn-company-head">
+                            <span class="learn-company-mark" aria-hidden="true">E</span>
+                            <div><strong>Eksempel A/S</strong><span>Opdigtet selskab · beløb i mio. kr.</span></div>
+                        </div>
+                        <dl class="learn-facts">
+                            <div><dt>Kurs</dt><dd>28 kr.</dd></div>
+                            <div><dt>Antal aktier</dt><dd>100 mio.</dd></div>
+                            <div><dt>Markedsværdi</dt><dd>2.800</dd></div>
+                            <div><dt>Omsætning</dt><dd>1.000</dd></div>
+                            <div><dt>Nettoresultat</dt><dd>140</dd></div>
+                            <div><dt>Egenkapital</dt><dd>1.400</dd></div>
+                            <div><dt>Nettogæld</dt><dd>500</dd></div>
+                            <div><dt>Udbytte pr. aktie</dt><dd>0,70 kr.</dd></div>
+                        </dl>
+                    </div>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">2</span>Fra omsætning til overskud</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Omsætningen er det, selskabet sælger for. Overskuddet er det, der er tilbage, når alt er betalt. Marginerne viser, hvor stor en del af salget der bliver til overskud.</p>
+                    <figure class="learn-fig">
+                        <ol class="learn-flow">
+                            <li style="--w:100%"><span class="learn-flow-name">Omsætning</span><span class="learn-flow-bar"></span><span class="learn-flow-value">1.000</span></li>
+                            <li class="learn-flow-step">− varer, løn, husleje og andre omkostninger 750</li>
+                            <li style="--w:25%"><span class="learn-flow-name">EBITDA</span><span class="learn-flow-bar"></span><span class="learn-flow-value">250</span></li>
+                            <li class="learn-flow-step">− afskrivninger 50</li>
+                            <li style="--w:20%"><span class="learn-flow-name">EBIT</span><span class="learn-flow-bar"></span><span class="learn-flow-value">200</span></li>
+                            <li class="learn-flow-step">− renter 20 og skat 40</li>
+                            <li style="--w:14%"><span class="learn-flow-name">Nettoresultat</span><span class="learn-flow-bar"></span><span class="learn-flow-value">140</span></li>
+                        </ol>
+                        <figcaption>Resultatopgørelsen for Eksempel A/S i kort form, mio. kr.</figcaption>
+                    </figure>
+                    <dl class="glossary">
+                        <dt>Omsætning</dt><dd>Alt, selskabet har solgt for i året. Kig efter vækst over flere år – men høj omsætning er ikke det samme som overskud.</dd>
+                        <dt>EBITDA</dt><dd>Driftsresultatet før renter, skat og afskrivninger. Viser, hvad selve forretningen tjener, før slid på maskiner, bygninger og opkøb trækkes fra.</dd>
+                        <dt>EBIT</dt><dd>Driftsresultatet efter afskrivninger – overskuddet fra forretningen, før renter og skat.</dd>
+                        <dt>Nettoresultat</dt><dd>Det, der er tilbage til ejerne. Delt med antallet af aktier giver det <strong>indtjening pr. aktie (EPS)</strong>: 140 ÷ 100 = 1,40 kr.</dd>
+                    </dl>
+                    <h3 class="guide-subhead">Marginer</h3>
+                    <p class="learn-calc"><span>Overskudsgrad</span> = EBIT ÷ omsætning = <span class="learn-calc-sum">200 ÷ 1.000 = <strong>20 %</strong></span></p>
+                    <p class="learn-calc"><span>Nettomargin</span> = nettoresultat ÷ omsætning = <span class="learn-calc-sum">140 ÷ 1.000 = <strong>14 %</strong></span></p>
+                    <p class="guide-note">Mange selskaber viser også <strong>bruttomarginen</strong>: salget minus det, varerne kostede, i procent af salget. Sammenlign altid marginer inden for samme branche: et softwareselskab kan have en overskudsgrad over 25 %, mens et supermarked med 3–5 % kan være helt sundt.</p>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">3</span>Er prisen rimelig? P/E, P/B og EV/EBITDA</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Prisnøgletal sætter kursen i forhold til det, selskabet tjener eller ejer. Et lavt tal kan betyde, at aktien er billig – eller at markedet venter problemer.</p>
+                    <h3 class="guide-subhead">P/E – kurs i forhold til indtjening</h3>
+                    <p class="learn-calc"><span>P/E</span> = kurs ÷ indtjening pr. aktie = <span class="learn-calc-sum">28 ÷ 1,40 = <strong>20</strong></span></p>
+                    <p class="guide-text">Du betaler 20 kr. for hver krone, selskabet tjener om året. En høj P/E betyder, at markedet venter vækst. En lav P/E kan betyde billigt – eller at indtjeningen ventes at falde. Giver ingen mening, hvis selskabet har underskud.</p>
+                    <h3 class="guide-subhead">P/B – kurs i forhold til indre værdi</h3>
+                    <p class="learn-calc"><span>P/B</span> = markedsværdi ÷ egenkapital = <span class="learn-calc-sum">2.800 ÷ 1.400 = <strong>2,0</strong></span></p>
+                    <p class="guide-text">Du betaler 2 kr. for hver krone, der står som egenkapital i regnskabet. Mest brugbar for banker, forsikring og ejendomme, hvor regnskabets værdier ligner de rigtige. Mindre brugbar for software og medicin, hvor værdien ligger i viden, patenter og brands, som ikke står i balancen.</p>
+                    <h3 class="guide-subhead">EV/EBITDA – hele selskabet, inklusive gæld</h3>
+                    <p class="learn-calc"><span>EV</span> = markedsværdi + nettogæld = <span class="learn-calc-sum">2.800 + 500 = <strong>3.300</strong></span></p>
+                    <p class="learn-calc"><span>EV/EBITDA</span> = <span class="learn-calc-sum">3.300 ÷ 250 = <strong>13,2</strong></span></p>
+                    <p class="guide-text">EV (enterprise value) er det, det ville koste at købe hele selskabet og overtage gælden. Fordi gælden er regnet med, kan du sammenligne selskaber med meget og lidt gæld – det kan P/E ikke.</p>
+                    <p class="guide-note">Der findes ingen "rigtig" P/E. Sammenlign med selskabets egne tidligere år og med lignende selskaber. Cykliske selskaber, fx inden for råvarer og shipping, har ofte en lav P/E på toppen af en god periode – lige før indtjeningen falder.</p>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">4</span>Gæld og balancen</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Balancen viser, hvad selskabet ejer, og hvordan det er betalt: med lånte penge (gæld) eller ejernes penge (egenkapital). Gæld giver ekstra fart – både op og ned.</p>
+                    <figure class="learn-fig">
+                        <div class="learn-balance" role="img" aria-label="Aktiver for 2.400 mio. kr. er betalt med 1.000 mio. kr. i gæld og 1.400 mio. kr. i egenkapital">
+                            <div class="learn-bal-col">
+                                <div class="learn-bal-box is-assets" style="flex:2400"><strong>Aktiver</strong><span>2.400</span></div>
+                            </div>
+                            <div class="learn-bal-col">
+                                <div class="learn-bal-box is-debt" style="flex:1000"><strong>Gæld</strong><span>1.000</span></div>
+                                <div class="learn-bal-box is-equity" style="flex:1400"><strong>Egenkapital</strong><span>1.400</span></div>
+                            </div>
+                        </div>
+                        <figcaption>Det, selskabet ejer (til venstre), er altid lig med det, det skylder, plus det, ejerne har skudt ind og tjent (til højre). Mio. kr.</figcaption>
+                    </figure>
+                    <p class="learn-calc"><span>Soliditetsgrad</span> = egenkapital ÷ aktiver = <span class="learn-calc-sum">1.400 ÷ 2.400 ≈ <strong>58 %</strong></span></p>
+                    <p class="learn-calc"><span>Nettogæld ÷ EBITDA</span> = <span class="learn-calc-sum">500 ÷ 250 = <strong>2,0</strong></span></p>
+                    <ul class="guide-list">
+                        <li><strong>Soliditetsgrad:</strong> jo højere, jo bedre kan selskabet tåle dårlige år. Banker ligger naturligt meget lavere, fordi deres forretning er at låne penge ud.</li>
+                        <li><strong>Nettogæld</strong> er lån minus kontanter. Nettogæld ÷ EBITDA siger, hvor mange års drift det ville tage at betale gælden. Over 3–4 er meget for de fleste brancher.</li>
+                        <li><strong>Renterne:</strong> hvor mange gange kan driften betale dem? EBIT ÷ renter = 200 ÷ 20 = 10 gange. Et lavt tal gør selskabet sårbart, hvis renten stiger.</li>
+                    </ul>
+                    <p class="guide-note">Gæld er ikke farligt i sig selv. Men et selskab med meget gæld kan blive tvunget til at sælge ud eller udstede nye aktier, når det går dårligt – og det er ofte sådan, aktionærer mister det meste.</p>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">5</span>Frie pengestrømme: følg pengene</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Overskuddet i regnskabet er ikke det samme som penge i kassen. Frie pengestrømme er de penge, der faktisk er tilbage til udbytte, gæld og opkøb.</p>
+                    <p class="learn-calc"><span>Frie pengestrømme</span> = pengestrøm fra driften − investeringer = <span class="learn-calc-sum">210 − 70 = <strong>140</strong></span></p>
+                    <p class="learn-calc"><span>FCF-afkast</span> = frie pengestrømme ÷ markedsværdi = <span class="learn-calc-sum">140 ÷ 2.800 = <strong>5 %</strong></span></p>
+                    <p class="guide-text">Overskud og pengestrømme kan være forskellige, fordi kunder ikke har betalt endnu, penge er bundet i varer på lager, eller selskabet investerer i nye fabrikker. Tallene står i <strong>pengestrømsopgørelsen</strong> i årsrapporten.</p>
+                    <p class="guide-note">Et selskab, der år efter år viser overskud, men ingen frie pengestrømme, er et advarselstegn. Overskud kan skønnes på mange måder; penge på kontoen er sværere at pynte på.</p>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">6</span>Udbytte og tilbagekøb</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Et selskab kan sende overskuddet tilbage til ejerne som udbytte eller ved at købe egne aktier tilbage. Begge dele er kun sundt, hvis pengene faktisk er tjent.</p>
+                    <p class="learn-calc"><span>Direkte afkast</span> = udbytte pr. aktie ÷ kurs = <span class="learn-calc-sum">0,70 ÷ 28 = <strong>2,5 %</strong></span></p>
+                    <p class="learn-calc"><span>Udbyttegrad</span> = udbytte ÷ indtjening pr. aktie = <span class="learn-calc-sum">0,70 ÷ 1,40 = <strong>50 %</strong></span></p>
+                    <ul class="guide-list">
+                        <li><strong>Et meget højt direkte afkast kan være et faresignal.</strong> Måske er kursen faldet, fordi markedet venter, at udbyttet bliver skåret ned.</li>
+                        <li><strong>En udbyttegrad over 100 %</strong> betyder, at selskabet udbetaler mere, end det tjener. Det kan ikke vare ved.</li>
+                        <li><strong>Udbytte er ikke gratis penge.</strong> Kursen falder typisk med cirka udbyttet den dag, aktien handles uden udbytte.</li>
+                        <li><strong>Tilbagekøb:</strong> selskabet køber egne aktier og sletter dem, så hver af de tilbageværende aktier ejer en større bid af selskabet.</li>
+                    </ul>
+                    <p class="guide-note">Se hvordan udbytte og gevinster beskattes under <button type="button" class="link-btn" onclick="showLearnSection(1, 'guideTax')">Tips &amp; viden › Skat og positivlisten</button>.</p>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">7</span>Voldgrav: kan selskabet holde konkurrenterne væk?</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> En voldgrav (på engelsk <em>moat</em>) er det, der gør det svært for andre at tage selskabets kunder. Uden den bliver høje overskud som regel konkurreret væk.</p>
+                    <dl class="guide-cards">
+                        <div><dt>Stærkt brand</dt><dd>Kunderne betaler mere for navnet og bliver ved med at vælge det.</dd></div>
+                        <div><dt>Netværkseffekt</dt><dd>Tjenesten bliver mere værd, jo flere der bruger den, fx betalingskort og markedspladser.</dd></div>
+                        <div><dt>Dyrt at skifte</dt><dd>Det er besværligt eller dyrt for kunderne at skifte, fx et it-system, hele firmaet er bygget op om.</dd></div>
+                        <div><dt>Lave omkostninger</dt><dd>Størrelse, teknik eller beliggenhed gør, at selskabet kan producere billigere end andre.</dd></div>
+                        <div><dt>Patenter og licenser</dt><dd>Loven beskytter mod konkurrence, fx patenter på medicin – men de udløber.</dd></div>
+                    </dl>
+                    <p class="guide-note">Et tegn på en voldgrav er en høj <strong>egenkapitalforrentning (ROE)</strong> og stabile marginer år efter år – også i dårlige tider. Eksempel A/S: ROE = 140 ÷ 1.400 = 10 %.</p>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">8</span>Årsrapporten på ti minutter</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Du behøver ikke læse 150 sider. Start med hoved- og nøgletal, ledelsens forventninger og pengestrømmene.</p>
+                    <ol class="learn-steps">
+                        <li><strong>Hoved- og nøgletal</strong> står forrest: fem års omsætning, resultat og nøgletal. Går det op eller ned?</li>
+                        <li><strong>Ledelsesberetningen og forventningerne:</strong> hvad skete der i året, og hvad venter ledelsen af det næste? Har de ramt deres egne forventninger tidligere?</li>
+                        <li><strong>Resultatopgørelsen:</strong> fra omsætning til nettoresultat. Se efter engangsposter, der får året til at se bedre eller dårligere ud.</li>
+                        <li><strong>Balancen:</strong> gæld, egenkapital og kontanter.</li>
+                        <li><strong>Pengestrømsopgørelsen:</strong> bliver overskuddet til penge?</li>
+                        <li><strong>Risici:</strong> hvad kan ifølge selskabet selv gå galt?</li>
+                        <li><strong>Revisors påtegning:</strong> står der "forbehold" eller "fremhævelse af forhold", så læs hvorfor.</li>
+                    </ol>
+                    <p class="guide-note">Børsnoterede selskaber lægger årsrapporter, kvartalsrapporter og selskabsmeddelelser på deres investorside, ofte kaldet <em>Investor Relations</em>.</p>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">9</span>Faldgruber</summary>
+                <div class="guide-body">
+                    <ul class="guide-list">
+                        <li><strong>Ét nøgletal alene siger sjældent noget.</strong> Se dem sammen og over flere år.</li>
+                        <li><strong>Billig kan være billig af en grund.</strong> En lav P/E i et selskab, hvis forretning skrumper, er ikke et godt køb – det kaldes en værdifælde.</li>
+                        <li><strong>Justerede tal er valgt af ledelsen.</strong> "Justeret EBITDA" eller "resultat før særlige poster" kan udelade udgifter, der kommer igen og igen.</li>
+                        <li><strong>Markedet ved ofte noget, du ikke ved.</strong> Selv en grundig analyse kan tage fejl. At sprede pengene på mange selskaber beskytter dig mod dine egne fejl.</li>
+                    </ul>
+                    <p class="guide-note">Flere nøgletal, sorteret fra lette til avancerede, står under <button type="button" class="link-btn" onclick="showLearnSection(1, 'guideMetrics')">Tips &amp; viden › Nøgletal</button>.</p>
+                </div>
+            </details>
+
+            <p class="guide-disclaimer">Alt her er generel viden, ikke personlig rådgivning eller en anbefaling af bestemte aktier. Eksempel A/S og alle tal på siden er opdigtede.</p>
+        </div>
+    </div>
+
+    <div id="learn3" style="display:none;">
+        <div class="tool-head">
+            <details class="tool-about">
+                <summary>Hvad lærer du her?</summary>
+                <p class="tool-intro">Teknisk analyse ser på kursen og handlen selv – grafer, trends og indikatorer – i stedet for på virksomheden bag aktien. Her lærer du at læse en kursgraf, de mest brugte begreber, og hvad forskningen siger om, hvor meget de kan. Graferne er opdigtede eksempler. Vi fortæller ikke, hvornår du skal købe eller sælge – det her er viden, ikke rådgivning.</p>
+            </details>
+        </div>
+
+        <div class="guide">
+            <details class="guide-section" open>
+                <summary><span class="guide-num">1</span>Hvad er teknisk analyse?</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Teknisk analyse prøver at sige noget om kursen ud fra kursens egen historik og handlen. Den spørger ikke, hvad selskabet er værd.</p>
+                    <p class="guide-text">Tanken er, at alt, hvad markedet ved, allerede står i kursen, og at investorer opfører sig nogenlunde ens igen og igen: de bliver grådige, når det stiger, og bange, når det falder. Teknisk analyse bruges mest til at vælge tidspunkter – hvornår man køber og sælger – ofte over dage og uger.</p>
+                    <dl class="guide-cards">
+                        <div><dt>Fundamental analyse</dt><dd>Spørger: hvad er selskabet værd? Bruger regnskaber og nøgletal. Tænker i år.</dd></div>
+                        <div><dt>Teknisk analyse</dt><dd>Spørger: hvordan bevæger kursen sig? Bruger grafer og indikatorer. Tænker i dage, uger og måneder.</dd></div>
+                    </dl>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">2</span>Kursgrafer og lys</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Et lys viser fire kurser for én periode: åbning, lukning, højeste og laveste. Grønt betyder, at kursen lukkede højere, end den åbnede; rødt, at den lukkede lavere.</p>
+                    <figure class="learn-fig">
+                        <svg viewBox="0 0 320 196" role="img" aria-labelledby="figCandleTitle">
+                            <title id="figCandleTitle">To lys. Det grønne åbnede lavt og lukkede højt. Det røde åbnede højt og lukkede lavt. Vægene viser dagens højeste og laveste kurs.</title>
+                            <line class="fig-lead" x1="62" y1="16" x2="96" y2="16"/><line class="fig-lead" x1="62" y1="46" x2="82" y2="46"/>
+                            <line class="fig-lead" x1="62" y1="130" x2="82" y2="130"/><line class="fig-lead" x1="62" y1="164" x2="96" y2="164"/>
+                            <line class="fig-wick fig-up" x1="100" y1="16" x2="100" y2="164"/>
+                            <rect class="fig-up" x="84" y="46" width="32" height="84" rx="3"/>
+                            <text x="56" y="20" text-anchor="end">Højeste</text><text x="56" y="50" text-anchor="end">Luk</text>
+                            <text x="56" y="134" text-anchor="end">Åben</text><text x="56" y="168" text-anchor="end">Laveste</text>
+                            <text class="fig-strong" x="100" y="190" text-anchor="middle">Steg</text>
+                            <line class="fig-lead" x1="224" y1="26" x2="258" y2="26"/><line class="fig-lead" x1="238" y1="52" x2="258" y2="52"/>
+                            <line class="fig-lead" x1="238" y1="144" x2="258" y2="144"/><line class="fig-lead" x1="224" y1="172" x2="258" y2="172"/>
+                            <line class="fig-wick fig-down" x1="220" y1="26" x2="220" y2="172"/>
+                            <rect class="fig-down" x="204" y="52" width="32" height="92" rx="3"/>
+                            <text x="264" y="30">Højeste</text><text x="264" y="56">Åben</text>
+                            <text x="264" y="148">Luk</text><text x="264" y="176">Laveste</text>
+                            <text class="fig-strong" x="220" y="190" text-anchor="middle">Faldt</text>
+                        </svg>
+                        <figcaption>Kroppen er spændet mellem åbning og lukning. Vægene viser, hvor højt og lavt kursen var undervejs.</figcaption>
+                    </figure>
+                    <ul class="guide-list">
+                        <li><strong>Linjegraf eller lys?</strong> En linjegraf viser kun lukkekursen. Et lysdiagram (<em>candlesticks</em>, også kaldet japanske lysestager) viser hele periodens bevægelse.</li>
+                        <li><strong>Tidsramme:</strong> hvert lys kan være et minut, en dag eller en uge. Jo længere du ser frem, jo længere tidsramme giver mening.</li>
+                        <li><strong>Lange vægge</strong> betyder, at kursen var langt væk, men blev trukket tilbage inden lukning.</li>
+                        <li><strong>Logaritmisk skala</strong> er bedst over mange år: så ser en stigning fra 10 til 20 kr. lige så stor ud som fra 100 til 200 kr. – begge er 100 %.</li>
+                    </ul>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">3</span>Trend</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> En optrend er en række højere toppe og højere bunde. En nedtrend er lavere toppe og lavere bunde. Ellers går kursen sidelæns.</p>
+                    <figure class="learn-fig">
+                        <svg viewBox="0 0 320 172" role="img" aria-labelledby="figTrendTitle">
+                            <title id="figTrendTitle">En kurs i optrend: hver top og hver bund ligger højere end den forrige, og en trendlinje er tegnet gennem bundene.</title>
+                            <line class="fig-axis" x1="8" y1="164" x2="312" y2="164"/>
+                            <line class="fig-line" x1="12" y1="150" x2="312" y2="32"/>
+                            <polyline class="fig-price" points="12,150 52,104 78,124 124,74 150,96 196,46 222,67 270,20 296,36"/>
+                            <circle class="fig-dot" cx="52" cy="104" r="4"/><circle class="fig-dot" cx="124" cy="74" r="4"/><circle class="fig-dot" cx="196" cy="46" r="4"/><circle class="fig-dot" cx="270" cy="20" r="4"/>
+                            <circle class="fig-dot is-low" cx="78" cy="124" r="4"/><circle class="fig-dot is-low" cx="150" cy="96" r="4"/><circle class="fig-dot is-low" cx="222" cy="67" r="4"/>
+                            <text x="124" y="62" text-anchor="middle">Højere top</text>
+                            <text x="150" y="118" text-anchor="middle">Højere bund</text>
+                            <text class="fig-accent" x="254" y="86">Trendlinje</text>
+                        </svg>
+                        <figcaption>Optrend: hver top og hver bund ligger højere end den forrige. Trendlinjen er tegnet gennem bundene.</figcaption>
+                    </figure>
+                    <p class="guide-text">Brydes trendlinjen, kan trenden være ved at vende – eller det kan bare være støj. Jo længere tidsramme, jo mere vægt tillægges trenden. Tekniske analytikere siger ofte "trenden er din ven": følg den, frem for at gætte på, hvornår den vender.</p>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">4</span>Støtte og modstand</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Støtte er et kursniveau, hvor fald tidligere er stoppet. Modstand er et niveau, hvor stigninger tidligere er stoppet.</p>
+                    <figure class="learn-fig">
+                        <svg viewBox="0 0 320 172" role="img" aria-labelledby="figLevelsTitle">
+                            <title id="figLevelsTitle">En kurs svinger mellem støtte forneden og modstand foroven og bryder til sidst op gennem modstanden.</title>
+                            <line class="fig-level" x1="8" y1="42" x2="312" y2="42"/>
+                            <line class="fig-level" x1="8" y1="122" x2="312" y2="122"/>
+                            <polyline class="fig-price" points="10,96 40,45 70,120 102,46 134,121 166,45 198,112 232,46 250,60 276,22 292,38 312,16"/>
+                            <text x="10" y="34">Modstand</text>
+                            <text x="10" y="140">Støtte</text>
+                            <text class="fig-accent" x="300" y="62" text-anchor="end">Brud op</text>
+                        </svg>
+                        <figcaption>Kursen vender ved de samme niveauer flere gange. Til sidst bryder den op, og den gamle modstand bliver til støtte.</figcaption>
+                    </figure>
+                    <ul class="guide-list">
+                        <li><strong>Hvorfor virker det?</strong> Mange husker prisen. Har man købt på en top og ventet på at komme ud uden tab, sælger man, når kursen når dertil igen. Runde tal, fx 100 kr., virker ofte på samme måde.</li>
+                        <li><strong>Roller bytter:</strong> brydes en modstand, bliver den ofte til støtte – og omvendt.</li>
+                        <li><strong>Zoner, ikke streger:</strong> niveauerne er omtrentlige. Kursen kan sagtens gå lidt igennem og vende alligevel.</li>
+                    </ul>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">5</span>Glidende gennemsnit</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Et glidende gennemsnit er gennemsnitskursen over fx de seneste 50 eller 200 dage. Det glatter de daglige udsving ud, så trenden er lettere at se.</p>
+                    <figure class="learn-fig">
+                        <svg viewBox="0 0 320 162" role="img" aria-labelledby="figMaTitle">
+                            <title id="figMaTitle">Kursen og dens glidende gennemsnit over 20 dage. Kursen stiger i lang tid over gennemsnittet og falder til sidst under det.</title>
+                            <line class="fig-axis" x1="8" y1="156" x2="312" y2="156"/>
+                            <path class="fig-price" d="M8 129.5L10.8 132.3L13.6 130.3L16.4 130L19.2 130.4L21.9 128.8L24.7 128.7L27.5 127.1L30.3 126.1L33.1 125.4L35.9 125.3L38.7 122.8L41.5 120.4L44.3 118.1L47 115.3L49.8 114.9L52.6 112.9L55.4 110.4L58.2 109.7L61 108.3L63.8 103.2L66.6 102.5L69.4 100L72.1 100.2L74.9 101.4L77.7 99.6L80.5 98.9L83.3 100.5L86.1 101.1L88.9 96.3L91.7 93.6L94.5 90.9L97.2 89.2L100 87.1L102.8 87.7L105.6 84.4L108.4 84.4L111.2 84.6L114 85.5L116.8 85.6L119.6 79.7L122.3 87.4L125.1 85.4L127.9 79.5L130.7 79.7L133.5 75L136.3 74.4L139.1 71.3L141.9 69.7L144.7 70.4L147.4 66.2L150.2 64.5L153 65.3L155.8 63.2L158.6 64.3L161.4 62.6L164.2 62.1L167 54L169.8 49.3L172.6 52.4L175.3 50.6L178.1 48.6L180.9 46.6L183.7 46.9L186.5 48.4L189.3 51.3L192.1 56.3L194.9 54L197.7 53.7L200.4 56.9L203.2 54.6L206 58.7L208.8 60.6L211.6 61.9L214.4 63.8L217.2 65.6L220 65.3L222.8 67.2L225.5 69.2L228.3 67.7L231.1 67.2L233.9 67.3L236.7 67.9L239.5 69.5L242.3 69.6L245.1 73L247.9 70.7L250.6 72.7L253.4 73.7L256.2 75L259 81.1L261.8 85.5L264.6 87.1L267.4 89.7L270.2 90.3L273 91.6L275.7 93L278.5 97.5L281.3 98.3L284.1 101.2L286.9 104.7L289.7 107.6L292.5 109.7L295.3 110.6L298.1 114.1L300.8 113.4L303.6 120.1L306.4 121L309.2 123.2L312 125.2"/><path class="fig-ma" d="M8 145.4L10.8 144.2L13.6 143L16.4 141.6L19.2 140.4L21.9 139L24.7 137.6L27.5 136.3L30.3 135.1L33.1 133.9L35.9 132.8L38.7 131.8L41.5 130.9L44.3 129.7L47 128.3L49.8 127.1L52.6 125.9L55.4 124.7L58.2 123.5L61 122.3L63.8 121L66.6 119.5L69.4 118L72.1 116.5L74.9 115.1L77.7 113.6L80.5 112.1L83.3 110.8L86.1 109.5L88.9 108.1L91.7 106.5L94.5 104.9L97.2 103.3L100 101.8L102.8 100.4L105.6 98.9L108.4 97.5L111.2 96.2L114 95L116.8 93.8L119.6 92.7L122.3 91.9L125.1 91.2L127.9 90.1L130.7 89.1L133.5 87.8L136.3 86.6L139.1 85.1L141.9 83.6L144.7 82.3L147.4 80.9L150.2 79.6L153 78.4L155.8 77.2L158.6 76L161.4 74.9L164.2 73.8L167 72.3L169.8 70.5L172.6 68.8L175.3 67.4L178.1 65.4L180.9 63.5L183.7 61.9L186.5 60.3L189.3 59.1L192.1 58.2L194.9 57.3L197.7 56.5L200.4 55.9L203.2 55.3L206 55L208.8 54.8L211.6 54.7L214.4 54.7L217.2 54.8L220 55L222.8 55.6L225.5 56.6L228.3 57.4L231.1 58.2L233.9 59.2L236.7 60.2L239.5 61.4L242.3 62.4L245.1 63.5L247.9 64.2L250.6 65.2L253.4 66.2L256.2 67.1L259 68.4L261.8 69.7L264.6 71L267.4 72.4L270.2 73.8L273 75.1L275.7 76.5L278.5 78L281.3 79.4L284.1 81.1L286.9 83L289.7 85L292.5 87.1L295.3 89.1L298.1 91.4L300.8 93.4L303.6 95.8L306.4 98.3L309.2 100.7L312 103.2"/>
+                            <circle class="fig-dot" cx="206" cy="55" r="5"/>
+                            <line class="fig-key fig-price" x1="12" y1="14" x2="28" y2="14"/><text x="34" y="18">Kurs</text>
+                            <line class="fig-key fig-ma" x1="82" y1="14" x2="98" y2="14"/><text x="104" y="18">Gennemsnit, 20 dage</text>
+                        </svg>
+                        <figcaption>Ved prikken falder kursen under gennemsnittet – et tegn på, at optrenden kan være ved at slutte.</figcaption>
+                    </figure>
+                    <ul class="guide-list">
+                        <li><strong>Over eller under?</strong> Ligger kursen over et stigende gennemsnit, er trenden op. Under et faldende gennemsnit er den ned.</li>
+                        <li><strong>50 og 200 dage</strong> er de mest brugte: 200 dage for den lange trend, 50 dage for den mellemlange.</li>
+                        <li><strong>Gyldent kryds og dødskryds:</strong> når 50-dages gennemsnittet krydser op over 200-dages, kaldes det et gyldent kryds; det modsatte et dødskryds. Begge er meget omtalte – og kommer altid, efter bevægelsen er begyndt.</li>
+                        <li><strong>Eksponentielt gennemsnit (EMA)</strong> vægter de seneste dage mest og reagerer derfor hurtigere.</li>
+                        <li><strong>Ulempen:</strong> et gennemsnit halter altid efter kursen, og når kursen går sidelæns, giver det mange falske signaler.</li>
+                    </ul>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">6</span>Volumen</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Volumen er, hvor mange aktier der er handlet. En bevægelse, mange har handlet i, vægter mere end en, få har handlet i.</p>
+                    <figure class="learn-fig">
+                        <svg viewBox="0 0 320 172" role="img" aria-labelledby="figVolumeTitle">
+                            <title id="figVolumeTitle">En kurs går sidelæns under en modstand og bryder så op, samtidig med at volumen bliver meget højere end før.</title>
+                            <line class="fig-level" x1="8" y1="66.5" x2="251.2" y2="66.5"/>
+                            <path class="fig-price" d="M8 80.3L14.8 76.5L21.5 73.3L28.3 69.2L35 68.1L41.8 69.5L48.5 71.9L55.3 78.8L62 83.2L68.8 88.9L75.6 87.3L82.3 90.2L89.1 86L95.8 86.2L102.6 76.5L109.3 71.6L116.1 69.4L122.8 67L129.6 66.5L136.4 70.4L143.1 78.2L149.9 76.3L156.6 87.8L163.4 86.1L170.1 89L176.9 86.9L183.6 84.7L190.4 83.7L197.2 77.1L203.9 73.9L210.7 68L217.4 67.1L224.2 66.5L230.9 71.6L237.7 75.5L244.4 81.8L251.2 74.5L258 70L264.7 58.1L271.5 51.4L278.2 48L285 40.1L291.7 37L298.5 29.6L305.2 21.8L312 13.8"/><rect class="fig-bar" x="9" y="153" width="4.6" height="13"/><rect class="fig-bar" x="15.6" y="152.8" width="4.6" height="13.2"/><rect class="fig-bar" x="22.2" y="153.6" width="4.6" height="12.4"/><rect class="fig-bar" x="28.8" y="148" width="4.6" height="18"/><rect class="fig-bar" x="35.4" y="150.6" width="4.6" height="15.4"/><rect class="fig-bar" x="42" y="155.9" width="4.6" height="10.1"/><rect class="fig-bar" x="48.7" y="150.6" width="4.6" height="15.4"/><rect class="fig-bar" x="55.3" y="147" width="4.6" height="19"/><rect class="fig-bar" x="61.9" y="149.1" width="4.6" height="16.9"/><rect class="fig-bar" x="68.5" y="151.8" width="4.6" height="14.2"/><rect class="fig-bar" x="75.1" y="152.3" width="4.6" height="13.7"/><rect class="fig-bar" x="81.7" y="154.4" width="4.6" height="11.6"/><rect class="fig-bar" x="88.3" y="148.4" width="4.6" height="17.6"/><rect class="fig-bar" x="94.9" y="151.1" width="4.6" height="14.9"/><rect class="fig-bar" x="101.5" y="151.5" width="4.6" height="14.5"/><rect class="fig-bar" x="108.1" y="151.6" width="4.6" height="14.4"/><rect class="fig-bar" x="114.7" y="146.9" width="4.6" height="19.1"/><rect class="fig-bar" x="121.3" y="148.7" width="4.6" height="17.3"/><rect class="fig-bar" x="128" y="149.4" width="4.6" height="16.6"/><rect class="fig-bar" x="134.6" y="153.3" width="4.6" height="12.7"/><rect class="fig-bar" x="141.2" y="149.8" width="4.6" height="16.2"/><rect class="fig-bar" x="147.8" y="147.4" width="4.6" height="18.6"/><rect class="fig-bar" x="154.4" y="155.4" width="4.6" height="10.6"/><rect class="fig-bar" x="161" y="152.5" width="4.6" height="13.5"/><rect class="fig-bar" x="167.6" y="155.4" width="4.6" height="10.6"/><rect class="fig-bar" x="174.2" y="153.7" width="4.6" height="12.3"/><rect class="fig-bar" x="180.8" y="156.2" width="4.6" height="9.8"/><rect class="fig-bar" x="187.4" y="147.5" width="4.6" height="18.5"/><rect class="fig-bar" x="194" y="154.6" width="4.6" height="11.4"/><rect class="fig-bar" x="200.7" y="148.5" width="4.6" height="17.5"/><rect class="fig-bar" x="207.3" y="149.6" width="4.6" height="16.4"/><rect class="fig-bar" x="213.9" y="146.9" width="4.6" height="19.1"/><rect class="fig-bar" x="220.5" y="155.3" width="4.6" height="10.7"/><rect class="fig-bar" x="227.1" y="152.8" width="4.6" height="13.2"/><rect class="fig-bar" x="233.7" y="153.4" width="4.6" height="12.6"/><rect class="fig-bar" x="240.3" y="150.6" width="4.6" height="15.4"/><rect class="fig-bar is-key" x="246.9" y="114" width="4.6" height="52"/><rect class="fig-bar is-key" x="253.5" y="127" width="4.6" height="39"/><rect class="fig-bar" x="260.1" y="139.5" width="4.6" height="26.5"/><rect class="fig-bar" x="266.7" y="138.7" width="4.6" height="27.3"/><rect class="fig-bar" x="273.3" y="136.8" width="4.6" height="29.2"/><rect class="fig-bar" x="280" y="144" width="4.6" height="22"/><rect class="fig-bar" x="286.6" y="141.4" width="4.6" height="24.6"/><rect class="fig-bar" x="293.2" y="140.9" width="4.6" height="25.1"/><rect class="fig-bar" x="299.8" y="141.2" width="4.6" height="24.8"/><rect class="fig-bar" x="306.4" y="140.2" width="4.6" height="25.8"/>
+                            <line class="fig-axis" x1="8" y1="166" x2="312" y2="166"/>
+                            <text x="10" y="60.5">Modstand</text>
+                            <text x="10" y="126">Volumen</text>
+                            <text class="fig-accent" x="245.2" y="112" text-anchor="end">Brud på høj volumen</text>
+                        </svg>
+                        <figcaption>Kursen foroven, antal handlede aktier pr. dag forneden. Bruddet op sker på den højeste volumen i perioden.</figcaption>
+                    </figure>
+                    <ul class="guide-list">
+                        <li><strong>Brud på høj volumen</strong> tolkes som et stærkere signal end et brud, få har handlet i: mange er enige.</li>
+                        <li><strong>Stigning på faldende volumen</strong> kan betyde, at købelysten er ved at ebbe ud.</li>
+                        <li><strong>Små aktier med lav volumen</strong> kan flytte sig meget på få handler, og forskellen på købs- og salgskurs (spread) er ofte stor.</li>
+                    </ul>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">7</span>RSI og MACD</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Indikatorer er formler, der regner på kursen. RSI måler, hvor hurtigt kursen er steget eller faldet. MACD viser, om fart og retning er ved at skifte.</p>
+                    <figure class="learn-fig">
+                        <svg viewBox="0 0 320 172" role="img" aria-labelledby="figRsiTitle">
+                            <title id="figRsiTitle">Øverst en kurs, der stiger, falder og flader ud. Nederst dens RSI, der er over 70, mens kursen stiger hurtigt, og under 30, mens den falder hurtigt.</title>
+                            <rect class="fig-zone" x="8" y="96" width="304" height="21"/>
+                            <rect class="fig-zone" x="8" y="145" width="304" height="21"/>
+                            <line class="fig-level" x1="8" y1="117" x2="312" y2="117"/>
+                            <line class="fig-level" x1="8" y1="145" x2="312" y2="145"/>
+                            <line class="fig-axis" x1="8" y1="88" x2="312" y2="88"/>
+                            <path class="fig-price" d="M8 45.5L11.3 46.4L14.5 44.5L17.8 41L21.1 40.5L24.3 41.7L27.6 39.9L30.9 35.6L34.2 30.8L37.4 28.6L40.7 25.7L44 27L47.2 26.4L50.5 24.2L53.8 21.7L57 22L60.3 21.5L63.6 21.7L66.8 19.9L70.1 19L73.4 17.1L76.6 16.6L79.9 16L83.2 12.3L86.5 15.5L89.7 20.5L93 25.1L96.3 27.3L99.5 32.2L102.8 35.6L106.1 36.3L109.3 37.6L112.6 37.9L115.9 39.9L119.1 43.2L122.4 45.2L125.7 46.7L128.9 45.9L132.2 48.2L135.5 49.1L138.8 49.7L142 52.4L145.3 53.3L148.6 57.4L151.8 57.3L155.1 60.8L158.4 63.8L161.6 67L164.9 66.5L168.2 68.1L171.4 69.2L174.7 70.7L178 72.7L181.2 74.3L184.5 74.5L187.8 74.8L191.1 74.3L194.3 74.9L197.6 72.8L200.9 71.6L204.1 70.8L207.4 71.9L210.7 72.5L213.9 72.3L217.2 71.7L220.5 70.6L223.7 68.7L227 70L230.3 70.7L233.5 70L236.8 70.3L240.1 69.6L243.4 68.6L246.6 67.5L249.9 66.1L253.2 65.7L256.4 64.7L259.7 63.5L263 65.6L266.2 67.1L269.5 67.1L272.8 67.9L276 65.2L279.3 64.8L282.6 66.6L285.8 66.2L289.1 67L292.4 67.6L295.7 68.7L298.9 67.8L302.2 67.7L305.5 67.1L308.7 66.4L312 65.3"/><path class="fig-line" d="M8 98.6L11.3 101.5L14.5 101L17.8 100.3L21.1 100.2L24.3 103.8L27.6 103.1L30.9 101.9L34.2 100.9L37.4 100.5L40.7 100.1L44 102.9L47.2 102.8L50.5 102.2L53.8 101.7L57 102.4L60.3 102.3L63.6 102.8L66.8 102.3L70.1 102L73.4 101.5L76.6 101.4L79.9 101.3L83.2 100.4L86.5 108.9L89.7 119.3L93 126.3L96.3 129.2L99.5 134.7L102.8 137.7L106.1 138.3L109.3 139.5L112.6 139.8L115.9 141.6L119.1 144.2L122.4 145.6L125.7 146.7L128.9 145.2L132.2 146.9L135.5 147.5L138.8 148L142 149.8L145.3 150.3L148.6 152.6L151.8 152.3L155.1 154L158.4 155.3L161.6 156.4L164.9 155.4L168.2 156L171.4 156.4L174.7 156.9L178 157.6L181.2 158.1L184.5 158.2L187.8 158.3L191.1 156.9L194.3 157.1L197.6 151.1L200.9 148.1L204.1 146.1L207.4 147.2L210.7 147.7L213.9 147.2L217.2 145.5L220.5 142.4L223.7 137.5L227 139.6L230.3 140.7L233.5 138.7L236.8 139.2L240.1 137.2L243.4 134.7L246.6 131.8L249.9 128.7L253.2 127.9L256.4 125.8L259.7 123.3L263 128.9L266.2 132.2L269.5 132.3L272.8 134.1L276 127.9L279.3 127.1L282.6 131.2L285.8 130.4L289.1 132.4L292.4 133.7L295.7 136L298.9 133.5L302.2 133.2L305.5 131.5L308.7 129.7L312 127"/>
+                            <text x="312" y="111" text-anchor="end">Overkøbt (70)</text>
+                            <text x="312" y="161" text-anchor="end">Oversolgt (30)</text>
+                        </svg>
+                        <figcaption>Kursen foroven og dens RSI over 14 dage forneden. RSI går fra 0 til 100.</figcaption>
+                    </figure>
+                    <dl class="glossary">
+                        <dt>RSI</dt><dd>Relative Strength Index går fra 0 til 100 og regnes typisk over 14 dage. Over 70 kaldes aktien <strong>overkøbt</strong> – den er steget meget på kort tid. Under 30 kaldes den <strong>oversolgt</strong>. Det betyder ikke, at den skal vende: i en stærk trend kan RSI ligge over 70 i lang tid.</dd>
+                        <dt>MACD</dt><dd>Forskellen mellem et hurtigt (12 dage) og et langsomt (26 dage) eksponentielt gennemsnit. Ovenpå tegnes en signallinje, som er et 9-dages gennemsnit af MACD. Krydser MACD op over signallinjen, ses det som et tegn på stigende fart; ned under, som faldende fart. Søjlerne under viser afstanden mellem de to linjer.</dd>
+                    </dl>
+                    <p class="guide-note">Der findes hundredvis af indikatorer. De fleste regnes ud fra de samme kurser og siger derfor ofte det samme på forskellige måder.</p>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">8</span>Grænserne: hvad virker, og hvad gør ikke?</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Teknisk analyse kan hjælpe dig med at læse en graf, men den kan ikke forudsige fremtiden. Forskningen finder kun få mønstre, der har holdt over tid, og omkostninger og skat æder ofte gevinsten ved at handle tit.</p>
+                    <ul class="guide-list">
+                        <li><strong>Momentum er bedst dokumenteret.</strong> Aktier, der er steget meget de seneste 3–12 måneder, har i gennemsnit klaret sig lidt bedre i en periode bagefter. Men effekten svinger og kan vende brat.</li>
+                        <li><strong>Mange enkle regler holder ikke.</strong> I undersøgelser har fx køb ved et gyldent kryds typisk ikke slået at købe og beholde, når kurtage og spread er trukket fra.</li>
+                        <li><strong>De fleste daytradere taber.</strong> Store undersøgelser af daytradere, fx i Taiwan og Brasilien, har fundet, at langt de fleste taber penge over tid.</li>
+                        <li><strong>Mønstre er lette at se bagefter.</strong> På en gammel graf ligner alt et tydeligt signal. I det øjeblik, du skal beslutte dig, er billedet langt mindre klart.</li>
+                        <li><strong>Omkostninger og skat:</strong> handler du tit, betaler du mere i kurtage og spread – og skat af gevinsterne undervejs i stedet for at lade dem vokse.</li>
+                        <li><strong>Selvopfyldende – for en tid:</strong> holder mange øje med det samme niveau, kan det virke, indtil det ikke gør.</li>
+                    </ul>
+                    <p class="guide-note">Teknisk analyse er nyttig til at forstå de ord og grafer, du møder, og til at lægge en plan for, hvornår du vil købe eller sælge. Men den er ingen krystalkugle. Hvorfor tid i markedet ofte slår timing, kan du læse under <button type="button" class="link-btn" onclick="showLearnSection(1, 'guideStart')">Tips &amp; viden › Før du starter</button>.</p>
+                </div>
+            </details>
+
+            <p class="guide-disclaimer">Alt her er generel viden, ikke personlig rådgivning eller en opfordring til at købe eller sælge. Graferne er opdigtede eksempler.</p>
         </div>
     </div>
 </div>
@@ -1919,7 +2312,7 @@
             <details>
                 <summary>Genveje</summary>
                 <p><strong>Enter</strong> gemmer i en dialog, <strong>Esc</strong> lukker dialoger og indstillinger, og piletasterne i et talfelt ændrer beløbet i passende trin (fx 1.000 kr.).</p>
-                <p>På en computer: <strong>1</strong>–<strong>7</strong> åbner punkterne i menuen (Oversigt, Investering, Bolig &amp; lån, Budget, Formue, Månedsoverblik, Portefølje), <strong>N</strong> åbner en ny månedsstatus, <strong>B</strong> skjuler eller viser beløbene, og <strong>?</strong> viser alle genvejene. De virker kun, når du ikke skriver i et felt.</p>
+                <p>På en computer: <strong>1</strong>–<strong>8</strong> åbner punkterne i menuen (Oversigt, Investering, Bolig &amp; lån, Budget, Lær, Formue, Månedsoverblik, Portefølje), <strong>N</strong> åbner en ny månedsstatus, <strong>B</strong> skjuler eller viser beløbene, og <strong>?</strong> viser alle genvejene. De virker kun, når du ikke skriver i et felt.</p>
             </details>
         </div>
     </template>
@@ -1942,14 +2335,14 @@
     <script src="js/loan-capacity.js?v=b4f645bb"></script>
     <script src="js/buy-vs-rent.js?v=75764a5e"></script>
     <script src="js/debt-payoff.js?v=d92e8193"></script>
-    <script src="js/navigation.js?v=0e6c25fd"></script>
-    <script src="js/menu-tools.js?v=73a055e8"></script>
-    <script src="js/bottom-nav.js?v=60b8f459"></script>
-    <script src="js/shortcuts.js?v=350d3e57"></script>
+    <script src="js/navigation.js?v=4b7dde97"></script>
+    <script src="js/menu-tools.js?v=2f40ab3e"></script>
+    <script src="js/bottom-nav.js?v=eaf14d62"></script>
+    <script src="js/shortcuts.js?v=b1f732e7"></script>
     <script src="js/app-lock.js?v=83667aad"></script>
     <script src="js/feedback.js?v=1b47a367"></script>
     <script src="js/update-check.js?v=4fead684"></script>
-    <script src="js/whats-new.js?v=2fc90b1f"></script>
+    <script src="js/whats-new.js?v=c1b87eae"></script>
     <script src="js/pwa.js?v=9ef74403"></script>
     <script src="js/report.js?v=d2fb079b"></script>
     <script src="js/overview-cards.js?v=e8d84d9e"></script>

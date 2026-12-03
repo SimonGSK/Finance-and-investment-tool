@@ -1369,6 +1369,83 @@ table.data-table td.empty-cell{ text-align:left; color:var(--muted); white-space
     }
 }
 
+/* ---- Lær: fundamental og teknisk analyse (bygger på guiden ovenfor) ---- */
+/* "Kort sagt" øverst i hvert afsnit */
+.learn-key{ margin:0 0 var(--s4); padding:var(--s3) var(--s4); border-radius:var(--r-md); background:var(--akt-soft); color:var(--text); font-size:15px; line-height:1.55; }
+.learn-key strong{ color:var(--akt); }
+/* En udregning på én linje: navnet, formlen og resultatet */
+.learn-calc{ margin:0 0 var(--s2); padding:10px var(--s4); border-radius:12px; background:var(--panel-sunken); color:var(--muted); font-size:14px; line-height:1.5; }
+.learn-calc > span:first-child{ font-weight:600; color:var(--text); }
+.learn-calc-sum{ white-space:nowrap; }
+.learn-calc strong{ color:var(--akt); font-weight:700; }
+.learn-calc + .guide-text, .learn-calc + .guide-list, .learn-calc + .guide-note{ margin-top:var(--s3); }
+.learn-steps{ margin:0; padding-left:1.4em; }
+.learn-steps li + li{ margin-top:var(--s3); }
+.learn-steps li::marker{ color:var(--akt); font-weight:700; }
+.guide-section{ scroll-margin-top:var(--s4); }
+
+/* Eksempel A/S: et kort som i tegnebogen på Formue (Aktier-blå) */
+.learn-company{
+    margin:var(--s4) 0 0; padding:var(--s4) var(--s4) var(--s3); border-radius:20px; color:#FFFFFF;
+    background:radial-gradient(120% 90% at 0% 0%, rgba(255,255,255,0.16), rgba(255,255,255,0) 50%), linear-gradient(140deg, #1D3FB5, #2E5BE0);
+}
+.learn-company-head{ display:flex; align-items:center; gap:var(--s3); margin-bottom:var(--s3); }
+.learn-company-head strong{ display:block; font-size:17px; color:#FFFFFF; }
+.learn-company-head span{ font-size:13px; color:rgba(255,255,255,0.9); }
+.learn-company-mark{ display:grid; place-items:center; width:36px; height:36px; flex:none; border-radius:10px; background:rgba(255,255,255,0.2); font-weight:700; font-size:17px; color:#FFFFFF; }
+.learn-facts{ display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:var(--s2) var(--s4); margin:0; }
+.learn-facts > div{ padding-top:var(--s2); border-top:1px solid rgba(255,255,255,0.22); }
+.learn-company .learn-facts dt{ font-size:12.5px; color:rgba(255,255,255,0.9); font-weight:500; }
+.learn-facts dd{ margin:0; font-size:17px; font-weight:650; letter-spacing:-0.02em; color:#FFFFFF; }
+
+/* Figurer: tegnet med temaets farver, så de virker i både mørkt og lyst tema */
+.learn-fig{ margin:0 0 var(--s4); padding:var(--s4); border-radius:var(--r-md); background:var(--panel-sunken); }
+.learn-fig svg{ display:block; width:100%; max-width:460px; height:auto; margin:0 auto; overflow:visible; }
+.learn-fig figcaption{ max-width:460px; margin:var(--s3) auto 0; font-size:13px; line-height:1.5; color:var(--muted); }
+.learn-fig text{ fill:var(--muted); font:600 11.5px var(--font-sans); }
+.learn-fig .fig-strong{ fill:var(--text); font-size:12.5px; }
+.learn-fig .fig-accent{ fill:var(--akt); }
+.fig-price{ fill:none; stroke:var(--text); stroke-width:1.6; stroke-linejoin:round; stroke-linecap:round; }
+.fig-line{ fill:none; stroke:var(--akt); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+.fig-ma{ fill:none; stroke:var(--ask); stroke-width:2.6; stroke-linejoin:round; stroke-linecap:round; }
+.fig-key{ stroke-width:3; }
+.fig-level{ stroke:var(--subtle); stroke-width:1.2; stroke-dasharray:5 4; }
+.fig-axis, .fig-lead{ stroke:var(--border-strong); stroke-width:1; }
+.fig-up{ fill:var(--pos); stroke:var(--pos); }
+.fig-down{ fill:var(--cross); stroke:var(--cross); }
+.fig-wick{ stroke-width:2; }
+.fig-dot{ fill:var(--akt); stroke:var(--panel-sunken); stroke-width:2; }
+.fig-dot.is-low{ fill:var(--ask); }
+.fig-bar{ fill:var(--neutral-series); }
+.fig-bar.is-key{ fill:var(--akt); }
+.fig-zone{ fill:var(--akt-soft); }
+
+/* Fra omsætning til overskud: søjler i forhold til omsætningen */
+.learn-flow{ list-style:none; margin:0 auto; padding:0; max-width:460px; display:flex; flex-direction:column; gap:6px; }
+.learn-flow li{ display:grid; grid-template-columns:104px minmax(0, 1fr) 44px; align-items:center; gap:var(--s3); font-size:14px; font-weight:600; color:var(--text); }
+.learn-flow-bar{ display:block; width:var(--w); min-width:6px; height:14px; border-radius:7px; background:var(--akt); }
+.learn-flow-value{ text-align:right; font-weight:650; }
+.learn-flow li.learn-flow-step{ display:block; padding-left:calc(104px + var(--s3)); font-size:12.5px; font-weight:500; color:var(--subtle); }
+.learn-flow + figcaption{ max-width:460px; }
+
+/* Balancen: det, selskabet ejer, og hvordan det er betalt */
+.learn-balance{ display:grid; grid-template-columns:1fr 1fr; gap:6px; max-width:460px; height:190px; margin:0 auto; }
+.learn-bal-col{ display:flex; flex-direction:column; gap:6px; }
+.learn-bal-box{
+    display:flex; flex-direction:column; justify-content:center; align-items:center; gap:2px; min-height:0;
+    border-radius:12px; color:var(--text); font-size:13px; text-align:center;
+    background:color-mix(in srgb, var(--tone) 24%, var(--panel-sunken)); border:1px solid color-mix(in srgb, var(--tone) 45%, transparent);
+}
+.learn-bal-box strong{ font-size:14px; }
+.learn-bal-box span{ font-size:17px; font-weight:650; letter-spacing:-0.02em; }
+.learn-bal-box.is-assets{ --tone:var(--akt); }
+.learn-bal-box.is-debt{ --tone:var(--cat-gaeld); }
+.learn-bal-box.is-equity{ --tone:var(--cat-aktier); }
+@media (max-width:640px){
+    .learn-fig{ padding:var(--s3); }
+    .learn-company{ margin-left:calc(var(--s2) * -1); margin-right:calc(var(--s2) * -1); }
+}
+
 /* ==================================================================
    Nyt udseende (redesign/ui) - inspireret af Lovable-skitsen:
    topbjælke, svævende menukort, luftige kort, rolig tekst.
