@@ -9,6 +9,7 @@
 
 const WHATS_NEW = [
     {date: '2026-12-03', items: [
+        'Skriv dine udgifter ind i Budget: under "Denne måned" ser du for hver kategori, hvor meget af budgettet der er brugt – og tydeligt, når en kategori er over.',
         'Nyt udseende, bygget til telefonen og med mørkt tema først. Nettoformuen står på et farvet kort øverst, dine mål vises som ringe, og hver kategori har sin egen farve.',
         'På Formue ligger dine kategorier som kort i en tegnebog. På telefonen trykker du på et kort for at folde det ud.',
         'Nyt app-ikon i ametyst. Under Indstillinger › Udseende og app kan du vælge Ametyst, Midnat eller Hvid, før du lægger appen på hjemmeskærmen.'

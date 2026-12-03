@@ -3,7 +3,8 @@
  * redigeres i en dialog pr. kategori (så listen altid har samme højde), egne
  * kategorier, og en doughnut over fordelingen. Posterne gemmes i localStorage
  * under 'budgetItems', egne kategorier under 'budgetCustomCategories' og det
- * samlede beløb under 'budgetData'.
+ * samlede beløb under 'budgetData'. Udgifterne i måneden ("Denne måned") ligger i
+ * expenses.js.
  */
 
 const BUDGET_GROUPS = [
@@ -126,7 +127,7 @@ let budgetChart = new Chart(budgetCtx, {
         maintainAspectRatio:false,
         cutout:'66%',
         plugins:{
-            // Kategorilisten til venstre viser farverne, så en legend her ville være dobbelt.
+            // Kategorilisten under diagrammet viser farverne, så en legend her ville være dobbelt.
             legend:{ display:false, labels:{ color:CHART_COLOR('--muted') } },
             tooltip:{
                 backgroundColor:CHART_COLOR('--tooltip-bg'),
@@ -315,9 +316,12 @@ async function deleteCustomCategory(catId, categoryDialog){
     const items = loadBudgetItems();
     const catItems = items[catId] || [];
     const monthly = categoryTotal(items, catId);
-    const detail = catItems.length
-        ? `Kategorien og dens ${catItems.length} ${catItems.length === 1 ? 'post' : 'poster'} (${DK.format(monthly)} kr. pr. måned) slettes.`
-        : 'Kategorien er tom.';
+    const allExpenses = loadExpenses();
+    const catExpenses = allExpenses.filter(e => e.cat === catId);
+    const parts = [];
+    if(catItems.length) parts.push(`${catItems.length} ${catItems.length === 1 ? 'post' : 'poster'} (${DK.format(monthly)} kr. pr. måned)`);
+    if(catExpenses.length) parts.push(`${catExpenses.length} ${catExpenses.length === 1 ? 'udgift' : 'udgifter'}`);
+    const detail = parts.length ? `Kategorien og dens ${parts.join(' og ')} slettes.` : 'Kategorien er tom.';
     const ok = await confirmDialog({title:`Slet "${cat.label}"?`, message:detail, confirmLabel:'Slet kategori', danger:true});
     if(!ok) return;
 
@@ -325,6 +329,7 @@ async function deleteCustomCategory(catId, categoryDialog){
     saveCustomCategories(cats.filter(c => c.id !== catId));
     delete items[catId];
     saveBudgetItems(items);
+    if(catExpenses.length) saveExpenses(allExpenses.filter(e => e.cat !== catId));
     categoryDialog.close();
     updateBudget();
     notify(`Kategorien "${cat.label}" er slettet.`, {actionLabel:'Fortryd', onAction: () => {
@@ -334,6 +339,10 @@ async function deleteCustomCategory(catId, categoryDialog){
         const restoredItems = loadBudgetItems();
         restoredItems[catId] = catItems;
         saveBudgetItems(restoredItems);
+        if(catExpenses.length){
+            const ids = new Set(loadExpenses().map(e => e.id));
+            saveExpenses(loadExpenses().concat(catExpenses.filter(e => !ids.has(e.id))));
+        }
         updateBudget();
     }});
 }
@@ -418,6 +427,8 @@ function updateBudget(){
     document.getElementById('budgetChartEmpty').style.display = sum > 0 ? 'none' : 'flex';
 
     renderCategoryList();
+    // "Denne måned" måler udgifterne mod kategoriernes budget (expenses.js indlæses efter denne fil).
+    if(typeof renderSpending === 'function') renderSpending();
     saveBudgetToStorage();
     // Formue-sektionens nødopsparing bygger på budgettet (net-worth.js indlæses efter denne fil).
     if(typeof updateEmergencyFund === 'function') updateEmergencyFund();
