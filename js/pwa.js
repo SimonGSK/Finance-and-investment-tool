@@ -18,25 +18,27 @@ let deferredInstallPrompt = null;
  * ikon (apple-touch-icon) og det manifest, der hører til (Chrome og Android).
  */
 const APP_ICONS = {
-    green: {touch: 'icons/apple-touch-icon.png', manifest: 'manifest.webmanifest'},
+    ametyst: {touch: 'icons/apple-touch-icon.png', manifest: 'manifest.webmanifest'},
+    // "Midnat" i indstillingerne; mappen og manifestet hedder stadig black.
     black: {touch: 'icons/black/apple-touch-icon.png', manifest: 'manifest-black.webmanifest'},
     white: {touch: 'icons/white/apple-touch-icon.png', manifest: 'manifest-white.webmanifest'}
 };
 
-/** @returns {'green'|'black'|'white'} den valgte farve (grøn, hvis intet er valgt). */
+/** @returns {'ametyst'|'black'|'white'} den valgte farve (ametyst, hvis intet er valgt). */
 function readAppIcon(){
     try{
         const id = localStorage.getItem('appIcon');
-        return APP_ICONS[id] ? id : 'green';
-    } catch(e){ return 'green'; }
+        // 'green' var standardikonet før december 2026; det er nu ametyst.
+        return APP_ICONS[id] ? id : 'ametyst';
+    } catch(e){ return 'ametyst'; }
 }
 
 /**
  * Peger siden på ikonet og manifestet for en farve og markerer valget i indstillingerne.
- * @param {'green'|'black'|'white'} id
+ * @param {'ametyst'|'black'|'white'} id
  */
 function applyAppIcon(id){
-    const icon = APP_ICONS[id] || APP_ICONS.green;
+    const icon = APP_ICONS[id] || APP_ICONS.ametyst;
     document.querySelector('link[rel="apple-touch-icon"]').setAttribute('href', icon.touch);
     document.querySelector('link[rel="manifest"]').setAttribute('href', icon.manifest);
     document.querySelectorAll('input[name="appIcon"]').forEach(r => { r.checked = r.value === id; });
@@ -44,7 +46,7 @@ function applyAppIcon(id){
 
 /**
  * Valget i indstillingerne: huskes, og bruges næste gang appen lægges på hjemmeskærmen.
- * @param {'green'|'black'|'white'} id
+ * @param {'ametyst'|'black'|'white'} id
  */
 function setAppIcon(id){
     try{ localStorage.setItem('appIcon', id); } catch(e){}

@@ -1072,7 +1072,7 @@ test('oversigten i én kolonne har grafen øverst, og på telefon er graferne br
     }
 });
 
-test('app-ikonet kan vælges i grøn, sort eller hvid, før appen lægges på hjemmeskærmen', async ({ page }) => {
+test('app-ikonet kan vælges i ametyst, midnat eller hvid, før appen lægges på hjemmeskærmen', async ({ page }) => {
     await page.goto('/index.html');
     const links = () => page.evaluate(() => [document.querySelector('link[rel="apple-touch-icon"]').getAttribute('href'), document.querySelector('link[rel="manifest"]').getAttribute('href')]);
     expect(await links()).toEqual(['icons/apple-touch-icon.png', 'manifest.webmanifest']);
@@ -1080,16 +1080,16 @@ test('app-ikonet kan vælges i grøn, sort eller hvid, før appen lægges på hj
     // Valget står altid under "App" i indstillingerne.
     await openSettings(page, 'Udseende og app');
     const dialog = page.getByRole('dialog', { name: 'Indstillinger' });
-    await expect(dialog.getByRole('radio', { name: 'Grøn' })).toBeChecked();
-    await dialog.getByText('Sort', { exact: true }).click();
-    await expect(dialog.getByRole('radio', { name: 'Sort' })).toBeChecked();
+    await expect(dialog.getByRole('radio', { name: 'Ametyst' })).toBeChecked();
+    await dialog.getByText('Midnat', { exact: true }).click();
+    await expect(dialog.getByRole('radio', { name: 'Midnat' })).toBeChecked();
     expect(await links()).toEqual(['icons/black/apple-touch-icon.png', 'manifest-black.webmanifest']);
 
     // Valget huskes.
     await page.reload();
     expect(await links()).toEqual(['icons/black/apple-touch-icon.png', 'manifest-black.webmanifest']);
     await openSettings(page, 'Udseende og app');
-    await expect(dialog.getByRole('radio', { name: 'Sort' })).toBeChecked();
+    await expect(dialog.getByRole('radio', { name: 'Midnat' })).toBeChecked();
     await dialog.getByText('Hvid', { exact: true }).click();
     expect(await links()).toEqual(['icons/white/apple-touch-icon.png', 'manifest-white.webmanifest']);
 });
@@ -1211,7 +1211,7 @@ test('i den installerede app står ikonvalget der stadig, med en forklaring på,
     await page.goto('/index.html');
     await openSettings(page, 'Udseende og app');
     const dialog = page.getByRole('dialog', { name: 'Indstillinger' });
-    await expect(dialog.getByRole('radio', { name: 'Grøn' })).toBeVisible();
+    await expect(dialog.getByRole('radio', { name: 'Ametyst' })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Installér som app' })).toBeHidden();
     await expect(dialog.locator('#appIconHint')).toContainText('Åbn siden i Safari');
 });
@@ -2571,7 +2571,9 @@ test('Oversigt: kortene åbner deres side, og en søjle vælges med ét tryk og 
     await page.locator('#pageTitle').click();
     await expect(pick).toBeHidden();
 
-    // Andet tryk på samme søjle åbner måneden.
+    // Andet tryk på samme søjle åbner måneden. Klikket på titlen rullede siden op, så grafen
+    // rulles frem igen først (nettoformuen øverst på kortet gør det højere end før).
+    await still();
     p = await barPoint(2);
     await page.mouse.click(p.x, p.y);
     await expect(pick).toContainText('31. aug. 2026');

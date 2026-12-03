@@ -6,12 +6,15 @@
  */
 
 const NET_WORTH_CATEGORIES = [
-    {id:'netCatKontanter', label:'Kontanter & opsparingskonti', color:'#5FA894', liquid:true},
-    {id:'netCatAktier', label:'Aktier & værdipapirer', color:'#C9973F', liquid:true},
-    {id:'netCatPension', label:'Pension', color:'#8E7BB5', liquid:false},
-    {id:'netCatFrivaerdi', label:'Friværdi i bolig', color:'#6E8FB8', liquid:false},
-    {id:'netCatAndet', label:'Andet', color:'#8A93A6', liquid:false}
+    {id:'netCatKontanter', label:'Kontanter & opsparingskonti', colorVar:'--cat-kontanter', liquid:true},
+    {id:'netCatAktier', label:'Aktier & værdipapirer', colorVar:'--cat-aktier', liquid:true},
+    {id:'netCatPension', label:'Pension', colorVar:'--cat-pension', liquid:false},
+    {id:'netCatFrivaerdi', label:'Friværdi i bolig', colorVar:'--cat-frivaerdi', liquid:false},
+    {id:'netCatAndet', label:'Andet', colorVar:'--cat-andet', liquid:false}
 ];
+// Hver kategori har samme farve overalt (Oversigt, Formue, sammensætningen), læst fra
+// temaets --cat-* variabler, så den også passer i mørkt tema.
+NET_WORTH_CATEGORIES.forEach(c => Object.defineProperty(c, 'color', {get: () => getCSSVar(c.colorVar)}));
 const MILESTONES = [100000, 250000, 500000, 1000000, 2000000, 5000000];
 
 const netWorthCtx = document.getElementById('netWorthChart').getContext('2d');
@@ -22,6 +25,7 @@ let netWorthChart = new Chart(netWorthCtx, {
         datasets:[{
             data: NET_WORTH_CATEGORIES.map(() => 0),
             backgroundColor: NET_WORTH_CATEGORIES.map(c => c.color),
+            themeVars: NET_WORTH_CATEGORIES.map(c => c.colorVar),
             borderColor:CHART_COLOR('--panel'),
             borderWidth:2
         }]
@@ -243,6 +247,62 @@ function updateEmergencyFund(){
     fill.style.width = Math.min(100, months / 9 * 100) + '%';
 }
 
+let walletOpen = 0;   // hvilket kort i tegnebogen der er foldet ud (telefon)
+
+/**
+ * Kategorierne som kort i en tegnebog: værdi, andel af aktiverne, ændringen siden den
+ * forrige månedsstatus og en lille kurve over de seneste 12 statusser. På en telefon ligger
+ * kortene i en stak, og et tryk folder et kort ud; på bredere skærme står de på række (CSS).
+ * @param {object} figures currentNetWorthFigures()
+ */
+function renderWallet(figures){
+    const box = document.getElementById('nwWallet');
+    if(!box) return;
+    const history = readNetWorthHistory().slice().sort((a, b) => a.date.localeCompare(b.date));
+    // Sammenlign med statussen før de viste tal: den forrige, hvis tallene er den seneste status.
+    const base = figures.fromSnapshot ? history.filter(h => h.date < figures.date).at(-1) : history.at(-1);
+    const cards = NET_WORTH_CATEGORIES.map(c => ({id: c.id, label: c.label, value: figures[c.id] || 0, key: c.id}))
+        .concat([{id: 'netDebt', label: 'Gæld', value: figures.debt || 0, key: 'debt'}])
+        .filter(c => c.value > 0);
+    if(!cards.length){ box.replaceChildren(); box.style.height = ''; return; }
+    walletOpen = Math.min(walletOpen, cards.length - 1);
+    const STEP = 60, FULL = 168, n = cards.length, last = n - 1;
+    const NS = 'http://www.w3.org/2000/svg';
+    const spark = key => {
+        const vals = history.slice(-12).map(h => h[key] || 0);
+        if(!figures.fromSnapshot) vals.push(key === 'debt' ? figures.debt : figures[key]);
+        const svg = document.createElementNS(NS, 'svg');
+        svg.setAttribute('viewBox', '0 0 300 44'); svg.setAttribute('preserveAspectRatio', 'none');
+        svg.setAttribute('class', 'wallet-spark'); svg.setAttribute('aria-hidden', 'true');
+        if(vals.length > 1){
+            const lo = Math.min(...vals), hi = Math.max(...vals);
+            const path = document.createElementNS(NS, 'path');
+            path.setAttribute('d', 'M' + vals.map((v, i) => `${(i * 300 / (vals.length - 1)).toFixed(1)},${(hi === lo ? 22 : 4 + (1 - (v - lo) / (hi - lo)) * 36).toFixed(1)}`).join('L'));
+            Object.entries({fill:'none', stroke:'currentColor', 'stroke-width':2.25, 'stroke-linecap':'round', 'stroke-linejoin':'round', 'vector-effect':'non-scaling-stroke'}).forEach(([k, v]) => path.setAttribute(k, v));
+            svg.appendChild(path);
+        }
+        return svg;
+    };
+    box.style.height = ((n - 1) * STEP + FULL + (walletOpen < last ? FULL - STEP : 0)) + 'px';
+    box.replaceChildren(...cards.map((c, i) => {
+        const debt = c.id === 'netDebt';
+        const amount = `${debt ? '−' : ''}${DK.format(c.value)} kr.`;
+        const share = debt || !figures.assets ? '' : `${Math.round(c.value / figures.assets * 100)} %`;
+        const prev = base ? (base[c.key] || 0) : null;
+        const change = prev === null ? '' : `${formatSignedKr(debt ? prev - c.value : c.value - prev).replace(' kr.', '')} siden ${new Date(base.date + 'T00:00:00').toLocaleDateString('da-DK', {day:'numeric', month:'short'})}`;
+        const tucked = i !== walletOpen && i !== last;
+        return el('button', {className: 'wallet-card' + (tucked ? ' is-tucked' : ''), type: 'button',
+            attrs: {'data-cat': c.id, 'aria-expanded': String(!tucked), 'aria-label': `${c.label}: ${amount}${share ? `, ${share} af aktiverne` : ''}`,
+                style: `top:${i * STEP + (i > walletOpen ? FULL - STEP : 0)}px`},
+            onclick: () => { walletOpen = i; renderWallet(currentNetWorthFigures()); }}, [
+            el('span', {className: 'wallet-head'}, [el('span', {textContent: c.label.split(' ')[0]}), el('span', {className: 'wallet-share', textContent: share}), el('span', {className: 'wallet-head-value', textContent: amount})]),
+            el('span', {className: 'wallet-value', textContent: amount}),
+            el('span', {className: 'wallet-sub', textContent: change}),
+            spark(c.key)
+        ]);
+    }));
+}
+
 /**
  * Genberegner nøgletal, doughnut-grafen og sammenligningen ud fra felterne,
  * og gemmer dem. Kaldes ved hver ændring.
@@ -252,6 +312,7 @@ function updateNetWorth(){
     const values = NET_WORTH_CATEGORIES.map(cat => figures[cat.id]);
     const {assets: assetsTotal, liquid: liquidTotal, debt, value: netWorth} = figures;
     renderNetWorthSourceNote(figures);
+    renderWallet(figures);
 
     document.getElementById('netAssetsTotal').textContent = DK.format(assetsTotal) + ' kr.';
     document.getElementById('netLiquidTotal').textContent = DK.format(liquidTotal) + ' kr.';
@@ -520,12 +581,12 @@ function renderNetWorthHistory(){
     document.getElementById('forecastToggle').setAttribute('aria-pressed', String(forecastOn));
     document.getElementById('forecastToggle').hidden = !projectTrend(history, 'value', 24);
     const projection = forecastOn ? projectTrend(history, 'value', 24) : null;
-    // Prikker kun, hvor der er plads til dem: på en telefon, eller når punkterne står tæt,
-    // klumper de sammen til en tyk streg. Et enkelt punkt vises altid, og peger/trykker man
+    // Prikker kun ved få punkter (højst 12): flere prikker, eller prikker på en telefon,
+    // gør linjen urolig. Et enkelt punkt vises altid, og peger/trykker man
     // på linjen, vises punktet stadig.
     const pointRadius = ctx => {
         const n = ctx.dataset.data.length;
-        return n > 1 && (ctx.chart.width < 500 || ctx.chart.width / n < 12) ? 0 : 4;
+        return n > 1 && (ctx.chart.width < 500 || n > 12) ? 0 : 4;
     };
     // Et punkt med en note (fra månedsstatus) er en lille ruder, der altid vises - også på telefonen.
     const hasNote = ctx => !!ctx.raw?.note;
@@ -623,7 +684,7 @@ function renderNetWorthHistory(){
                     }
                 },
                 scales:{
-                    x:{ type:'linear', min: xMin, max: xMax, grid:{color:CHART_COLOR('--chart-grid')},
+                    x:{ type:'linear', min: xMin, max: xMax, grid:{display:false},
                         ticks:{color:CHART_COLOR('--muted'), font:{family:getCSSVar('--font-mono'), size:11}, maxTicksLimit:7, callback: v => formatMonthYear(v)} },
                     y:{ grid:{color:CHART_COLOR('--chart-grid')}, ticks:{color:CHART_COLOR('--muted'), font:{family:getCSSVar('--font-mono'), size:11}, callback: v => DK.format(v)} }
                 }
@@ -685,12 +746,12 @@ let netWorthCompositionChart = null;
 function renderNetWorthComposition(history){
     const labels = history.map(h => formatDanishDate(h.date));
     const datasets = [
-        {label:'Kontanter', data: history.map(h => h.netCatKontanter || 0), backgroundColor:'#5FA894', borderColor:'#5FA894', fill:true, stack:'formue', pointRadius:0, tension:0.1},
-        {label:'Aktier', data: history.map(h => h.netCatAktier || 0), backgroundColor:'#C9973F', borderColor:'#C9973F', fill:true, stack:'formue', pointRadius:0, tension:0.1},
-        {label:'Pension', data: history.map(h => h.netCatPension || 0), backgroundColor:'#8E7BB5', borderColor:'#8E7BB5', fill:true, stack:'formue', pointRadius:0, tension:0.1},
-        {label:'Friværdi', data: history.map(h => h.netCatFrivaerdi || 0), backgroundColor:'#6E8FB8', borderColor:'#6E8FB8', fill:true, stack:'formue', pointRadius:0, tension:0.1},
-        {label:'Andet', data: history.map(h => h.netCatAndet || 0), backgroundColor:'#8A93A6', borderColor:'#8A93A6', fill:true, stack:'formue', pointRadius:0, tension:0.1},
-        {label:'Gæld', data: history.map(h => -(h.debt || 0)), backgroundColor:'#C96A54', borderColor:'#C96A54', fill:true, stack:'formue', pointRadius:0, tension:0.1}
+        {label:'Kontanter', data: history.map(h => h.netCatKontanter || 0), backgroundColor:CHART_COLOR('--cat-kontanter'), borderColor:CHART_COLOR('--cat-kontanter'), themeVar:'--cat-kontanter', fill:true, stack:'formue', pointRadius:0, tension:0.1},
+        {label:'Aktier', data: history.map(h => h.netCatAktier || 0), backgroundColor:CHART_COLOR('--cat-aktier'), borderColor:CHART_COLOR('--cat-aktier'), themeVar:'--cat-aktier', fill:true, stack:'formue', pointRadius:0, tension:0.1},
+        {label:'Pension', data: history.map(h => h.netCatPension || 0), backgroundColor:CHART_COLOR('--cat-pension'), borderColor:CHART_COLOR('--cat-pension'), themeVar:'--cat-pension', fill:true, stack:'formue', pointRadius:0, tension:0.1},
+        {label:'Friværdi', data: history.map(h => h.netCatFrivaerdi || 0), backgroundColor:CHART_COLOR('--cat-frivaerdi'), borderColor:CHART_COLOR('--cat-frivaerdi'), themeVar:'--cat-frivaerdi', fill:true, stack:'formue', pointRadius:0, tension:0.1},
+        {label:'Andet', data: history.map(h => h.netCatAndet || 0), backgroundColor:CHART_COLOR('--cat-andet'), borderColor:CHART_COLOR('--cat-andet'), themeVar:'--cat-andet', fill:true, stack:'formue', pointRadius:0, tension:0.1},
+        {label:'Gæld', data: history.map(h => -(h.debt || 0)), backgroundColor:CHART_COLOR('--cat-gaeld'), borderColor:CHART_COLOR('--cat-gaeld'), themeVar:'--cat-gaeld', fill:true, stack:'formue', pointRadius:0, tension:0.1}
     ];
 
     if(netWorthCompositionChart){
@@ -733,7 +794,7 @@ function renderNetWorthComposition(history){
                     }
                 },
                 scales:{
-                    x:{ grid:{color:CHART_COLOR('--chart-grid')}, ticks:{color:CHART_COLOR('--muted'), font:{family:getCSSVar('--font-mono'), size:11}} },
+                    x:{ grid:{display:false}, ticks:{color:CHART_COLOR('--muted'), font:{family:getCSSVar('--font-mono'), size:11}} },
                     y:{
                         stacked:true,
                         grid:{color:CHART_COLOR('--chart-grid')},

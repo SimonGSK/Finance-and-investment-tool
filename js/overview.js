@@ -64,7 +64,7 @@ function renderOverview(){
     renderOverviewNext({hasNetWorth, budgetSum, months});
 }
 
-/** Søjler for de seneste 12 datapunkter i en stigende nuance af hovedfarven. */
+/** Nettoformuen på det farvede hovedkort: det seneste tal og hvide søjler, der bliver stærkere mod i dag. */
 function renderOverviewChart(history){
     const years = syncPeriodSelect(history);
     const from = years ? addMonthsIso(history.at(-1).date, -12 * years) : '';
@@ -76,8 +76,11 @@ function renderOverviewChart(history){
         const month = d.toLocaleDateString('da-DK', {month:'short'});
         return i === 0 || d.getMonth() === 0 ? `${month} ${String(d.getFullYear()).slice(2)}` : month;
     });
-    const base = getCSSVar('--akt');
-    const colors = points.map((_, i) => hexToRgba(base, points.length === 1 ? 1 : 0.3 + 0.7 * i / (points.length - 1)));
+    const colors = points.map((_, i) => hexToRgba('#FFFFFF', points.length === 1 ? 1 : 0.3 + 0.7 * i / (points.length - 1)));
+    // Det seneste tal står stort øverst på kortet, uanset hvilken periode grafen viser.
+    const heroEl = document.getElementById('ovHeroValue');
+    heroEl.hidden = !history.length;
+    if(history.length) heroEl.replaceChildren(DK.format(history.at(-1).value), el('span', {className:'ov-hero-unit', textContent:'kr.'}));
     document.getElementById('ovChartSub').textContent = !points.length ? 'Dine seneste månedsstatusser'
         : years === 1 ? 'Det seneste år' : years ? `De seneste ${years} år` : `Alle dine månedsstatusser siden ${formatMonthYear(points[0].date)}`;
 
@@ -98,7 +101,6 @@ function renderOverviewChart(history){
     if(overviewChart){
         overviewChart.data = data;
         overviewChart.$points = points;
-        overviewChart.options.scales.x.ticks.color = CHART_COLOR('--muted');
         paintOverviewSelection();
         return;
     }
@@ -107,7 +109,10 @@ function renderOverviewChart(history){
     // Rolig graf som i skitsen: ingen akser eller gitterlinjer - tallet ses, når man peger.
     options.scales.x.grid = {display:false};
     options.scales.x.border = {display:false};
-    options.scales.x.ticks = {color: CHART_COLOR('--muted'), font:{family:getCSSVar('--font-sans'), size:13}, maxRotation:0, autoSkip:true};
+    // Grafen står på det farvede kort i begge temaer: hvid tekst (theme.js springer den over).
+    options.scales.x.ticks = {color:'rgba(255,255,255,0.72)', font:{family:getCSSVar('--font-sans'), size:13}, maxRotation:0, autoSkip:true};
+    options.plugins.tooltip.backgroundColor = '#FFFFFF';
+    options.plugins.tooltip.titleColor = options.plugins.tooltip.bodyColor = '#0E1022';
     // Søjler skal starte ved 0 - ellers ser stigningerne større ud, end de er.
     options.scales.y = {display:false, beginAtZero:true};
     // Et klik/tryk på en søjle (den nærmeste) vælger den og viser "Se måneden" under grafen; et klik
@@ -120,6 +125,7 @@ function renderOverviewChart(history){
     };
     options.onHover = (event, elements) => { event.native.target.style.cursor = elements.length ? 'pointer' : ''; };
     overviewChart = new Chart(document.getElementById('ovChart').getContext('2d'), {type:'bar', data, options});
+    overviewChart.$hero = true;
     overviewChart.$points = points;
     paintOverviewSelection();
 }
@@ -146,7 +152,7 @@ function paintOverviewSelection(){
     const index = points.findIndex(h => h.date === ovSelectedDate);
     const ds = overviewChart.data.datasets[0];
     ds.borderWidth = points.map((_, i) => i === index ? 2 : 0);
-    ds.borderColor = getCSSVar('--text');
+    ds.borderColor = '#FFFFFF';
     overviewChart.update();
     const pick = document.getElementById('ovChartPick');
     pick.hidden = index < 0;
@@ -177,7 +183,32 @@ function goalPaceEl(pace){
         attrs: pace.kind === 'eta' ? {title: 'Hvornår du når målet, hvis det fortsætter som det seneste år'} : {}});
 }
 
-/** "Mine mål" på oversigten: de første tre mål med fremskridt og tempo, eller en opfordring til at sætte ét. */
+const GOAL_RING_COLORS = ['var(--ring-1)', 'var(--ring-2)', 'var(--ring-3)'];
+
+/**
+ * Ringe som i Apple Fitness: én ring pr. mål (højst tre), den yderste først, fyldt efter fremskridt.
+ * @param {number[]} shares fremskridt pr. mål, 0-1
+ * @returns {SVGElement}
+ */
+function goalRingsSvg(shares){
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 128 128');
+    svg.setAttribute('class', 'ov-rings');
+    svg.setAttribute('aria-hidden', 'true');
+    shares.forEach((share, i) => {
+        const r = 56 - i * 15, length = 2 * Math.PI * r;
+        [['var(--ring-track)', length], [GOAL_RING_COLORS[i], length * Math.min(1, share)]].forEach(([stroke, dash], k) => {
+            if(k && dash <= 0) return;
+            const c = document.createElementNS(NS, 'circle');
+            Object.entries({cx:64, cy:64, r, fill:'none', stroke, 'stroke-width':13, 'stroke-linecap':'round', 'stroke-dasharray':`${dash} ${length + 1}`, transform:'rotate(-90 64 64)'})
+                .forEach(([k2, v]) => c.setAttribute(k2, v));
+            svg.appendChild(c);
+        });
+    });
+    return svg;
+}
+
+/** "Mine mål" på oversigten: de første tre mål som ringe med fremskridt og tempo, eller en opfordring til at sætte ét. */
 function renderOverviewGoals(){
     const box = document.getElementById('ovGoals');
     const goals = loadGoals().slice(0, 3);
@@ -187,35 +218,38 @@ function renderOverviewGoals(){
             el('button', {className:'link-btn', type:'button', textContent:'Sæt et mål', onclick: () => { showSection('formue'); openGoalDialog(); }})]));
         return;
     }
-    box.replaceChildren(...goals.map(goal => {
+    const shares = [];
+    const rows = goals.map((goal, i) => {
         const current = currentGoalValue(goal.metric);
         const pct = Math.max(0, Math.min(1, goal.target > 0 ? current / goal.target : 0));
+        shares.push(pct);
         return el('div', {className:'ov-goal'}, [
-            el('div', {className:'ov-row'}, [el('span', {textContent: goal.name}), el('strong', {textContent: `${Math.round(pct * 100)} %`})]),
-            el('div', {className:'progress-track'}, [el('div', {className:'progress-fill' + (pct >= 1 ? ' is-done' : ''), attrs:{style:`width:${pct * 100}%`}})]),
+            el('div', {className:'ov-row'}, [
+                el('span', {className:'ov-goal-name'}, [el('span', {className:'ov-goal-dot', attrs:{style:`background:${GOAL_RING_COLORS[i]}`, 'aria-hidden':'true'}}), el('span', {textContent: goal.name})]),
+                el('strong', {textContent: `${Math.round(pct * 100)} %`})]),
             el('div', {className:'ov-goal-sub'}, [el('span', {textContent: `${DK.format(current)} af ${DK.format(goal.target)} kr.`}),
                 goalPaceEl(goalPace({target: goal.target, current, deadline: goal.deadline, today: todayIso(), trend: monthlyTrend(history, goal.metric)}))])
         ]);
-    }));
+    });
+    box.replaceChildren(el('div', {className:'ov-goals-wrap'}, [goalRingsSvg(shares), el('div', {className:'ov-goals'}, rows)]));
 }
 
 /** Formuens fordeling som én samlet søjle med en forklaring under, sorteret efter størrelse. */
 function renderOverviewSplit(figures){
     const box = document.getElementById('ovSplit');
-    const rows = NET_WORTH_CATEGORIES.map(c => ({label: c.label, color: c.color, value: figures[c.id]})).filter(r => r.value > 0).sort((a, b) => b.value - a.value);
+    const rows = NET_WORTH_CATEGORIES.map(c => ({label: c.label, color: `var(${c.colorVar})`, value: figures[c.id]})).filter(r => r.value > 0).sort((a, b) => b.value - a.value);
     document.getElementById('ovSplitSub').textContent = figures.fromSnapshot ? `pr. ${shortDate(figures.date)}` : '';
     if(!rows.length){
         box.replaceChildren(el('p', {className:'empty-note'}, ['Udfyld dine aktiver for at se fordelingen. ', el('button', {className:'link-btn', type:'button', textContent:'Gå til Formue', onclick: () => showSection('formue')})]));
         return;
     }
-    // Nuancer af hovedfarven: den største del stærkest. I forklaringen står kun
+    // Hver kategori har sin egen faste farve (samme som på Formue). I forklaringen står kun
     // kategoriens første ord (fx "Kontanter"); det fulde navn står i tooltippet.
-    const base = getCSSVar('--akt');
     // Procenterne regnes af søjlens egen sum, så de passer til søjlen og giver 100 % -
     // også når et ældre datapunkts samlede formue ikke er lig summen af kategorierne.
     const total = rows.reduce((sum, r) => sum + r.value, 0);
-    const parts = rows.map((r, i) => ({...r, pct: Math.round(r.value / total * 100),
-        short: r.label.split(' ')[0], color: hexToRgba(base, Math.max(0.28, 1 - i * 0.18))}));
+    const parts = rows.map(r => ({...r, pct: Math.round(r.value / total * 100),
+        short: r.label.split(' ')[0]}));
     const tip = p => `${p.label}: ${p.pct} % (${DK.format(p.value)} kr.)`;
     box.replaceChildren(
         el('div', {className:'ov-split-bar', attrs:{role:'img', 'aria-label': 'Fordeling: ' + parts.map(tip).join(', ')}},

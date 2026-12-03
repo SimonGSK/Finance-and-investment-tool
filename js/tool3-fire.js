@@ -30,7 +30,7 @@ let chart3 = new Chart(ctx3, {
         },
         scales:{
             x:{
-                grid:{color:CHART_COLOR('--chart-grid')},
+                grid:{display:false},
                 ticks:{color:CHART_COLOR('--muted'), font:{family:getCSSVar('--font-mono'), size:11}},
                 title:{display:true, text:'År', color:CHART_COLOR('--muted'), font:{family:getCSSVar('--font-sans'), size:12}}
             },
