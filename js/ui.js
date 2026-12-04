@@ -97,6 +97,8 @@ function openDialog({title, content, actions = [], wide = false, onClose, enterS
         if(settled) return;
         settled = true;
         dialog.close();
+        // En besked (fx "Fortryd") i dialogen flytter med ned i den næste åbne dialog eller på siden.
+        if(toastRegion && dialog.contains(toastRegion)) placeToastRegion();
         dialog.remove();
         if(onClose) onClose();
         resolve(value);
@@ -179,6 +181,20 @@ function openHelp(){
 let toastRegion = null;
 
 /**
+ * Beskederne ligger i den øverste åbne dialog, hvis der er en: alt uden for en åben dialog
+ * ligger under den og kan ikke trykkes på - så "Fortryd" efter en sletning i en dialog
+ * ellers ikke kunne nås.
+ */
+function placeToastRegion(){
+    const host = [...document.querySelectorAll('dialog[open]')].pop() || document.body;
+    if(toastRegion.parentNode !== host) host.append(toastRegion);
+}
+// Også når en dialog, der bliver på siden (fx bundmenuens ark), lukkes.
+document.addEventListener('close', e => {
+    if(toastRegion && e.target.contains?.(toastRegion)) placeToastRegion();
+}, true);
+
+/**
  * Kort besked nederst på skærmen, fx "Datapunkt gemt". Kan have en knap som
  * "Fortryd" (eller flere med actions). Meddeles også til skærmlæsere.
  * @param {string} message
@@ -186,10 +202,8 @@ let toastRegion = null;
  *   duration i ms; Infinity = bliver stående med et luk-kryds
  */
 function notify(message, {actionLabel, onAction, actions = [], duration = 5000} = {}){
-    if(!toastRegion){
-        toastRegion = el('div', {className:'toast-region', attrs:{'aria-live':'polite', 'role':'status'}});
-        document.body.append(toastRegion);
-    }
+    if(!toastRegion) toastRegion = el('div', {className:'toast-region', attrs:{'aria-live':'polite', 'role':'status'}});
+    placeToastRegion();
     const toast = el('div', {className:'toast'}, [el('span', {textContent: message})]);
     const dismiss = () => { toast.classList.add('toast-leaving'); setTimeout(() => toast.remove(), 200); };
     if(actionLabel && onAction) actions = [{label: actionLabel, onAction}, ...actions];

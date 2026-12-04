@@ -199,7 +199,7 @@ function openExpenseDialog({catId, date, expense, onChange} = {}){
         status.classList.toggle('is-over', typed > 0 && (after.state === 'over' || after.state === 'nobudget'));
     }
     amount.addEventListener('input', () => { typed = parseFloat(amount.value) || 0; amountError.textContent = ''; amount.removeAttribute('aria-invalid'); refreshStatus(); });
-    amount.addEventListener('calcpreview', e => { typed = e.detail.value; refreshStatus(); });
+    amount.addEventListener('calcpreview', e => { typed = e.detail.value; amountError.textContent = ''; amount.removeAttribute('aria-invalid'); refreshStatus(); });
     category.addEventListener('change', refreshStatus);
     dateInput.addEventListener('input', () => { dateError.textContent = ''; dateInput.removeAttribute('aria-invalid'); refreshStatus(); });
     refreshStatus();
