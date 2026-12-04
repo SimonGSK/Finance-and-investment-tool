@@ -99,7 +99,7 @@ test('ingen vandret scroll, ingen zoom-felter og foldede forklaringer på små s
     expect(folds.every(open => open === !phone)).toBe(true);
 });
 
-test('budget: en post tilføjes i dialogen, og diagrammets boks er lige så høj som kategorilisten', async ({ page }) => {
+test('budget: en post tilføjes i dialogen, og siden står som diagram, kategorier, Denne måned og 50/30/20', async ({ page }) => {
     await page.goto('/index.html');
     await page.getByRole('button', { name: 'Budget', exact: true }).click();
     await page.locator('.category-row', { hasText: 'Bolig' }).first().click();
@@ -113,24 +113,73 @@ test('budget: en post tilføjes i dialogen, og diagrammets boks er lige så høj
     await dialog.getByRole('button', { name: 'Færdig' }).click();
     await expect(page.locator('#budgetSumDisplay')).toHaveText('3.000 kr.');
 
-    const [list, chart] = await Promise.all([
-        page.locator('#budgetCategoryList').evaluate(n => n.closest('.panel').getBoundingClientRect()),
-        page.locator('#budgetChart').evaluate(n => n.closest('.panel').getBoundingClientRect())
-    ]);
-    if(Math.abs(list.top - chart.top) < 1){
-        // Side om side: diagrammets boks er lige så høj som kategorilisten.
-        expect(Math.abs(list.height - chart.height)).toBeLessThanOrEqual(1);
-    } else {
-        // Stablet (ikke plads ved siden af): diagrammet under listen i en almindelig højde,
-        // og grupperne Behov/Ønsker/Opsparing som kolonner.
-        expect(chart.top).toBeGreaterThan(list.bottom - 1);
-        expect(chart.height).toBeLessThan(600);
-        // To jævne kolonner: Behov til venstre, Ønsker og Opsparing under hinanden til højre.
-        const [behov, onsker, opsparing] = await page.locator('#budgetCategoryList .category-group').evaluateAll(gs => gs.map(g => g.getBoundingClientRect()).map(r => ({left: Math.round(r.left), top: Math.round(r.top), bottom: Math.round(r.bottom)})));
-        expect(onsker.left).toBeGreaterThan(behov.left);
-        expect(opsparing.left).toBe(onsker.left);
-        expect(opsparing.top).toBeGreaterThanOrEqual(onsker.bottom);
-    }
+    // Rækkefølgen: diagrammet (med nøgletallene) øverst, så kategorierne, Denne måned og 50/30/20-reglen.
+    const tops = await page.evaluate(() => [
+        document.getElementById('budgetChart').closest('.panel'), document.getElementById('budgetCategoriesPanel'),
+        document.getElementById('budgetSpendPanel'), document.getElementById('ruleBehov').closest('.panel')
+    ].map(n => n.getBoundingClientRect().top));
+    expect(tops).toEqual([...tops].sort((x, y) => x - y));
+    expect(new Set(tops).size).toBe(4);
+    // To kolonner: Behov til venstre, Ønsker og Opsparing under hinanden til højre.
+    const [behov, onsker, opsparing] = await page.locator('#budgetCategoryList .category-group').evaluateAll(gs => gs.map(g => g.getBoundingClientRect()).map(r => ({left: Math.round(r.left), top: Math.round(r.top), bottom: Math.round(r.bottom)})));
+    expect(onsker.left).toBeGreaterThan(behov.left);
+    expect(opsparing.left).toBe(onsker.left);
+    expect(opsparing.top).toBeGreaterThanOrEqual(onsker.bottom);
+
+    // Kategorierne kan foldes sammen, og valget huskes.
+    const toggle = page.locator('#budgetCategoriesPanel .panel-toggle');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('#budgetCategoryList')).toBeHidden();
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    await expect(page.locator('#budgetCategoryList')).toBeHidden();
+});
+
+test('budget: en udgift lægges ind og vises som en bjælke i Denne måned, kan slettes og fortrydes @mobil', async ({ page }) => {
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('budgetItems', JSON.stringify({catMad: [{label: 'Dagligvarer', amount: 3800, freq: 1}], catBolig: [{label: 'Husleje', amount: 9000, freq: 1}]}));
+    });
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    const panel = page.locator('#budgetSpendPanel');
+    await expect(panel).toContainText('Ingen udgifter');
+
+    await panel.getByRole('button', { name: '+ Tilføj udgift' }).click();
+    let dialog = page.getByRole('dialog', { name: 'Ny udgift' });
+    const amount = dialog.getByLabel('Beløb');
+    await expect(amount).toBeFocused();
+    await expect(dialog.getByLabel('Dato')).toHaveValue(await page.evaluate(() => todayIso()));
+    // iPhone zoomer ind i felter under 16 px.
+    expect(await amount.evaluate(n => parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(16);
+    await amount.fill('3000+1000');
+    await dialog.getByLabel('Kategori').selectOption({ label: 'Mad & dagligvarer' });
+    await expect(dialog.locator('.expense-status')).toContainText('over budget');
+    await dialog.getByLabel('Note (valgfri)').fill('Storindkøb');
+    await dialog.getByRole('button', { name: 'Gem udgift' }).click();
+    await expect(dialog).toBeHidden();
+
+    // Bjælken: brugt af budgettet, og over budget med tekst og ikon - ikke kun farve.
+    const row = panel.locator('.spend-row', { hasText: 'Mad & dagligvarer' });
+    await expect(row).toContainText('4.000 af 3.800 kr.');
+    await expect(row).toContainText('200 kr. over budget');
+    await expect(row).toHaveClass(/is-over/);
+    await expect(row.locator('svg.spend-icon')).toHaveCount(1);
+    await expect(panel.locator('.spend-total')).toHaveText('4.000 kr.');
+    expect(await page.evaluate(() => readLocalData().budgetExpenses.length)).toBe(1);   // med i backupfilen
+
+    // Kategoriens udgifter: slet med fortryd - "Fortryd" kan trykkes på, mens dialogen er åben.
+    await row.click();
+    dialog = page.getByRole('dialog', { name: /Mad & dagligvarer/ });
+    await expect(dialog).toContainText('Storindkøb');
+    await dialog.getByRole('button', { name: /^Slet udgift/ }).click();
+    await expect(dialog).toContainText('Ingen udgifter');
+    await page.locator('.toast', { hasText: 'er slettet' }).getByRole('button', { name: 'Fortryd' }).click();
+    await expect(dialog).toContainText('Storindkøb');
+    await dialog.getByRole('button', { name: 'Færdig' }).click();
+    await expect(row).toContainText('4.000 af 3.800 kr.');
 });
 
 test('månedsstatus gemmer i begge trackere og advarer, før en dato overskrives', async ({ page }) => {

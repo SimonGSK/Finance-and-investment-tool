@@ -1289,3 +1289,90 @@ describe('adjacentPeriod', () => {
         assert.equal(calc.adjacentPeriod(options, 2026, null, 1), null);
     });
 });
+
+describe('budget: udgifter i måneden', () => {
+    const expenses = [
+        {id:'a1', date:'2026-12-01', cat:'catMad', amount:1120},
+        {id:'a3', date:'2026-12-03', cat:'catMad', amount:245, note:'Netto'},
+        {id:'a2', date:'2026-12-03', cat:'catFritid', amount:'1540'},
+        {id:'a4', date:'2026-12-03', cat:'catMad', amount:85},
+        {id:'b1', date:'2026-11-30', cat:'catMad', amount:999},
+        {id:'c1', date:'2026-12-02', cat:'custom-gone', amount:50},
+        {id:'c2', date:'2026-12-02', cat:'catToej', amount:'ikke et tal'}
+    ];
+    const categories = [{id:'catMad', group:'behov'}, {id:'catTransport', group:'behov'}, {id:'catFritid', group:'onsker'}, {id:'catToej', group:'onsker'}];
+    const items = {catMad:[{amount:3800}], catTransport:[{amount:1500}], catFritid:[{amount:1200}], catToej:[{amount:600, freq:12}]};
+
+    test('måneden for en dato, og en måned frem og tilbage hen over nytår', () => {
+        assert.equal(calc.monthOf('2026-12-03'), '2026-12');
+        assert.equal(calc.shiftMonth('2026-01', -1), '2025-12');
+        assert.equal(calc.shiftMonth('2026-12', 1), '2027-01');
+        assert.equal(calc.shiftMonth('2026-03', -14), '2025-01');
+    });
+
+    test('kun månedens udgifter, nyeste først, og på samme dag den senest tilføjede først', () => {
+        assert.deepEqual(calc.expensesInMonth(expenses, '2026-12', 'catMad').map(e => e.id), ['a4', 'a3', 'a1']);
+        assert.deepEqual(calc.expensesInMonth(expenses, '2026-11').map(e => e.id), ['b1']);
+        assert.deepEqual(calc.expensesInMonth(expenses, '2027-01'), []);
+    });
+
+    test('summen pr. kategori i en måned; ugyldige beløb tæller som 0', () => {
+        assert.deepEqual(calc.spentByCategory(expenses, '2026-12'), {catMad:1450, catFritid:1540, 'custom-gone':50, catToej:0});
+    });
+
+    test('under, præcis på, over og uden budget - i hele kroner', () => {
+        assert.deepEqual(calc.budgetUse(3120, 3800), {spent:3120, budget:3800, left:680, share:3120 / 3800, state:'ok'});
+        assert.equal(calc.budgetUse(248, 248).state, 'full');
+        assert.equal(calc.budgetUse(83.2, 1000 / 12).state, 'full');     // 83 af 83 kr.
+        assert.equal(calc.budgetUse(1540, 1200).state, 'over');
+        assert.equal(calc.budgetUse(1540, 1200).left, -340);
+        assert.equal(calc.budgetUse(450, 0).state, 'nobudget');
+        assert.equal(calc.budgetUse(450, 0).share, null);
+        assert.equal(calc.budgetUse(0, 0).state, 'ok');
+    });
+
+    test('månedens oversigt: kun kategorier med udgifter, i kategoriernes rækkefølge, og ukendte til sidst', () => {
+        const m = calc.monthSpending({categories, items, expenses, month:'2026-12'});
+        assert.deepEqual(m.rows.map(r => [r.catId, r.count, Math.round(r.spent), r.state]),
+            [['catMad', 3, 1450, 'ok'], ['catFritid', 1, 1540, 'over'], ['catToej', 1, 0, 'ok'], ['custom-gone', 1, 50, 'nobudget']]);
+        assert.equal(m.rows.at(-1).unknown, true);
+        assert.equal(m.rows[2].budget, 50);                                // årlig post på 600 kr. = 50 kr. pr. måned
+        assert.equal(m.spent, 3040);
+        assert.equal(m.budget, 3800 + 1500 + 1200 + 50);
+        assert.equal(m.over, 2);
+        assert.equal(m.count, 6);
+    });
+
+    test('en måned uden udgifter', () => {
+        const m = calc.monthSpending({categories, items, expenses, month:'2026-10'});
+        assert.deepEqual([m.rows, m.spent, m.over, m.count], [[], 0, 0, 0]);
+    });
+});
+
+describe('synkronisering: udgifter flettes på id', () => {
+    const keys = ['budgetExpenses'], idKeys = ['budgetExpenses'];
+    const mad = {id:'a1', date:'2026-12-01', cat:'catMad', amount:245};
+    const phone = {id:'p1', date:'2026-12-02', cat:'catFritid', amount:120};
+    const pc = {id:'c1', date:'2026-12-01', cat:'catTransport', amount:60};
+    const local = {budgetExpenses:[mad, phone]};
+    const incoming = {budgetExpenses:[{...mad, amount:255}, pc]};
+
+    test('planen viser nye udgifter og udgifter, der er rettet forskelligt', () => {
+        const [item] = calc.planSync({local, incoming, keys, idKeys});
+        assert.deepEqual(item, {key:'budgetExpenses', kind:'history', newer:null, by:'id', dates:['c1'], conflicts:['a1']});
+    });
+
+    test('begge enheders udgifter beholdes, sorteret efter dato, og valget afgør de rettede', () => {
+        const plan = calc.planSync({local, incoming, keys, idKeys});
+        const mine = calc.applySync(plan, local, incoming, {budgetExpenses:'local'}).changes.budgetExpenses;
+        assert.deepEqual(mine.map(e => [e.id, e.amount]), [['a1', 245], ['c1', 60], ['p1', 120]]);
+        const theirs = calc.applySync(plan, local, incoming, {budgetExpenses:'incoming'}).changes.budgetExpenses;
+        assert.equal(theirs.find(e => e.id === 'a1').amount, 255);
+    });
+
+    test('en fil dækker enhedens udgifter, når hver udgift findes uændret i den', () => {
+        const times = {budgetExpenses:1};
+        assert.equal(fileCoversLocalData({result:local, incoming:{budgetExpenses:[pc, mad, phone]}, localTimes:times, keys, idKeys}), true);
+        assert.equal(fileCoversLocalData({result:local, incoming, localTimes:times, keys, idKeys}), false);
+    });
+});
