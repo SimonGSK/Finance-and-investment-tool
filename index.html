@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0A0B14">
     <!-- Sidens version (sættes af npm run stamp). Den åbne side tjekker, om der er en nyere (js/update-check.js). -->
-    <meta name="app-version" content="6c1d24b1">
+    <meta name="app-version" content="7544ff65">
     <meta name="description" content="Budget, formue, investering og lån – danske økonomiværktøjer, hvor dine tal bliver på din egen enhed.">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -34,9 +34,12 @@
     <script src="vendor/chart-4.4.0.umd.min.js"></script>
     <!-- Kodelås: skjuler siden med det samme, før den tegnes (se js/app-lock.js). -->
     <script>try{ if(localStorage.getItem('appLock')) document.documentElement.classList.add('is-locked'); }catch(e){}</script>
+    <!-- Indholdet vises først, når scripterne har udfyldt det (styles.css: html.booting), så siden ikke
+         springer, når undertitel og bannere kommer til. Fjernes nederst i <body>. -->
+    <script>document.documentElement.classList.add('booting');</script>
     <!-- Skjul beløb: sløres med det samme, før siden tegnes (se js/hide-amounts.js). -->
     <script>try{ if(localStorage.getItem('hideAmounts')) document.documentElement.classList.add('amounts-hidden'); }catch(e){}</script>
-    <link rel="stylesheet" href="styles.css?v=f320c285">
+    <link rel="stylesheet" href="styles.css?v=71e10334">
 </head>
 <body>
 
@@ -181,7 +184,7 @@
                                 <label class="icon-option"><input type="radio" name="appIcon" value="black" onchange="setAppIcon(this.value)"><img src="icons/black/icon-192.png" alt="" width="48" height="48">Midnat</label>
                                 <label class="icon-option"><input type="radio" name="appIcon" value="white" onchange="setAppIcon(this.value)"><img src="icons/white/icon-192.png" alt="" width="48" height="48">Hvid</label>
                             </fieldset>
-                            <p class="icon-choice-hint" id="appIconHint">Ikonet følger med, når du lægger appen på hjemmeskærmen. Vil du skifte senere, så fjern appen og læg den på igen.</p>
+                            <p class="icon-choice-hint" id="appIconHint">Ikonet følger med, når du lægger appen på hjemmeskærmen. Vil du skifte senere, så tag først en backup under Data og backup: fjerner du appen, kan dens data forsvinde. Læg den så på igen, og hent backuppen ind.</p>
                             <button class="btn btn-secondary" style="width:100%;" type="button" id="installAppBtn" onclick="installApp()">Installér som app</button>
                         </div>
                     </div>
@@ -2354,7 +2357,7 @@
     <script src="js/feedback.js?v=1b47a367"></script>
     <script src="js/update-check.js?v=4fead684"></script>
     <script src="js/whats-new.js?v=a3a42363"></script>
-    <script src="js/pwa.js?v=765ce579"></script>
+    <script src="js/pwa.js?v=9ef74403"></script>
     <script src="js/report.js?v=d2fb079b"></script>
     <script src="js/overview-cards.js?v=e8d84d9e"></script>
     <script src="js/overview.js?v=1bc323f9"></script>
@@ -2366,6 +2369,8 @@
     <script src="js/goals.js?v=412c722c"></script>
     <script src="js/theme.js?v=4a9afd7f"></script>
     <script src="js/share.js?v=e0899adf"></script>
+    <!-- Sidst: når alle scripter har kørt og bannerne er sat (DOMContentLoaded), vises indholdet. -->
+    <script>document.addEventListener('DOMContentLoaded', () => document.documentElement.classList.remove('booting'));</script>
     <!-- Udfyldes af printOverview() og vises kun ved udskrift -->
     <div id="printReport" aria-hidden="true"></div>
 </body>

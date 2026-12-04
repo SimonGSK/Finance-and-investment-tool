@@ -73,8 +73,8 @@ function updateInstallButton(){
     const installed = isInstalledApp();
     document.getElementById('installAppBtn').hidden = installed || !(deferredInstallPrompt || isIOS());
     document.getElementById('appIconHint').textContent = installed
-        ? 'Du bruger den installerede app, og dens ikon kan ikke skifte herfra. Åbn siden i Safari (eller din browser), vælg farven dér, fjern appen fra hjemmeskærmen og læg den på igen.'
-        : 'Ikonet følger med, når du lægger appen på hjemmeskærmen. Vil du skifte senere, så fjern appen og læg den på igen.';
+        ? 'Du bruger den installerede app, og dens ikon kan ikke skifte herfra. Tag først en backup under Data og backup, for fjerner du appen, kan dens data forsvinde. Åbn siden i Safari (eller din browser), vælg farven dér, fjern appen fra hjemmeskærmen, læg den på igen, og hent backuppen ind.'
+        : 'Ikonet følger med, når du lægger appen på hjemmeskærmen. Vil du skifte senere, så tag først en backup under Data og backup: fjerner du appen, kan dens data forsvinde. Læg den så på igen, og hent backuppen ind.';
 }
 
 window.addEventListener('beforeinstallprompt', e => {

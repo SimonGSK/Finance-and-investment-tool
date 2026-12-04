@@ -2675,6 +2675,19 @@ input[type=range]{ accent-color:var(--accent-solid); }
 table.data-table thead th{ font-size:12px; letter-spacing:0.04em; }
 .legend{ font-size:13px; }
 
+/* Indlæsning: indholdet er usynligt, til scripterne har udfyldt det (index.html), så siden ikke
+   springer på telefonen, når undertitlen og bannerne kommer til. Vises under alle omstændigheder
+   efter 2 sekunder, hvis et script skulle fejle. */
+html.booting .site-content{ visibility:hidden; animation:boot-reveal 0s 2s forwards; }
+@keyframes boot-reveal{ to{ visibility:visible; } }
+/* Små telefoner: knapperne ved en kortoverskrift (fx Formuehistorik) går på ny linje i stedet for at stikke ud. */
+.panel-head{ flex-wrap:wrap; row-gap:var(--s2); column-gap:var(--s2); }
+/* På telefoner er overskriften 18 px og knapperne 6 px fra hinanden, så Formuehistorik og dens knapper
+   også står på én linje på en 360 px skærm med en lidt bredere skrift (fx Manrope på Android/Linux). */
+@media (max-width:640px){
+    .panel-title, .panel:not(.collapsible) > div.eyebrow:first-of-type:not(.eyebrow-section), .panel > .panel-head > .eyebrow{ font-size:18px; }
+    .panel-head-actions{ gap:6px; }
+}
 /* ---- Budget: Denne måned - udgifterne mod budgettet (expenses.js) ----
    Én række pr. kategori med udgifter: brugt af budgettet og en bjælke i accentfarven.
    Over budget er bjælken og teksten røde (nedfarven) med et advarselsikon, så det ikke kun er farven,
