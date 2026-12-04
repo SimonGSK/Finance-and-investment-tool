@@ -8,6 +8,9 @@
  */
 
 const WHATS_NEW = [
+    {date: '2026-12-04', items: [
+        'Skriv dine udgifter ind i Budget: under "Denne måned" ser du for hver kategori, hvor meget af budgettet der er brugt – og tydeligt, når en kategori er over.'
+    ]},
     {date: '2026-12-03', items: [
         'Nyt under Værktøjer: Lær. Her finder du Tips & viden og to nye sider for begyndere om fundamental og teknisk analyse – med eksempler og små grafer.',
         'Nyt udseende, bygget til telefonen og med mørkt tema først. Nettoformuen står på et farvet kort øverst, dine mål vises som ringe, og hver kategori har sin egen farve.',

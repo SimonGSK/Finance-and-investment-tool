@@ -461,6 +461,103 @@ function budgetExportRows({categories, groups, items, frequencies, total = 0}){
     return rows;
 }
 
+// ==== Budget: udgifter i måneden ====
+
+/**
+ * Måneden for en dato: '2026-12-03' -> '2026-12'.
+ * @param {string} iso
+ * @returns {string}
+ */
+function monthOf(iso){
+    return String(iso).slice(0, 7);
+}
+
+/**
+ * Flytter en måned frem eller tilbage: ('2026-01', -1) -> '2025-12'.
+ * @param {string} month 'YYYY-MM'
+ * @param {number} delta antal måneder
+ * @returns {string}
+ */
+function shiftMonth(month, delta){
+    return addMonthsIso(month + '-01', delta).slice(0, 7);
+}
+
+/**
+ * Udgifterne i én måned (og evt. én kategori), nyeste først. Samme dag: den senest
+ * tilføjede først (id'erne begynder med tidspunktet, de blev lavet).
+ * @param {{id:string, date:string, cat:string, amount:number|string, note?:string}[]} expenses
+ * @param {string} month 'YYYY-MM'
+ * @param {string} [catId] kun udgifterne i denne kategori
+ * @returns {{id:string, date:string, cat:string, amount:number|string, note?:string}[]}
+ */
+function expensesInMonth(expenses, month, catId){
+    return expenses
+        .filter(e => monthOf(e.date) === month && (!catId || e.cat === catId))
+        .sort((a, b) => b.date.localeCompare(a.date) || String(b.id).localeCompare(String(a.id)));
+}
+
+/**
+ * Hvor meget der er brugt i hver kategori i en måned. Ugyldige beløb tæller som 0.
+ * @param {{date:string, cat:string, amount:number|string}[]} expenses
+ * @param {string} month 'YYYY-MM'
+ * @returns {Object<string, number>} kategori-id -> kr.
+ */
+function spentByCategory(expenses, month){
+    const sums = {};
+    expenses.forEach(e => {
+        if(monthOf(e.date) === month) sums[e.cat] = (sums[e.cat] || 0) + (parseFloat(e.amount) || 0);
+    });
+    return sums;
+}
+
+/**
+ * Hvordan det går med én kategori: brugt i forhold til månedens budget. Der sammenlignes
+ * i hele kroner, som tallene vises.
+ *  - ok: under budgettet
+ *  - full: præcis hele budgettet er brugt
+ *  - over: mere end budgettet er brugt
+ *  - nobudget: der er brugt penge i en kategori uden budget
+ * @param {number} spent brugt i måneden
+ * @param {number} budget kategoriens budget pr. måned
+ * @returns {{spent:number, budget:number, left:number, share:number|null, state:'ok'|'full'|'over'|'nobudget'}}
+ *   share = brugt / budget (fx 0,82), null uden budget
+ */
+function budgetUse(spent, budget){
+    const s = Math.round(spent), b = Math.round(budget);
+    const state = b <= 0 ? (s > 0 ? 'nobudget' : 'ok') : s > b ? 'over' : s === b ? 'full' : 'ok';
+    return {spent, budget, left: budget - spent, share: budget > 0 ? spent / budget : null, state};
+}
+
+/**
+ * Månedens forbrug i budgettet: én række pr. kategori med mindst én udgift i måneden (i
+ * kategoriernes rækkefølge), og til sidst udgifter i kategorier, der ikke findes her (fx en
+ * slettet egen kategori), med unknown = true. Budgettet er hele budgettet pr. måned.
+ * @param {object} p
+ * @param {{id:string}[]} p.categories i visningsrækkefølge
+ * @param {Object<string, {amount:number|string, freq?:number}[]>} p.items budgetposterne
+ * @param {{date:string, cat:string, amount:number|string}[]} p.expenses
+ * @param {string} p.month 'YYYY-MM'
+ * @returns {{rows:(ReturnType<typeof budgetUse> & {catId:string, count:number, unknown?:boolean})[], spent:number, budget:number, over:number, count:number}}
+ *   over = antal kategorier over budget eller uden budget
+ */
+function monthSpending({categories, items, expenses, month}){
+    const spent = spentByCategory(expenses, month);
+    const counts = {};
+    expenses.forEach(e => { if(monthOf(e.date) === month) counts[e.cat] = (counts[e.cat] || 0) + 1; });
+    const known = new Set(categories.map(c => c.id));
+    const rows = categories.filter(c => counts[c.id])
+        .map(c => ({catId: c.id, count: counts[c.id], ...budgetUse(spent[c.id], categoryTotal(items, c.id))}))
+        .concat(Object.keys(counts).filter(id => !known.has(id))
+            .map(id => ({catId: id, count: counts[id], unknown: true, ...budgetUse(spent[id], 0)})));
+    return {
+        rows,
+        spent: Object.values(spent).reduce((a, b) => a + b, 0),
+        budget: categories.reduce((sum, c) => sum + categoryTotal(items, c.id), 0),
+        over: rows.filter(r => r.state === 'over' || r.state === 'nobudget').length,
+        count: Object.values(counts).reduce((a, b) => a + b, 0)
+    };
+}
+
 // ==== Formue: felterne eller seneste datapunkt ====
 
 const NET_WORTH_ASSET_KEYS = ['netCatKontanter', 'netCatAktier', 'netCatPension', 'netCatFrivaerdi', 'netCatAndet'];
@@ -666,7 +763,9 @@ function projectionReaches(projection, target){
  *  - onlyLocal: findes kun her (beholdes)
  *  - added: findes kun i filen (hentes)
  *  - history: historik (formue/portefølje) - datoerne flettes; dates = nye datoer
- *    fra filen, conflicts = datoer med forskellige tal
+ *    fra filen, conflicts = datoer med forskellige tal. Lister med id (fx
+ *    budgettets udgifter) flettes på samme måde, men på id: så er by = 'id', og
+ *    dates og conflicts er id'er
  *  - differs: forskellig på de to - brugeren vælger; newer siger, hvilken der
  *    senest er ændret (null, hvis det ikke vides)
  * @param {object} p
@@ -676,9 +775,10 @@ function projectionReaches(projection, target){
  * @param {Object<string, number>} p.incomingTimes
  * @param {string[]} p.keys de dele, der sammenlignes
  * @param {string[]} p.historyKeys dele, der er lister af {date, ...}
- * @returns {{key:string, kind:string, newer:'local'|'incoming'|null, dates?:string[], conflicts?:string[]}[]}
+ * @param {string[]} [p.idKeys] dele, der er lister af {id, date, ...}
+ * @returns {{key:string, kind:string, newer:'local'|'incoming'|null, by?:'id', dates?:string[], conflicts?:string[]}[]}
  */
-function planSync({local, localTimes = {}, incoming, incomingTimes = {}, keys, historyKeys = []}){
+function planSync({local, localTimes = {}, incoming, incomingTimes = {}, keys, historyKeys = [], idKeys = []}){
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     return keys.map(key => {
         const hasLocal = local[key] !== undefined && local[key] !== null;
@@ -688,17 +788,23 @@ function planSync({local, localTimes = {}, incoming, incomingTimes = {}, keys, h
         if(!hasIncoming) return {key, kind: hasLocal ? 'onlyLocal' : 'same', newer:null};
         if(!hasLocal) return {key, kind:'added', newer:'incoming'};
         if(same(local[key], incoming[key])) return {key, kind:'same', newer:null};
-        if(historyKeys.includes(key) && Array.isArray(local[key]) && Array.isArray(incoming[key])){
-            const mine = new Map(local[key].map(h => [h.date, h]));
+        const by = idKeys.includes(key) ? 'id' : historyKeys.includes(key) ? 'date' : null;
+        if(by && Array.isArray(local[key]) && Array.isArray(incoming[key])){
+            const mine = new Map(local[key].map(h => [h[by], h]));
             const dates = [], conflicts = [];
             incoming[key].forEach(h => {
-                if(!mine.has(h.date)) dates.push(h.date);
-                else if(!same(mine.get(h.date), h)) conflicts.push(h.date);
+                if(!mine.has(h[by])) dates.push(h[by]);
+                else if(!same(mine.get(h[by]), h)) conflicts.push(h[by]);
             });
-            return {key, kind:'history', newer, dates: dates.sort(), conflicts: conflicts.sort()};
+            return {key, kind:'history', newer, ...(by === 'id' ? {by} : {}), dates: dates.sort(), conflicts: conflicts.sort()};
         }
         return {key, kind:'differs', newer};
     });
+}
+
+/** Rækkefølgen i en flettet liste: efter dato, og på samme dato efter id. */
+function byDateThenId(a, b){
+    return String(a.date).localeCompare(String(b.date)) || String(a.id ?? '').localeCompare(String(b.id ?? ''));
 }
 
 /**
@@ -719,11 +825,12 @@ function applySync(plan, local, incoming, choices = {}){
         if(item.kind === 'added'){ changes[item.key] = incoming[item.key]; chosen[item.key] = 'incoming'; }
         else if(item.kind === 'differs' && pick === 'incoming'){ changes[item.key] = incoming[item.key]; chosen[item.key] = 'incoming'; }
         else if(item.kind === 'history'){
-            const byDate = new Map(local[item.key].map(h => [h.date, h]));
+            const by = item.by || 'date';
+            const merged = new Map(local[item.key].map(h => [h[by], h]));
             incoming[item.key].forEach(h => {
-                if(!byDate.has(h.date) || pick === 'incoming') byDate.set(h.date, h);
+                if(!merged.has(h[by]) || pick === 'incoming') merged.set(h[by], h);
             });
-            changes[item.key] = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+            changes[item.key] = [...merged.values()].sort(byDateThenId);
             chosen[item.key] = 'merged';
         }
     });
@@ -1468,20 +1575,22 @@ function backupReminderDue(s){
  * Så tæller hentningen som en backup (fx når tallene tastes på computeren og
  * hentes på telefonen). Dele, brugeren aldrig selv har ændret på enheden (intet
  * tidsstempel - fx standardværdier), tæller ikke med. Historikker er dækket, når
- * hvert datapunkt på enheden findes uændret i filen.
- * @param {{result:Object<string, *>, incoming:Object<string, *>, localTimes:Object<string, number>, keys:string[], historyKeys?:string[]}} s
+ * hvert datapunkt på enheden findes uændret i filen (lister med id, fx udgifterne:
+ * hver post med samme id).
+ * @param {{result:Object<string, *>, incoming:Object<string, *>, localTimes:Object<string, number>, keys:string[], historyKeys?:string[], idKeys?:string[]}} s
  *   result = enhedens data efter hentningen, localTimes = ændringstidspunkter fra før
  * @returns {boolean}
  */
-function fileCoversLocalData({result, incoming, localTimes, keys, historyKeys = []}){
+function fileCoversLocalData({result, incoming, localTimes, keys, historyKeys = [], idKeys = []}){
     return keys.every(key => {
         const mine = result[key];
         if(mine === undefined || mine === null || !localTimes[key]) return true;
         const theirs = incoming[key];
         if(theirs === undefined || theirs === null) return false;
-        if(historyKeys.includes(key) && Array.isArray(mine) && Array.isArray(theirs)){
-            const inFile = new Map(theirs.map(h => [h.date, JSON.stringify(h)]));
-            return mine.every(h => inFile.get(h.date) === JSON.stringify(h));
+        const by = idKeys.includes(key) ? 'id' : historyKeys.includes(key) ? 'date' : null;
+        if(by && Array.isArray(mine) && Array.isArray(theirs)){
+            const inFile = new Map(theirs.map(h => [h[by], JSON.stringify(h)]));
+            return mine.every(h => inFile.get(h[by]) === JSON.stringify(h));
         }
         return JSON.stringify(mine) === JSON.stringify(theirs);
     });
@@ -2099,6 +2208,7 @@ if(typeof module !== 'undefined' && module.exports){
         computeMonthlyFinalValueForStartYear, findBestMonthlyHarvestStartYear, computeMonthlySeries,
         computeFireSeries,
         monthlyAmount, categoryTotal, budgetSummary,
+        monthOf, shiftMonth, expensesInMonth, spentByCategory, budgetUse, monthSpending,
         upsertByDate, mergeByDate, changedFields, normalizeDate,
         CEPOS_WEALTH_TABLE, CEPOS_PENSION_TAX, CEPOS_SOURCE, findWealthRow, comparableNetWorth, estimatePercentile,
         parseDanishAmount, findHeaderRowIndex, parseCSV,

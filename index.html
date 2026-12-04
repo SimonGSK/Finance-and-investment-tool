@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0A0B14">
     <!-- Sidens version (sættes af npm run stamp). Den åbne side tjekker, om der er en nyere (js/update-check.js). -->
-    <meta name="app-version" content="2cb1a6ff">
+    <meta name="app-version" content="6c1d24b1">
     <meta name="description" content="Budget, formue, investering og lån – danske økonomiværktøjer, hvor dine tal bliver på din egen enhed.">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -36,7 +36,7 @@
     <script>try{ if(localStorage.getItem('appLock')) document.documentElement.classList.add('is-locked'); }catch(e){}</script>
     <!-- Skjul beløb: sløres med det samme, før siden tegnes (se js/hide-amounts.js). -->
     <script>try{ if(localStorage.getItem('hideAmounts')) document.documentElement.classList.add('amounts-hidden'); }catch(e){}</script>
-    <link rel="stylesheet" href="styles.css?v=9ad9c98a">
+    <link rel="stylesheet" href="styles.css?v=f320c285">
 </head>
 <body>
 
@@ -1072,63 +1072,77 @@
     <div class="tool-head">
         <details class="tool-about">
             <summary>Hvad gør dette værktøj?</summary>
-            <p class="tool-intro">Byg dit budget op fra bunden, eller indtast et samlet beløb og fordel det ud på kategorier for at se, hvor meget der er tilbage.</p>
+            <p class="tool-intro">Byg dit budget op fra bunden, eller indtast et samlet beløb og fordel det ud på kategorier for at se, hvor meget der er tilbage. Skriv dine udgifter ind, når du har dem, så viser "Denne måned", hvor meget af budgettet der er brugt i hver kategori.</p>
         </details>
         <div class="tool-actions">
             <button class="btn btn-secondary btn-sm" type="button" onclick="downloadBudget()">Download budget</button>
         </div>
     </div>
 
-    <button class="btn btn-secondary" onclick="resetBudget()">Nulstil felter</button>
-
-    <div class="full-width-above">
-        <div class="stats">
-            <div class="stat">
-                <div class="label">Samlet budget</div>
-                <div class="value akt" id="budgetSumDisplay">0 kr.</div>
+    <div class="budget-page">
+        <div class="budget-top">
+            <div class="panel chart-panel">
+                <div class="eyebrow">Fordeling</div>
+                <div class="chart-wrap">
+                    <canvas id="budgetChart"></canvas>
+                    <div class="chart-empty-state" id="budgetChartEmpty">Tilføj poster i kategorierne nedenfor, så vises fordelingen her.</div>
+                </div>
             </div>
-            <div class="stat">
-                <div class="label">Penge tilbage</div>
-                <div class="value" id="budgetRemaining">–</div>
-            </div>
-            <div class="stat">
-                <div class="label">Årlig opsparing</div>
-                <div class="value ask" id="budgetYearlySavings">0 kr.</div>
-                <div class="sub">alle opsparingsposter × 12</div>
+            <div class="stats budget-stats">
+                <div class="stat">
+                    <div class="label">Samlet budget</div>
+                    <div class="value akt" id="budgetSumDisplay">0 kr.</div>
+                </div>
+                <div class="stat">
+                    <div class="label">Penge tilbage</div>
+                    <div class="value" id="budgetRemaining">–</div>
+                </div>
+                <div class="stat">
+                    <div class="label">Årlig opsparing</div>
+                    <div class="value ask" id="budgetYearlySavings">0 kr.</div>
+                    <div class="sub">alle opsparingsposter × 12</div>
+                </div>
             </div>
         </div>
-    </div>
 
-    <div class="layout-wide">
-
-        <div class="panel">
-            <div class="eyebrow">Kategorier</div>
+        <!-- Kategorierne kan foldes sammen (husket pr. enhed); på telefoner er de foldet sammen fra start, når budgettet er lagt. -->
+        <div class="panel collapsible" id="budgetCategoriesPanel">
+            <button class="panel-toggle" type="button" aria-expanded="true" onclick="togglePanel(this)">Kategorier</button>
             <div class="save-status" id="budgetSaveStatus" role="status">Gemmes automatisk i denne browser</div>
 
-            <div class="field">
+            <div class="field budget-total-field">
                 <label for="budgetTotalInput">Samlet beløb (valgfrit – udfyld for at se "Penge tilbage")</label>
                 <input type="number" id="budgetTotalInput" class="number-input" value="0" min="0" step="100">
             </div>
 
             <div id="budgetCategoryList"></div>
-            <button class="btn btn-secondary add-category-btn" onclick="openNewCategoryDialog()">+ Tilføj egen kategori</button>
-        </div>
-
-        <div class="panel chart-panel">
-            <div class="eyebrow">Fordeling</div>
-            <div class="chart-wrap">
-                <canvas id="budgetChart"></canvas>
-                <div class="chart-empty-state" id="budgetChartEmpty">Klik på en kategori til venstre for at tilføje dine udgifter.</div>
+            <div class="budget-category-actions">
+                <button class="btn btn-secondary" type="button" onclick="openNewCategoryDialog()">+ Tilføj egen kategori</button>
+                <button class="btn btn-secondary" type="button" onclick="resetBudget()">Nulstil felter</button>
             </div>
         </div>
 
-    </div>
+        <!-- Denne måned: udgifterne i måneden mod budgettet (js/expenses.js). -->
+        <section class="panel spend-panel" id="budgetSpendPanel" aria-labelledby="spendTitle">
+            <div class="spend-head">
+                <div class="spend-head-text">
+                    <h2 class="panel-title" id="spendTitle">Denne måned</h2>
+                    <p class="spend-month" id="spendMonth"></p>
+                </div>
+                <div class="spend-nav">
+                    <button class="spend-step" id="spendPrev" type="button" aria-label="Forrige måned" onclick="stepSpendMonth(-1)">‹</button>
+                    <button class="spend-step" id="spendNext" type="button" aria-label="Næste måned" onclick="stepSpendMonth(1)">›</button>
+                </div>
+            </div>
+            <div class="spend-summary" id="spendSummary"></div>
+            <button class="btn btn-primary spend-add" type="button" onclick="openExpenseDialogForMonth()">+ Tilføj udgift</button>
+            <div class="spend-list" id="spendList"></div>
+        </section>
 
-    <div class="full-width-below">
         <div class="panel">
             <div class="eyebrow">50/30/20-reglen</div>
             <p class="explainer explainer-lead">
-                En tommelfingerregel for en sund budgetfordeling: højst 50% til behov, højst 30% til ønsker, og mindst 20% til opsparing. Kategorierne er grupperet sådan i listen ovenfor, og dine egne kategorier placeres i den gruppe, du vælger.
+                En tommelfingerregel for en sund budgetfordeling: højst 50% til behov, højst 30% til ønsker, og mindst 20% til opsparing. Kategorierne er grupperet sådan under Kategorier, og dine egne kategorier placeres i den gruppe, du vælger.
             </p>
             <div class="stats">
                 <div class="stat">
@@ -2255,7 +2269,7 @@
             <details>
                 <summary>Hvordan får jeg de samme tal på telefon og computer?</summary>
                 <p>Tryk <strong>Gem mine data</strong> i indstillingerne på den enhed, du sidst har brugt. På en telefon åbner del-menuen – vælg fx <strong>Google Drive</strong>, <strong>Arkiver i Filer</strong> (iCloud) eller AirDrop. På en computer downloades filen – læg den i Google Drive, eller brug Google Drive til computer, så sker det af sig selv.</p>
-                <p>På den anden enhed trykker du <strong>Hent data fra fil</strong> og vælger filen. Dine data <strong>flettes</strong> med filens: formue- og porteføljehistorikken samles dato for dato, og hvor fx budgettet er forskelligt, vælger du, hvilken udgave du vil beholde – den senest ændrede er foreslået. Det, der kun findes på enheden, beholdes, og du kan fortryde bagefter.</p>
+                <p>På den anden enhed trykker du <strong>Hent data fra fil</strong> og vælger filen. Dine data <strong>flettes</strong> med filens: formue- og porteføljehistorikken samles dato for dato, budgettets udgifter lægges sammen, og hvor fx budgettet er forskelligt, vælger du, hvilken udgave du vil beholde – den senest ændrede er foreslået. Det, der kun findes på enheden, beholdes, og du kan fortryde bagefter.</p>
             </details>
             <details>
                 <summary>Hvad er Månedsstatus?</summary>
@@ -2313,10 +2327,10 @@
             </details>
         </div>
     </template>
-    <script src="js/calc.js?v=33ec219f"></script>
-    <script src="js/sync.js?v=03e10417"></script>
+    <script src="js/calc.js?v=2eac30e5"></script>
+    <script src="js/sync.js?v=50f47fbc"></script>
     <script src="js/shared.js?v=a57f80b5"></script>
-    <script src="js/ui.js?v=ae83f690"></script>
+    <script src="js/ui.js?v=aa264e1d"></script>
     <script src="js/field-help.js?v=6a83e008"></script>
     <script src="js/number-fields.js?v=a35de4ce"></script>
     <script src="js/hide-amounts.js?v=8c823b8d"></script>
@@ -2339,12 +2353,13 @@
     <script src="js/app-lock.js?v=83667aad"></script>
     <script src="js/feedback.js?v=1b47a367"></script>
     <script src="js/update-check.js?v=4fead684"></script>
-    <script src="js/whats-new.js?v=c1b87eae"></script>
+    <script src="js/whats-new.js?v=a3a42363"></script>
     <script src="js/pwa.js?v=765ce579"></script>
     <script src="js/report.js?v=d2fb079b"></script>
     <script src="js/overview-cards.js?v=e8d84d9e"></script>
     <script src="js/overview.js?v=1bc323f9"></script>
-    <script src="js/budget.js?v=9c9e0798"></script>
+    <script src="js/budget.js?v=489c54d3"></script>
+    <script src="js/expenses.js?v=a2962946"></script>
     <script src="js/net-worth.js?v=0d0897fb"></script>
     <script src="js/month-overview.js?v=c94ed5c1"></script>
     <script src="js/monthly-status.js?v=5b8c228e"></script>

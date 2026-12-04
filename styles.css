@@ -195,12 +195,6 @@ h1{
     gap:var(--s5);
     max-width:1600px;
 }
-.layout-wide{
-    display:grid;
-    grid-template-columns:33fr 67fr;
-    gap:var(--s5);
-    max-width:1600px;
-}
 .full-width-above{
     max-width:1600px;
     margin-bottom:var(--s5);
@@ -235,9 +229,6 @@ h1{
     .layout, .layout-net-worth{grid-template-columns:minmax(0, 1fr);}
     .panel.chart-panel-sticky{ position:static; }
     .chart-panel-sticky .chart-wrap{ height:360px; }
-}
-@media (max-width:820px){
-    .layout-wide{grid-template-columns:minmax(0, 1fr);}
 }
 
 /* ---- Panel ---- */
@@ -719,7 +710,8 @@ table.data-table tbody tr:hover{ background:var(--panel-hover); }
     border-bottom:1.5px solid var(--subtle);
     transform:rotate(-45deg);
 }
-.add-category-btn{ margin-top:var(--s4); }
+.budget-category-actions{ display:flex; flex-wrap:wrap; gap:var(--s2); margin-top:var(--s4); }
+.budget-category-actions .btn + .btn{ margin-left:0; }
 
 .budget-item-head,
 .budget-item-row{
@@ -1239,7 +1231,7 @@ table.data-table.etf-rules td:first-child{ color:var(--text); font-weight:600; }
 
 /* Safari (iPhone) giver ellers en gitterkolonne indholdets mindstebredde, så et panel kan blive
    bredere end skærmen. Paneler og felter må altid krympe til kolonnen. */
-.layout > *, .layout-wide > *, .layout-net-worth > *{ min-width:0; }
+.layout > *, .layout-net-worth > *, .budget-top > *{ min-width:0; }
 select.number-input, .number-input{ max-width:100%; }
 @media (max-width:640px){
     /* iPhone zoomer ind, når man trykker i et felt med tekst under 16 px - og zoomer ikke ud igen. */
@@ -1695,18 +1687,27 @@ table.data-table td.empty-cell{ text-align:left; color:var(--muted); white-space
 .nav-sub{ margin-left:22px; }
 .nav-subitem{ font-size:14px; padding:8px 10px; }
 
-/* ---- Budget: kategorierne over diagrammet, når der ikke er plads ved siden af ----
-   Grupperne (Behov, Ønsker, Opsparing) står så som kolonner, og diagrammet får en
-   almindelig højde under dem. På store skærme står de side om side som før. */
+/* ---- Budget: diagrammet og nøgletallene øverst, så kategorierne (kan foldes sammen),
+   Denne måned og 50/30/20-reglen. På brede skærme står nøgletallene ved siden af diagrammet,
+   ellers under det. Kategorigrupperne står i to kolonner: Behov til venstre, Ønsker og
+   Opsparing under hinanden til højre. */
 #section-budget{ container-type:inline-size; container-name:budget; }
-@container budget (max-width:1150px){
-    .layout-wide{ grid-template-columns:minmax(0, 1fr); }
-    /* To jævne kolonner: Behov til venstre, Ønsker og Opsparing under hinanden til højre. */
-    #budgetCategoryList{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:var(--s6); align-items:start; }
-    #budgetCategoryList .category-group:first-child{ grid-row:span 4; }
-    #budgetCategoryList .category-group-label{ margin-top:var(--s3); }
-    .layout-wide > .chart-panel .chart-wrap{ flex:none; min-height:0; height:clamp(300px, 38cqw, 420px); }
-    .layout-wide > .panel:first-child .field{ max-width:420px; }
+.budget-page{ display:flex; flex-direction:column; gap:var(--s5); max-width:1600px; }
+.budget-top{ display:grid; grid-template-columns:minmax(0, 2fr) minmax(220px, 1fr); gap:var(--s5); }
+.budget-top .budget-stats{ grid-template-columns:minmax(0, 1fr); margin:0; }
+.budget-top .chart-wrap{ min-height:320px; }
+#budgetCategoryList{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:var(--s6); align-items:start; }
+#budgetCategoryList .category-group:first-child{ grid-row:span 4; }
+#budgetCategoryList .category-group-label{ margin-top:var(--s3); }
+.budget-total-field{ max-width:420px; }
+@container budget (max-width:820px){
+    .budget-top{ grid-template-columns:minmax(0, 1fr); }
+    .budget-top .budget-stats{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+    .budget-top .chart-wrap{ flex:none; min-height:0; height:clamp(260px, 48cqw, 380px); }
+}
+@container budget (max-width:600px){
+    .budget-top .budget-stats{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+    .budget-top .budget-stats > .stat:last-child{ grid-column:1 / -1; }
 }
 
 /* ---- Formue: indtastningen i fuld bredde og diagrammet under, når der ikke er plads ved siden af ---- */
@@ -1863,7 +1864,7 @@ table.data-table td.empty-cell{ text-align:left; color:var(--muted); white-space
     .ov-tool-icon{ width:32px; height:32px; border-radius:10px; }
     .ov-tool-icon svg{ width:18px; height:18px; }
     .result-value{ font-size:24px; }
-    .layout, .layout-wide, .layout-net-worth{ gap:var(--s3); }
+    .layout, .layout-net-worth{ gap:var(--s3); }
     .legend{ gap:4px var(--s4); margin-bottom:var(--s3); }
     .site-content .panel .chart-wrap{ flex:none; min-height:0; height:clamp(200px, 62vw, 280px); }
     /* Cirkeldiagrammet med forklaring under skal være højere for ikke at blive lille. */
@@ -2258,7 +2259,7 @@ kbd{
 @media (max-width:640px){
     .panel{ padding:12px 14px; margin-bottom:var(--s2); }
     /* Kortene har selv 8 px luft under sig, så kolonnerne har ingen ekstra afstand. */
-    .layout, .layout-wide, .layout-net-worth, .full-width-below{ gap:0; }
+    .layout, .layout-net-worth, .full-width-below, .budget-page, .budget-top{ gap:0; }
     .stats, .overview-kpis, .compact-stats{ margin-bottom:var(--s2); }
     .overview-grid, .ov-side{ gap:var(--s2); margin-bottom:var(--s2); }
     .page-header h1{ font-size:20px; }
@@ -2673,3 +2674,102 @@ input[type=range]{ accent-color:var(--accent-solid); }
 /* Tabelhoveder og grafforklaringer: læsbare i systemets skrift (de var 10,5-11,5 px). */
 table.data-table thead th{ font-size:12px; letter-spacing:0.04em; }
 .legend{ font-size:13px; }
+
+/* ---- Budget: Denne måned - udgifterne mod budgettet (expenses.js) ----
+   Én række pr. kategori med udgifter: brugt af budgettet og en bjælke i accentfarven.
+   Over budget er bjælken og teksten røde (nedfarven) med et advarselsikon, så det ikke kun er farven,
+   der siger det. Prikken er budgetkategoriens egen farve (som i diagrammet). */
+.spend-head{ display:flex; align-items:center; justify-content:space-between; gap:var(--s3); }
+.spend-head-text{ min-width:0; }
+.spend-head .panel-title{ margin:0; }
+.spend-month{ margin:2px 0 0; font-size:13.5px; color:var(--muted); }
+.spend-nav{ display:flex; gap:6px; flex:none; }
+.spend-step{
+    width:40px; height:40px; padding:0; border:0; border-radius:var(--r-pill);
+    background:var(--panel-hover); color:var(--text); font-size:22px; line-height:1; cursor:pointer;
+}
+.spend-step:hover:not(:disabled){ filter:brightness(1.15); }
+.spend-step:disabled{ opacity:0.35; cursor:default; }
+.spend-total{ margin:var(--s4) 0 0; font-size:34px; font-weight:700; letter-spacing:-0.03em; line-height:1.1; }
+.spend-total-sub{ margin:2px 0 0; font-size:13.5px; color:var(--muted); }
+.spend-total-sub .is-over{ color:var(--cross); font-weight:600; }
+.spend-empty{ margin:var(--s3) 0 0; font-size:14px; color:var(--muted); max-width:60ch; }
+.spend-add{ display:inline-flex; justify-content:center; align-items:center; margin:var(--s4) 0 var(--s2); min-height:48px; padding:0 var(--s5); font-size:15px; }
+.spend-list{ display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:2px var(--s4); margin:0 -8px; }
+.spend-list:empty{ display:none; }
+.spend-row{
+    display:grid; grid-template-columns:10px minmax(0, 1fr) auto; gap:6px 10px; align-items:center;
+    width:100%; padding:12px 8px; border:0; border-radius:14px; background:transparent;
+    color:var(--text); font:inherit; text-align:left; cursor:pointer;
+}
+.spend-row:hover{ background:var(--panel-hover); }
+.spend-dot{ width:10px; height:10px; border-radius:50%; }
+.spend-name{ font-size:15px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.spend-of{ font-size:13.5px; color:var(--muted); white-space:nowrap; }
+.spend-of strong{ font-size:15px; font-weight:650; color:var(--text); }
+.spend-bar{ grid-column:2 / -1; height:8px; border-radius:var(--r-pill); background:var(--ring-track); overflow:hidden; }
+.spend-fill{ height:100%; border-radius:inherit; background:var(--akt); }
+.spend-note{ grid-column:2 / -1; display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--subtle); }
+.spend-icon{ width:14px; height:14px; flex:none; }
+.spend-row.is-over .spend-fill, .cat-month.is-over .spend-fill{ background:var(--cross); }
+.spend-row.is-over .spend-note, .cat-month.is-over .spend-note{ color:var(--cross); font-weight:600; }
+.spend-row.is-over .spend-of strong{ color:var(--cross); }
+@container budget (max-width:600px){
+    .spend-add{ display:flex; width:100%; }
+    .spend-list{ grid-template-columns:minmax(0, 1fr); }
+}
+@media (max-width:640px){
+    .spend-total{ font-size:30px; }
+    .spend-step{ width:36px; height:36px; font-size:20px; }
+}
+
+/* Ny udgift: et stort beløb øverst (som i Månedsstatus på telefonen), og felterne under. */
+.expense-amount{ display:flex; flex-direction:column; align-items:center; margin:0 0 var(--s4); }
+.expense-amount > label{ font-size:13px; font-weight:600; color:var(--muted); margin-bottom:2px; }
+.expense-amount-row{ display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; gap:6px; max-width:100%; }
+/* "= 245" fra et regnestykke står under tallet, ikke mellem tallet og "kr.". */
+.expense-amount-row .calc-hint{ order:1; flex-basis:100%; margin-top:var(--s1); text-align:center; }
+.expense-amount .number-input.expense-amount-input{
+    width:6ch; min-width:3ch; max-width:100%; margin:0; padding:4px 0;
+    font-size:44px; font-weight:700; letter-spacing:-0.03em; text-align:center;
+    background:transparent; border:0; border-bottom:2px solid var(--accent-solid); border-radius:0;
+}
+/* Feltet er lige så bredt som tallet (hvor browseren kan det), så "kr." står lige efter. */
+@supports (field-sizing:content){
+    .expense-amount .number-input.expense-amount-input{ width:auto; field-sizing:content; }
+}
+.expense-amount .number-input.expense-amount-input:focus{ box-shadow:none; border-bottom-color:var(--akt); }
+.expense-amount-unit{ font-size:22px; font-weight:600; color:var(--muted); }
+.expense-amount .calc-hint, .expense-amount .field-error, .expense-amount .range-hint{ text-align:center; }
+.expense-status{ margin-top:6px; font-size:12.5px; line-height:1.45; color:var(--subtle); }
+.expense-status.is-over{ color:var(--cross); font-weight:600; }
+.expense-fields{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0 var(--s3); }
+.expense-fields .field{ margin-bottom:var(--s4); min-width:0; }
+.expense-fields .field:last-child{ margin-bottom:0; }
+.expense-fields .field-wide{ grid-column:1 / -1; }
+.expense-fields .field:nth-last-child(2){ margin-bottom:0; }
+/* Safari tegner ellers datofeltet i sin egen bredde og højde. */
+.expense-fields input[type=date]{ -webkit-appearance:none; appearance:none; min-height:44px; min-width:0; }
+@media (max-width:340px){
+    .expense-fields{ grid-template-columns:minmax(0, 1fr); }
+    .expense-fields .field:nth-last-child(2){ margin-bottom:var(--s4); }
+}
+
+/* En kategori i en måned: brugt af budgettet øverst og udgifterne, nyeste først. */
+.cat-month-head{ display:flex; justify-content:space-between; align-items:baseline; gap:var(--s3); }
+.cat-month-head strong{ font-size:26px; font-weight:700; letter-spacing:-0.03em; }
+.cat-month-head span{ font-size:13.5px; color:var(--muted); }
+.cat-month .spend-bar{ margin:var(--s2) 0 6px; height:10px; }
+.cat-month .spend-note{ font-size:13px; }
+.expense-list{ list-style:none; margin:var(--s4) 0 var(--s3); padding:0; display:flex; flex-direction:column; gap:2px; }
+.expense-item{ display:flex; align-items:center; gap:4px; }
+.expense-edit{
+    flex:1; min-width:0; display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:var(--s3); align-items:baseline;
+    padding:11px 10px; border:0; border-radius:12px; background:transparent; color:var(--text); font:inherit; text-align:left; cursor:pointer;
+}
+.expense-edit:hover{ background:var(--panel-hover); }
+.expense-date{ font-size:13px; color:var(--subtle); min-width:4.5ch; }
+.expense-text{ font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.expense-text.is-empty{ color:var(--subtle); }
+.expense-sum{ font-size:15px; font-weight:650; white-space:nowrap; }
+.expense-none{ margin:var(--s4) 0 var(--s3); }
