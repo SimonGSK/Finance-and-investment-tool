@@ -2593,6 +2593,8 @@ test('Tilpas oversigt er et lille symbol i topbjælken ved øjet, og "?", Progno
     await expect(btn).toBeHidden();
 
     await page.evaluate(() => showSection('formue'));
+    // Først når skriften er hentet, har overskriften sin endelige bredde.
+    await page.evaluate(() => document.fonts.ready);
     const centers = await Promise.all(['.panel-head .eyebrow', '#forecastToggle', '.panel-head .mini-icon-btn', '.panel-head .card-help-btn'].map(center));
     expect(Math.max(...centers) - Math.min(...centers)).toBeLessThanOrEqual(2);
 });
