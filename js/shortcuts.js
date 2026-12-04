@@ -1,5 +1,5 @@
 /**
- * @file Tastaturgenveje på computeren: 1-7 åbner punkterne i menuen (i menuens rækkefølge),
+ * @file Tastaturgenveje på computeren: 1-8 åbner punkterne i menuen (i menuens rækkefølge),
  * N åbner en ny månedsstatus, B skjuler eller viser beløbene, ? viser en oversigt, og ←/→
  * skifter måned i Månedsoverblik.
  *
@@ -13,9 +13,10 @@ const SHORTCUTS = [
     {key: '2', label: 'Investering', section: 'tools', run: () => showSection('tools')},
     {key: '3', label: 'Bolig & lån', section: 'housing', run: () => showSection('housing')},
     {key: '4', label: 'Budget', section: 'budget', run: () => showSection('budget')},
-    {key: '5', label: 'Formue', section: 'formue', run: () => showSection('formue')},
-    {key: '6', label: 'Månedsoverblik', section: 'month', run: () => showSection('month')},
-    {key: '7', label: 'Portefølje', section: 'portfolio', run: () => showSection('portfolio')},
+    {key: '5', label: 'Lær', section: 'learn', run: () => showSection('learn')},
+    {key: '6', label: 'Formue', section: 'formue', run: () => showSection('formue')},
+    {key: '7', label: 'Månedsoverblik', section: 'month', run: () => showSection('month')},
+    {key: '8', label: 'Portefølje', section: 'portfolio', run: () => showSection('portfolio')},
     {key: 'n', label: 'Ny månedsstatus', run: () => openMonthlyStatus()},
     {key: 'b', label: 'Skjul eller vis beløb', run: () => toggleAmountsHidden()},
     {key: '?', label: 'Vis genvejene', run: () => openShortcutsDialog()}
@@ -74,7 +75,7 @@ document.addEventListener('keydown', e => {
 });
 
 // Skærmlæsere kan fortælle om genvejen ved menupunktet.
-SHORTCUTS.slice(0, 7).forEach(({key, label}) => {
+SHORTCUTS.filter(s => /^\d$/.test(s.key)).forEach(({key, label}) => {
     const item = [...document.querySelectorAll('#sidebar .top-tab-btn')].find(btn =>
         [...btn.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim() === label);
     item?.setAttribute('aria-keyshortcuts', key);

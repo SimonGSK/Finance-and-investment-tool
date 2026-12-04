@@ -7,7 +7,8 @@ const { test, expect } = require('@playwright/test');
 // Alle steder på siden, der kan vises: [sektion, funktion der viser værktøjet, nummer]
 const VIEWS = [
     ['tools', 'showTool', 1], ['tools', 'showTool', 2], ['tools', 'showTool', 3],
-    ['portfolio', null, null], ['tools', 'showTool', 5], ['tools', 'showTool', 6], ['tools', 'showTool', 7],
+    ['portfolio', null, null], ['tools', 'showTool', 5], ['tools', 'showTool', 7],
+    ['learn', 'showLearnTool', 1], ['learn', 'showLearnTool', 2], ['learn', 'showLearnTool', 3],
     ['housing', 'showHousingTool', 1], ['housing', 'showHousingTool', 2], ['housing', 'showHousingTool', 3],
     ['budget', null, null], ['formue', null, null], ['month', null, null], ['overview', null, null]
 ];
@@ -554,7 +555,7 @@ test('udskriv overblik: rapporten har formue, budget, lån og mål og er det ene
 test('ETF: opslag på positivlisten, en ISIN der ikke er på listen, og danske udbyttebetalende fonde', async ({ page }) => {
     await page.goto('/index.html');
     await page.getByRole('button', { name: 'Tips & viden' }).click();
-    await page.locator('#tool6 summary', { hasText: 'Skat og positivlisten' }).click();
+    await page.locator('#learn1 summary', { hasText: 'Skat og positivlisten' }).click();
     const search = page.getByLabel('Søg på ISIN eller navn', { exact: true });
     await search.fill('ie00b4l5y983');
     const results = page.locator('#etfResults');
@@ -820,19 +821,125 @@ test('prognosen: peger man på den stiplede linje, vises den forventede formue f
 test('Tips & viden: afsnittene kan foldes ud, og nøgletallene står fra let til avanceret', async ({ page }) => {
     await page.goto('/index.html');
     await page.getByRole('button', { name: 'Tips & viden' }).click();
-    const sections = page.locator('#tool6 .guide-section');
+    const sections = page.locator('#learn1 .guide-section');
     await expect(sections).toHaveCount(7);
     await expect(sections.first()).toHaveAttribute('open', '');
-    await page.locator('#tool6 summary', { hasText: 'Nøgletal' }).click();
+    await page.locator('#learn1 summary', { hasText: 'Nøgletal' }).click();
     const levels = await page.locator('.metric-list .level').allTextContents();
     const order = {'Let': 1, 'Mellem': 2, 'Avanceret': 3};
     expect(levels.map(l => order[l])).toEqual([...levels.map(l => order[l])].sort((a, b) => a - b));
-    await page.locator('#tool6 summary', { hasText: 'Ordbog' }).click();
-    await expect(page.locator('.glossary')).toContainText('GAK');
-    await expect(page.locator('.glossary')).toContainText('Vekselgebyr');
-    await page.locator('#tool6 summary', { hasText: 'Risiko' }).click();
+    await page.locator('#learn1 summary', { hasText: 'Ordbog' }).click();
+    await expect(page.locator('#learn1 .glossary')).toContainText('GAK');
+    await expect(page.locator('#learn1 .glossary')).toContainText('Vekselgebyr');
+    await page.locator('#learn1 summary', { hasText: 'Risiko' }).click();
     await expect(page.locator('.sector-table tbody tr')).toHaveCount(11);
-    await expect(page.locator('#tool6 [data-rule="BOERNE_TOTAL"]')).toHaveText('72.000');
+    await expect(page.locator('#learn1 [data-rule="BOERNE_TOTAL"]')).toHaveText('72.000');
+});
+
+test('Lær: Fundamental og Teknisk analyse åbner fra menuen, og Tips & viden virker fra sin nye plads', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/index.html');
+    const group = page.locator('#sidebar .nav-group[data-section="learn"]');
+    await group.click();
+    await expect(group).toHaveAttribute('aria-expanded', 'true');
+    const sub = page.locator('#navSubLearn');
+
+    // Fundamental analyse: sidehovedet, ni afsnit med det første foldet ud, og noten om, at det ikke er rådgivning.
+    await sub.getByRole('button', { name: 'Fundamental analyse', exact: true }).click();
+    await expect(page.locator('#pageEyebrow')).toHaveText('Lær');
+    await expect(page.locator('#pageTitle')).toHaveText('Fundamental analyse');
+    const fundamental = page.locator('#learn2');
+    await expect(fundamental).toBeVisible();
+    await expect(fundamental.locator('.guide-section')).toHaveCount(9);
+    await expect(fundamental.locator('.guide-section').first()).toHaveAttribute('open', '');
+    await expect(fundamental.locator('.learn-company')).toContainText('Eksempel A/S');
+    await expect(fundamental.locator('.guide-disclaimer')).toContainText('ikke personlig rådgivning');
+    await fundamental.locator('summary', { hasText: 'Er prisen rimelig' }).click();
+    await expect(fundamental.locator('.learn-calc', { hasText: 'P/E' }).first()).toContainText('28 ÷ 1,40 = 20');
+
+    // Et link til et afsnit i Tips & viden åbner siden med afsnittet foldet ud.
+    await fundamental.locator('summary', { hasText: 'Faldgruber' }).click();
+    await fundamental.getByRole('button', { name: 'Tips & viden › Nøgletal' }).click();
+    await expect(page.locator('#pageTitle')).toHaveText('Tips & viden');
+    await expect(page.locator('#guideMetrics')).toHaveAttribute('open', '');
+    await expect(page.locator('#learn1 .metric-list')).toBeInViewport();
+
+    // Teknisk analyse: otte afsnit, figurer med en tekst til skærmlæsere og noten om grænserne.
+    await sub.getByRole('button', { name: 'Teknisk analyse', exact: true }).click();
+    await expect(page.locator('#pageTitle')).toHaveText('Teknisk analyse');
+    const technical = page.locator('#learn3');
+    await expect(technical.locator('.guide-section')).toHaveCount(8);
+    await technical.locator('summary', { hasText: 'Kursgrafer og lys' }).click();
+    await expect(technical.getByRole('img', { name: /To lys/ })).toBeVisible();
+    expect(await technical.locator('.learn-fig svg').evaluateAll(svgs => svgs.filter(svg => !svg.querySelector('title')?.textContent.trim()).length)).toBe(0);
+    await expect(technical.locator('summary', { hasText: 'Grænserne' })).toBeVisible();
+    await expect(technical.locator('.guide-disclaimer')).toContainText('ikke personlig rådgivning');
+
+    // Tips & viden fra menuen under Lær - og positivlisten virker stadig dér.
+    await sub.getByRole('button', { name: 'Tips & viden', exact: true }).click();
+    await expect(page.locator('#learn1')).toBeVisible();
+    await expect(page.locator('#learn2')).toBeHidden();
+    await page.locator('#learn1 summary', { hasText: 'Skat og positivlisten' }).click();
+    await page.getByLabel('Søg på ISIN eller navn', { exact: true }).fill('IE00B4L5Y983');
+    await expect(page.locator('#etfResults .etf-hit')).toHaveCount(1);
+    // Links i guiden åbner stadig værktøjerne under Investering.
+    await page.locator('#learn1 summary', { hasText: 'Kontotyper' }).click();
+    await page.locator('#learn1').getByRole('button', { name: 'ASK vs. Aktiedepot' }).click();
+    await expect(page.locator('#tool1')).toBeVisible();
+    await expect(page.locator('#pageTitle')).toHaveText('ASK vs. Aktiedepot');
+
+    // Det gamle kald til Tips & viden (showTool(6)) åbner den nye plads.
+    await page.evaluate(() => showTool(6));
+    expect(await page.evaluate(() => document.body.dataset.section)).toBe('learn');
+    await expect(page.locator('#learn1')).toBeVisible();
+    expect(errors).toEqual([]);
+});
+
+test('Lær: et skjult Tips & viden fra før flytningen er stadig skjult', async ({ page }) => {
+    await page.goto('/index.html');
+    await page.evaluate(() => localStorage.setItem('hiddenTools', JSON.stringify(['tabBtn6'])));
+    await page.reload();
+    await expect(page.locator('#learnTabBtn1')).toBeHidden();
+    await expect(page.locator('.ov-tool', { hasText: 'Tips & viden' })).toBeHidden();
+    await expect(page.locator('.ov-tool', { hasText: 'Fundamental analyse' })).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: 'Indstillinger' });
+    await openSettings(page, 'Værktøjer');
+    await expect(dialog.getByLabel('Tips & viden')).not.toBeChecked();
+    await expect(dialog.locator('#settingsToolsState')).toHaveText('11 af 12');
+    // Grupperne står i menuens rækkefølge: Budget (uden overskrift) før Lær.
+    await expect(dialog.locator('.tool-choice legend')).toHaveText(['Investering', 'Bolig & lån', 'Lær']);
+    expect(await dialog.locator('.tool-choice').evaluateAll(sets => sets.map(f => f.querySelector('legend')?.textContent || f.textContent.trim())))
+        .toEqual(['Investering', 'Bolig & lån', 'Budget', 'Lær']);
+});
+
+test('Lær på telefonen: arket Værktøjer har Lær, og siderne passer i bredden med alle afsnit foldet ud @mobil', async ({ page }) => {
+    await page.goto('/index.html');
+    const phone = await page.evaluate(() => window.innerWidth <= 640);
+    test.skip(!phone, 'bundmenuen findes kun på telefoner');
+    const bar = page.getByRole('navigation', { name: 'Bundmenu' });
+    await bar.getByRole('button', { name: 'Værktøjer', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'Værktøjer' });
+    await sheet.getByRole('button', { name: 'Teknisk analyse' }).click();
+    await expect(sheet).toBeHidden();
+    await expect(page.locator('#pageTitle')).toHaveText('Teknisk analyse');
+    await expect(bar.getByRole('button', { name: 'Værktøjer', exact: true })).toHaveAttribute('aria-current', 'page');
+    for(const n of [1, 2, 3]){
+        await page.evaluate(n => {
+            showLearnTool(n);
+            document.querySelectorAll(`#learn${n} details`).forEach(d => { d.open = true; });
+        }, n);
+        await page.waitForTimeout(100);
+        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+        expect(overflow, `learn${n}`).toBeLessThanOrEqual(1);
+        // Figurerne og udregningerne holder sig inden for deres afsnit.
+        const outside = await page.evaluate(n => [...document.querySelectorAll(`#learn${n} .learn-fig, #learn${n} .learn-calc, #learn${n} .learn-company`)]
+            .filter(node => {
+                const box = node.getBoundingClientRect();
+                const body = node.closest('.guide-section').getBoundingClientRect();
+                return box.left < body.left - 1 || box.right > body.right + 1 || node.scrollWidth > node.clientWidth + 1;
+            }).map(node => node.className), n);
+        expect(outside, `learn${n}`).toEqual([]);
+    }
 });
 
 test('prognosen kan slås fra og til, og valget huskes', async ({ page }) => {
@@ -1336,9 +1443,11 @@ test('menuen: Oversigt øverst, så Værktøjer, Trackers og Hjælp, og Portefø
     await page.goto('/index.html');
     const items = await page.locator('.side-nav > .nav-label, .side-nav > .nav-item:not([hidden])').evaluateAll(nodes =>
         nodes.map(n => n.classList.contains('nav-label') ? '# ' + n.textContent.trim() : [...n.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent).join('').trim()));
-    expect(items).toEqual(['Oversigt', '# Værktøjer', 'Investering', 'Bolig & lån', 'Budget', '# Trackers', 'Formue', 'Månedsoverblik', 'Portefølje',
+    expect(items).toEqual(['Oversigt', '# Værktøjer', 'Investering', 'Bolig & lån', 'Budget', 'Lær', '# Trackers', 'Formue', 'Månedsoverblik', 'Portefølje',
         '# Hjælp', 'Indstillinger', 'Hjælp og spørgsmål', 'Nyt i Økonomis', 'Giv feedback', 'Privatliv']);
-    await expect(page.locator('#navSubTools .nav-subitem')).toHaveText(['ASK vs. Aktiedepot', 'Aktiedepot: fast + månedligt', 'FIRE-beregner (4%-reglen)', 'Pension', 'Skattegrænse', 'Tips & viden']);
+    await expect(page.locator('#navSubTools .nav-subitem')).toHaveText(['ASK vs. Aktiedepot', 'Aktiedepot: fast + månedligt', 'FIRE-beregner (4%-reglen)', 'Pension', 'Skattegrænse']);
+    await expect(page.locator('#navSubLearn .nav-subitem')).toHaveText(['Tips & viden', 'Fundamental analyse', 'Teknisk analyse']);
+    await expect(page.locator('.nav-group .nav-count')).toHaveText(['5', '3', '3']);
 
     await page.getByRole('button', { name: 'Portefølje', exact: true }).click();
     await expect(page.locator('#pageEyebrow')).toHaveText('Portefølje');
@@ -1786,12 +1895,12 @@ test('bundmenu på telefoner: Oversigt, Trackers, + Status, Værktøjer og Mere 
     await expect(page.locator('.app-header .monthly-status-btn')).toBeHidden();
     await expect(tab('Oversigt')).toHaveAttribute('aria-current', 'page');
 
-    // Værktøjer: et ark med alle værktøjer i de tre grupper; et valg åbner værktøjet og lukker arket.
+    // Værktøjer: et ark med alle værktøjer i de fire grupper; et valg åbner værktøjet og lukker arket.
     await tab('Værktøjer').click();
     const sheet = page.getByRole('dialog', { name: 'Værktøjer' });
     await expect(sheet).toBeVisible();
-    await expect(sheet.locator('.nav-sheet-label')).toHaveText(['Investering', 'Bolig & lån', 'Budget']);
-    await expect(sheet.locator('.nav-sheet-item')).toHaveCount(10);
+    await expect(sheet.locator('.nav-sheet-label')).toHaveText(['Investering', 'Bolig & lån', 'Budget', 'Lær']);
+    await expect(sheet.locator('.nav-sheet-item')).toHaveCount(12);
     await sheet.getByRole('button', { name: 'Skattegrænse' }).click();
     await expect(sheet).toBeHidden();
     await expect(page.locator('#pageTitle')).toHaveText('Skattegrænse');
@@ -2042,18 +2151,18 @@ test('404: en adresse, der ikke findes, viser en side med vej tilbage til appen'
     await expect(page.locator('#pageTitle')).toHaveText('Din økonomi');
 });
 
-test('tastaturgenveje: 1-7 skifter side, N, B og ?, men aldrig når man skriver i et felt, i en dialog eller med Cmd/Ctrl', async ({ page }) => {
+test('tastaturgenveje: 1-8 skifter side, N, B og ?, men aldrig når man skriver i et felt, i en dialog eller med Cmd/Ctrl', async ({ page }) => {
     await page.goto('/index.html');
     const title = page.locator('#pageTitle');
     const section = () => page.evaluate(() => document.body.dataset.section);
 
-    for(const [key, expected] of [['5', 'formue'], ['2', 'tools'], ['3', 'housing'], ['4', 'budget'], ['6', 'month'], ['7', 'portfolio'], ['1', 'overview']]){
+    for(const [key, expected] of [['6', 'formue'], ['2', 'tools'], ['3', 'housing'], ['4', 'budget'], ['5', 'learn'], ['7', 'month'], ['8', 'portfolio'], ['1', 'overview']]){
         await page.keyboard.press(key);
         expect(await section(), `tast ${key}`).toBe(expected);
     }
 
     // Et tal i et felt bliver skrevet i feltet - siden skifter ikke.
-    await page.keyboard.press('5');
+    await page.keyboard.press('6');
     const field = page.getByLabel('Kontanter & opsparingskonti', { exact: true });
     await field.fill('');
     await field.pressSequentially('1234');
@@ -2087,11 +2196,12 @@ test('tastaturgenveje: 1-7 skifter side, N, B og ?, men aldrig når man skriver 
     await page.keyboard.press('?');
     const help = page.getByRole('dialog', { name: 'Tastaturgenveje' });
     await expect(help).toBeVisible();
-    await expect(help.locator('kbd')).toHaveText(['1', '2', '3', '4', '5', '6', '7', 'N', 'B', '?', '←', '→']);
+    await expect(help.locator('kbd')).toHaveText(['1', '2', '3', '4', '5', '6', '7', '8', 'N', 'B', '?', '←', '→']);
     await page.keyboard.press('Escape');
 
     // Menupunkterne fortæller skærmlæsere om genvejen.
-    await expect(page.getByRole('button', { name: 'Formue', exact: true })).toHaveAttribute('aria-keyshortcuts', '5');
+    await expect(page.getByRole('button', { name: 'Formue', exact: true })).toHaveAttribute('aria-keyshortcuts', '6');
+    await expect(page.locator('#sidebar .nav-group[data-section="learn"]')).toHaveAttribute('aria-keyshortcuts', '5');
 });
 
 test('månedsstatus: en kort opsummering efter gem - stigning, placering i året, fald, måneder i træk og "Se måneden"', async ({ page }) => {
@@ -2919,7 +3029,7 @@ test('vælg dine værktøjer: skjulte værktøjer forsvinder fra menuen, Oversig
     await expect(dialog.locator('#settingsToolsState')).toHaveText('Alle');
     await dialog.getByLabel('ASK vs. Aktiedepot').uncheck();
     for(const name of ['Hvor meget kan jeg låne?', 'Køb eller leje?', 'Gældsafvikling']) await dialog.getByLabel(name).uncheck();
-    await expect(dialog.locator('#settingsToolsState')).toHaveText('6 af 10');
+    await expect(dialog.locator('#settingsToolsState')).toHaveText('8 af 12');
     await page.keyboard.press('Escape');
 
     // Menuen: Bolig & lån er væk, og Investering står på det første synlige værktøj.
@@ -2927,7 +3037,7 @@ test('vælg dine værktøjer: skjulte værktøjer forsvinder fra menuen, Oversig
     await expect(page.locator('#tabBtn1')).toBeHidden();
     await expect(page.locator('#tabBtn2')).toHaveClass(/active/);
     // Oversigt: kun de synlige værktøjer (og Porteføljetrackeren).
-    await expect(page.locator('.ov-tool:visible strong')).toHaveText(['Aktiedepot: fast + månedligt', 'FIRE-beregner', 'Pension', 'Porteføljetracker', 'Skattegrænse', 'Tips & viden']);
+    await expect(page.locator('.ov-tool:visible strong')).toHaveText(['Aktiedepot: fast + månedligt', 'FIRE-beregner', 'Pension', 'Porteføljetracker', 'Skattegrænse', 'Tips & viden', 'Fundamental analyse', 'Teknisk analyse']);
     // Genvejen til en skjult side gør intet.
     await page.keyboard.press('3');
     expect(await page.evaluate(() => document.body.dataset.section)).toBe('overview');
@@ -2946,7 +3056,8 @@ test('vælg dine værktøjer: arket Værktøjer i bundmenuen viser kun de valgte
     await page.goto('/index.html');
     const phone = await page.evaluate(() => window.innerWidth <= 640);
     test.skip(!phone, 'bundmenuen findes kun på telefoner');
-    await page.evaluate(() => localStorage.setItem('hiddenTools', JSON.stringify(['tabBtn1', 'tabBtn2', 'tabBtn3', 'tabBtn5', 'tabBtn7', 'tabBtn6', 'budget'])));
+    // 'tabBtn6' er det gamle id for Tips & viden (fra før den flyttede til Lær) og skjuler den stadig.
+    await page.evaluate(() => localStorage.setItem('hiddenTools', JSON.stringify(['tabBtn1', 'tabBtn2', 'tabBtn3', 'tabBtn5', 'tabBtn7', 'tabBtn6', 'learnTabBtn2', 'learnTabBtn3', 'budget'])));
     await page.reload();
     await page.getByRole('navigation', { name: 'Bundmenu' }).getByRole('button', { name: 'Værktøjer' }).click();
     const sheet = page.locator('#navSheet');
