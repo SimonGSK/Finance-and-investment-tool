@@ -8,6 +8,9 @@
  */
 
 const WHATS_NEW = [
+    {date: '2026-12-05', items: [
+        'Faste udgifter tæller med af sig selv: sæt flueben ved husleje, abonnementer og andre faste regninger i Budget, så skal du kun skrive det, der svinger, ind. "Denne måned" står nu også på Oversigt.'
+    ]},
     {date: '2026-12-04', items: [
         'Skriv dine udgifter ind i Budget: under "Denne måned" ser du for hver kategori, hvor meget af budgettet der er brugt – og tydeligt, når en kategori er over.'
     ]},

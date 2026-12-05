@@ -705,16 +705,17 @@ describe('budget til download', () => {
         {id:'catOpsparing', label:'Opsparing', group:'opsparing'}
     ];
     const items = {
-        catBolig: [{label:'Husleje', amount:9000, freq:1}, {label:'Ejendomsskat', amount:3000, freq:3}],
+        catBolig: [{label:'Husleje', amount:9000, freq:1, id:'h1', fixed:true, fixedFrom:'2026-12'}, {label:'Ejendomsskat', amount:3000, freq:3}],
         catFritid: [{label:'', amount:1250.5}],
         catOpsparing: [{label:'Aktier', amount:3000, freq:1}]
     };
 
     test('én række pr. post med beløb pr. måned og pr. år', () => {
         const rows = calc.budgetExportRows({categories, groups, items, frequencies});
-        assert.deepEqual(rows[0], ['Gruppe', 'Kategori', 'Post', 'Beløb (kr.)', 'Hvor ofte', 'Pr. måned (kr.)', 'Pr. år (kr.)']);
-        assert.deepEqual(rows[2], ['Behov', 'Bolig', 'Ejendomsskat', '3000', 'pr. kvartal', '1000', '12000']);
-        assert.deepEqual(rows[3], ['Ønsker', 'Fritid', '(uden navn)', '1250,5', 'pr. måned', '1250,5', '15006']);
+        assert.deepEqual(rows[0], ['Gruppe', 'Kategori', 'Post', 'Beløb (kr.)', 'Hvor ofte', 'Pr. måned (kr.)', 'Pr. år (kr.)', 'Fast udgift']);
+        assert.deepEqual(rows[1], ['Behov', 'Bolig', 'Husleje', '9000', 'pr. måned', '9000', '108000', 'ja']);
+        assert.deepEqual(rows[2], ['Behov', 'Bolig', 'Ejendomsskat', '3000', 'pr. kvartal', '1000', '12000', '']);
+        assert.deepEqual(rows[3], ['Ønsker', 'Fritid', '(uden navn)', '1250,5', 'pr. måned', '1250,5', '15006', '']);
         assert.equal(rows.length, 1 + 4 + 1 + 1 + 3 + 1);
     });
 
@@ -1155,7 +1156,11 @@ describe('normalizeOverviewLayout', () => {
     });
     test('fjerner ukendte og dobbelte kort og sætter manglende bagest', () => {
         assert.deepEqual(calc.normalizeOverviewLayout({hidden: ['tools', 'gammel', 'tools'], order: ['goals', 'kpis', 'gammel', 'goals']}),
-            {hidden: ['tools'], order: ['goals', 'kpis', 'chart', 'split', 'next', 'tools']});
+            {hidden: ['tools'], order: ['goals', 'kpis', 'spend', 'chart', 'split', 'next', 'tools']});
+    });
+    test('et nyt kort (Denne måned) kommer bagest i en rækkefølge, der er gemt før', () => {
+        const saved = ['tools', 'kpis', 'chart', 'split', 'goals', 'next'];
+        assert.deepEqual(calc.normalizeOverviewLayout({hidden: [], order: saved}).order, saved.concat('spend'));
     });
     test('viser altid mindst ét kort', () => {
         assert.deepEqual(calc.normalizeOverviewLayout({hidden: calc.OVERVIEW_SECTIONS.slice()}).hidden, []);
@@ -1346,6 +1351,153 @@ describe('budget: udgifter i måneden', () => {
     test('en måned uden udgifter', () => {
         const m = calc.monthSpending({categories, items, expenses, month:'2026-10'});
         assert.deepEqual([m.rows, m.spent, m.over, m.count], [[], 0, 0, 0]);
+    });
+});
+
+describe('faste udgifter', () => {
+    const categories = [{id:'catBolig', group:'behov'}, {id:'catTransport', group:'behov'}, {id:'catTelefoni', group:'behov'}, {id:'catFritid', group:'onsker'}];
+    const fixedItems = () => ({
+        catBolig: [{label:'Husleje', amount:8500, freq:1, id:'p-leje', fixed:true, fixedFrom:'2026-10'}],
+        catTransport: [{label:'Rejsekort', amount:600, id:'p-kort', fixed:true, fixedFrom:'2026-12'}, {label:'Benzin', amount:900}],
+        catTelefoni: [{label:'Internet', amount:299, id:'p-net', fixed:true, fixedFrom:'2026-12'}, {label:'Mobilforsikring', amount:1200, freq:12, id:'p-fors', fixed:true, fixedFrom:'2026-12'}],
+        catFritid: [{label:'Fitness', amount:0, id:'p-fit', fixed:true, fixedFrom:'2026-12'}]
+    });
+    const sync = (items, expenses, month = '2026-12') => calc.syncFixedExpenses({items, expenses, month});
+
+    test('en post bliver fast fra denne måned og beholder sit id, når den bliver almindelig igen', () => {
+        let n = 0;
+        const newId = () => 'id' + (++n);
+        const on = calc.setItemFixed({label:'Husleje', amount:8500, freq:1}, true, '2026-12', newId);
+        assert.deepEqual(on, {label:'Husleje', amount:8500, freq:1, id:'id1', fixed:true, fixedFrom:'2026-12'});
+        assert.deepEqual(calc.setItemFixed(on, true, '2027-03', newId), on);              // allerede fast: uændret
+        const off = calc.setItemFixed(on, false, '2027-03', newId);
+        assert.deepEqual(off, {label:'Husleje', amount:8500, freq:1, id:'id1'});
+        assert.equal(calc.setItemFixed(off, true, '2027-03', newId).fixedFrom, '2027-03');
+        assert.equal(n, 1);
+    });
+
+    test('beløbet pr. måned rundes til øre', () => {
+        assert.equal(calc.fixedMonthlyAmount({amount:1200, freq:12}), 100);
+        assert.equal(calc.fixedMonthlyAmount({amount:1000, freq:3}), 333.33);
+        assert.equal(calc.fixedMonthlyAmount({amount:'299'}), 299);
+    });
+
+    test('hver fast post får en udgift den 1. i hver måned, fra den blev fast; en post på 0 kr. tæller ikke', () => {
+        const list = sync(fixedItems(), []);
+        assert.deepEqual(list.map(e => [e.id, e.date, e.cat, e.amount, e.note, e.fixed]), [
+            ['fast-2026-10-p-leje', '2026-10-01', 'catBolig', 8500, 'Husleje', 'p-leje'],
+            ['fast-2026-11-p-leje', '2026-11-01', 'catBolig', 8500, 'Husleje', 'p-leje'],
+            ['fast-2026-12-p-leje', '2026-12-01', 'catBolig', 8500, 'Husleje', 'p-leje'],
+            ['fast-2026-12-p-kort', '2026-12-01', 'catTransport', 600, 'Rejsekort', 'p-kort'],
+            ['fast-2026-12-p-net', '2026-12-01', 'catTelefoni', 299, 'Internet', 'p-net'],
+            ['fast-2026-12-p-fors', '2026-12-01', 'catTelefoni', 100, 'Mobilforsikring', 'p-fors']
+        ]);
+        assert.equal(sync(fixedItems(), list), null);                                     // intet at gøre anden gang
+    });
+
+    test('gamle budgetter uden faste poster og udgifter røres ikke', () => {
+        const items = {catMad:[{label:'Mad', amount:3800}], catBolig:[{label:'Leje', amount:8000, freq:1}]};
+        const expenses = [{id:'a1', date:'2026-12-03', cat:'catMad', amount:245, note:'Netto'}];
+        assert.equal(sync(items, expenses), null);
+        assert.equal(sync({}, []), null);
+        assert.equal(sync(null, []), null);
+    });
+
+    test('højst 24 måneder tilbage, hvis appen ikke har været åbnet længe', () => {
+        const items = {catBolig:[{label:'Leje', amount:8000, id:'p1', fixed:true, fixedFrom:'2020-01'}]};
+        const list = sync(items, []);
+        assert.equal(list.length, calc.FIXED_FILL_MONTHS);
+        assert.equal(list[0].date, '2025-01-01');
+        assert.equal(list.at(-1).date, '2026-12-01');
+    });
+
+    test('i denne måned følger udgiften posten: nyt beløb, nyt navn', () => {
+        const before = sync(fixedItems(), []);
+        const items = fixedItems();
+        items.catBolig[0].amount = 8900;
+        items.catBolig[0].label = 'Husleje inkl. varme';
+        const after = sync(items, before);
+        const leje = month => after.find(e => e.id === `fast-${month}-p-leje`);
+        assert.deepEqual([leje('2026-12').amount, leje('2026-12').note], [8900, 'Husleje inkl. varme']);
+        assert.deepEqual([leje('2026-11').amount, leje('2026-11').note], [8500, 'Husleje']);    // tidligere måneder står fast
+    });
+
+    test('et beløb rettet i måneden og en udgift sprunget over bliver stående, når posten ændres', () => {
+        const list = sync(fixedItems(), []).map(e =>
+            e.id === 'fast-2026-12-p-net' ? {...e, amount:349, edited:true}
+            : e.id === 'fast-2026-12-p-kort' ? {...e, skipped:true} : e);
+        const items = fixedItems();
+        items.catTelefoni[0].amount = 319;
+        items.catTransport[0].amount = 650;
+        const after = sync(items, list);
+        assert.equal(after.find(e => e.id === 'fast-2026-12-p-net').amount, 349);
+        assert.deepEqual(after.find(e => e.id === 'fast-2026-12-p-kort'), {...list.find(e => e.id === 'fast-2026-12-p-kort'), amount:650});
+    });
+
+    test('en slettet eller ikke længere fast post forsvinder fra denne måned - men ikke fra de tidligere', () => {
+        const list = sync(fixedItems(), []);
+        const items = fixedItems();
+        delete items.catBolig[0].fixed;                                                     // ikke længere fast
+        items.catTelefoni.splice(0, 1);                                                     // Internet slettet
+        const after = sync(items, list);
+        assert.deepEqual(after.filter(e => e.fixed === 'p-leje').map(e => e.date), ['2026-10-01', '2026-11-01']);
+        assert.equal(after.some(e => e.fixed === 'p-net'), false);
+        // En rettet udgift bliver stående, også når posten er væk.
+        const edited = list.map(e => e.id === 'fast-2026-12-p-net' ? {...e, amount:349, edited:true} : e);
+        assert.equal(sync(items, edited).find(e => e.id === 'fast-2026-12-p-net').amount, 349);
+        // Fortryd: posten kommer tilbage, og udgiften med den - med samme id.
+        assert.deepEqual(sync(fixedItems(), after).filter(e => e.date === '2026-12-01').map(e => e.id).sort(),
+            list.filter(e => e.date === '2026-12-01').map(e => e.id).sort());
+    });
+
+    test('telefon og computer laver den samme udgift, så den ikke tælles dobbelt, når filerne flettes', () => {
+        const phone = sync(fixedItems(), [{id:'p1', date:'2026-12-02', cat:'catFritid', amount:120}]);
+        const pc = sync(fixedItems(), [{id:'c1', date:'2026-12-03', cat:'catFritid', amount:60}]);
+        const keys = ['budgetExpenses'], idKeys = ['budgetExpenses'];
+        const plan = calc.planSync({local:{budgetExpenses:phone}, incoming:{budgetExpenses:pc}, keys, idKeys});
+        assert.deepEqual(plan[0].conflicts, []);
+        const merged = calc.applySync(plan, {budgetExpenses:phone}, {budgetExpenses:pc}).changes.budgetExpenses;
+        assert.equal(merged.filter(e => e.fixed).length, phone.filter(e => e.fixed).length);
+    });
+
+    test('månedens forbrug: faste udgifter tæller med, men kategorier med kun faste udgifter står samlet', () => {
+        const items = fixedItems();
+        const typed = [
+            {id:'t1', date:'2026-12-03', cat:'catTransport', amount:420, note:'Taxa'},
+            {id:'t2', date:'2026-12-04', cat:'catFritid', amount:250}
+        ];
+        const list = sync(items, typed).map(e => e.id === 'fast-2026-12-p-fors' ? {...e, skipped:true} : e);
+        const m = calc.monthSpending({categories, items, expenses:list, month:'2026-12'});
+        assert.deepEqual(m.rows.map(r => [r.catId, r.spent, r.fixed]), [['catTransport', 1020, 600], ['catFritid', 250, 0]]);
+        assert.equal(m.spent, 8500 + 600 + 299 + 420 + 250);                               // forsikringen er sprunget over
+        assert.deepEqual(m.fixed, {spent: 8500 + 600 + 299, count:3, skipped:1});
+        assert.equal(m.count, 5);
+        assert.equal(calc.spentByCategory(list, '2026-12').catTelefoni, 299);
+    });
+
+    test('en kategori med kun faste udgifter får sin egen række, når den er over budget', () => {
+        const items = fixedItems();
+        const list = sync(items, []).map(e => e.id === 'fast-2026-12-p-net' ? {...e, amount:400, edited:true} : e);
+        const m = calc.monthSpending({categories, items, expenses:list, month:'2026-12'});
+        assert.deepEqual(m.rows.map(r => [r.catId, r.state]), [['catTelefoni', 'over']]);
+        assert.equal(m.over, 1);
+    });
+
+    test('den kategori, der er tættest på grænsen - eller dem, der er over', () => {
+        const rows = [
+            {catId:'a', budget:3800, spent:1915, share:1915 / 3800, state:'ok'},
+            {catId:'b', budget:500, spent:450, share:0.9, state:'ok'},
+            {catId:'c', budget:0, spent:0, share:null, state:'ok'}
+        ];
+        assert.equal(calc.spendWatch(rows).closest.catId, 'b');
+        assert.deepEqual(calc.spendWatch(rows.concat({catId:'d', budget:100, spent:150, share:1.5, state:'over'})).over.map(r => r.catId), ['d']);
+        assert.equal(calc.spendWatch([]), null);
+    });
+
+    test('posten bag en fast udgift', () => {
+        assert.deepEqual(calc.findFixedItem(fixedItems(), 'p-net'), {item: fixedItems().catTelefoni[0], catId:'catTelefoni'});
+        assert.equal(calc.findFixedItem(fixedItems(), 'ukendt'), null);
+        assert.equal(calc.findFixedItem({catMad:[{id:'x', amount:5}]}, 'x'), null);         // ikke fast
     });
 });
 

@@ -24,6 +24,7 @@
     --pos:#34D399;            /* op */
     --akt:#A88BFF;            /* accent som tekst, linjer og den første serie i graferne */
     --akt-soft:rgba(168,139,255,0.16);
+    --fixed:#6A58B5;          /* faste udgifter i budgettets bjælker: en dæmpet udgave af accenten */
     --on-akt:#0A0B14;         /* mørk tekst på den lyse ametyst: kontrast over 7 */
     --accent-solid:#6E4CF5;   /* fyldte hovedknapper og +-knappen, med hvid tekst */
     --on-accent:#FFFFFF;
@@ -76,6 +77,7 @@
     --ask:#96620A;
     --akt:#5B3BE8;
     --akt-soft:rgba(91,59,232,0.10);
+    --fixed:#B9A8F2;
     --on-akt:#FFFFFF;
     --accent-solid:#5B3BE8;
     --on-accent:#FFFFFF;
@@ -1886,6 +1888,7 @@ table.data-table td.empty-cell{ text-align:left; color:var(--muted); white-space
     #section-overview > *, #section-overview .panel, #section-overview .overview-kpis{ order:2; margin:0; }
     #section-overview .ov-chart-panel{ order:0; }
     #section-overview .overview-kpis{ order:1; }
+    #section-overview .ov-spend{ order:1; }      /* Denne måned lige under nøgletallene */
 }
 @media (max-width:640px){
     #section-overview{ gap:var(--s3); }
@@ -2692,6 +2695,7 @@ html.booting .site-content{ visibility:hidden; animation:boot-reveal 0s 2s forwa
    Én række pr. kategori med udgifter: brugt af budgettet og en bjælke i accentfarven.
    Over budget er bjælken og teksten røde (nedfarven) med et advarselsikon, så det ikke kun er farven,
    der siger det. Prikken er budgetkategoriens egen farve (som i diagrammet). */
+#budgetSpendPanel{ scroll-margin-top:var(--s3); }     /* "Budget ›" på Oversigt ruller hertil */
 .spend-head{ display:flex; align-items:center; justify-content:space-between; gap:var(--s3); }
 .spend-head-text{ min-width:0; }
 .spend-head .panel-title{ margin:0; }
@@ -2724,13 +2728,113 @@ html.booting .site-content{ visibility:hidden; animation:boot-reveal 0s 2s forwa
 .spend-fill{ height:100%; border-radius:inherit; background:var(--akt); }
 .spend-note{ grid-column:2 / -1; display:flex; align-items:center; gap:6px; font-size:12.5px; color:var(--subtle); }
 .spend-icon{ width:14px; height:14px; flex:none; }
-.spend-row.is-over .spend-fill, .cat-month.is-over .spend-fill{ background:var(--cross); }
+.spend-row.is-over .spend-fill:not(.is-fixed), .cat-month.is-over .spend-fill:not(.is-fixed){ background:var(--cross); }
 .spend-row.is-over .spend-note, .cat-month.is-over .spend-note{ color:var(--cross); font-weight:600; }
 .spend-row.is-over .spend-of strong{ color:var(--cross); }
 @container budget (max-width:600px){
     .spend-add{ display:flex; width:100%; }
     .spend-list{ grid-template-columns:minmax(0, 1fr); }
 }
+
+/* ---- Faste udgifter (expenses.js) ----
+   Faste udgifter tæller med af sig selv. I bjælkerne står de først i en dæmpet udgave af accenten
+   (--fixed), og det, man selv har skrevet ind, efter dem i accentfarven. */
+.spend-bar.is-split{ display:flex; gap:2px; }
+.spend-bar.is-split .spend-fill{ border-radius:0; }
+.spend-bar.is-split .spend-fill:first-child{ border-top-left-radius:var(--r-pill); border-bottom-left-radius:var(--r-pill); }
+.spend-bar.is-split .spend-fill:last-child{ border-top-right-radius:var(--r-pill); border-bottom-right-radius:var(--r-pill); }
+.spend-fill.is-fixed{ background:var(--fixed); }
+/* Hele måneden: faste + skrevet ind, med forklaring under. */
+.spend-split{ margin:var(--s3) 0 0; }
+.spend-split-bar{ display:flex; gap:2px; height:10px; border-radius:var(--r-pill); background:var(--ring-track); overflow:hidden; }
+.spend-split-bar > i{ display:block; height:100%; }
+.spend-split-bar > .is-fixed, .spend-split-legend .is-fixed i{ background:var(--fixed); }
+.spend-split-bar > .is-typed, .spend-split-legend .is-typed i{ background:var(--akt); }
+.spend-split-legend{ display:flex; flex-wrap:wrap; gap:4px 14px; margin:8px 0 0; font-size:12.5px; color:var(--muted); }
+.spend-split-legend > span{ display:inline-flex; align-items:center; gap:6px; }
+.spend-split-legend i{ width:8px; height:8px; border-radius:50%; }
+.spend-split-legend b{ color:var(--text); font-weight:650; }
+.spend-split-legend .is-over, .spend-split-legend .is-over b{ color:var(--cross); }
+/* "Faste udgifter": én række under kategorierne, der åbner listen. */
+.spend-fixed{
+    display:grid; grid-template-columns:36px minmax(0, 1fr) auto; gap:2px 12px; align-items:center;
+    width:calc(100% + 16px); margin:var(--s2) -8px 0; padding:12px 8px; border:0; border-top:1px solid var(--border); border-radius:0 0 14px 14px;
+    background:transparent; color:var(--text); font:inherit; text-align:left; cursor:pointer;
+}
+.spend-fixed:hover{ background:var(--panel-hover); }
+.spend-fixed-icon{ grid-column:1; grid-row:1 / 3; display:grid; place-items:center; width:36px; height:36px; border-radius:12px; background:var(--akt-soft); color:var(--akt); }
+.spend-fixed-icon svg{ width:18px; height:18px; }
+.spend-fixed-name{ grid-column:2; grid-row:1; font-size:15px; font-weight:600; }
+.spend-fixed-sub{ grid-column:2; grid-row:2; font-size:12.5px; color:var(--subtle); }
+.spend-fixed-sum{ grid-column:3; grid-row:1 / 3; display:flex; align-items:center; gap:8px; font-size:15px; font-weight:650; white-space:nowrap; }
+.spend-fixed-go{ color:var(--subtle); font-size:20px; font-weight:400; }
+/* Tippet, indtil man har valgt faste udgifter. */
+.spend-tip{ position:relative; display:grid; grid-template-columns:36px minmax(0, 1fr); gap:4px 12px; margin:var(--s4) 0 0; padding:var(--s3) 40px var(--s3) var(--s3); border-radius:var(--r-md); background:var(--akt-soft); }
+.spend-tip .spend-fixed-icon{ background:var(--panel); }
+.spend-tip p{ margin:0; font-size:13.5px; line-height:1.45; }
+.spend-tip .link-btn{ grid-column:2; justify-self:start; font-size:13.5px; font-weight:650; }
+.spend-tip-close{
+    position:absolute; top:4px; right:4px; width:36px; height:36px; padding:0; border:0; border-radius:var(--r-pill);
+    background:transparent; color:var(--muted); font-size:20px; line-height:1; cursor:pointer;
+}
+.spend-tip-close:hover{ color:var(--text); background:var(--panel-hover); }
+/* "Fast" ved en fast udgift i en kategoris liste. Den har ingen ✕, men pladsen holdes, så beløbene står på linje. */
+.fixed-tag{ display:inline-flex; align-items:center; gap:4px; margin-left:6px; padding:1px 7px; border-radius:var(--r-pill); background:var(--akt-soft); color:var(--akt); font-size:11.5px; font-weight:650; vertical-align:1px; }
+.fixed-tag svg{ width:11px; height:11px; }
+.icon-remove.is-placeholder{ visibility:hidden; }
+.expense-item.is-skipped .expense-text-name{ color:var(--subtle); text-decoration:line-through; }
+.expense-item.is-skipped .expense-sum{ font-size:13px; font-weight:500; color:var(--subtle); }
+/* "Faste udgifter · december" */
+.fixed-head{ display:flex; justify-content:space-between; align-items:baseline; gap:var(--s3); }
+.fixed-head strong{ font-size:26px; font-weight:700; letter-spacing:-0.03em; }
+.fixed-head span{ font-size:13.5px; color:var(--muted); }
+.fixed-intro{ margin:6px 0 var(--s3); font-size:13px; line-height:1.5; color:var(--subtle); }
+.fixed-group{ margin-top:var(--s3); }
+.fixed-group-label{ display:flex; align-items:center; gap:8px; padding:0 10px; font-size:11.5px; font-weight:650; letter-spacing:0.06em; text-transform:uppercase; color:var(--subtle); }
+.fixed-group-label i{ flex:none; width:8px; height:8px; border-radius:50%; }
+.fixed-list{ list-style:none; margin:2px 0 0; padding:0; }
+.fixed-line{
+    display:grid; grid-template-columns:minmax(0, 1fr) auto 12px; gap:0 10px; align-items:center; width:100%;
+    padding:9px 10px; border:0; border-radius:12px; background:transparent; color:var(--text); font:inherit; text-align:left; cursor:pointer;
+}
+.fixed-line:hover{ background:var(--panel-hover); }
+.fixed-line-text{ display:flex; flex-direction:column; min-width:0; }
+.fixed-line-name{ font-size:14.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.fixed-line-sub{ font-size:12px; color:var(--subtle); }
+.fixed-line-sub.is-changed{ color:var(--akt); }
+.fixed-line-sum{ font-size:15px; font-weight:650; white-space:nowrap; }
+.fixed-line-go{ color:var(--subtle); font-size:18px; }
+.fixed-line.is-skipped{ grid-template-columns:minmax(0, 1fr) auto; cursor:default; }
+.fixed-line.is-skipped:hover{ background:transparent; }
+.fixed-line.is-skipped .fixed-line-name{ color:var(--subtle); text-decoration:line-through; }
+/* Ret en fast udgift for én måned */
+.fixed-cat{ margin:-6px 0 var(--s3); font-size:13.5px; color:var(--muted); text-align:center; }
+.fixed-cat i{ display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px; }
+.fixed-note{ margin:var(--s3) 0 0; padding:var(--s3); border-radius:var(--r-md); background:var(--panel-sunken); font-size:13px; line-height:1.5; color:var(--muted); }
+.fixed-skip{ display:flex; width:100%; justify-content:center; margin-top:var(--s3); }
+/* Budgetposten: "Fast udgift" på sin egen linje under felterne. */
+.budget-item-row .toggle-row.item-fixed{ grid-column:1 / -1; align-items:center; font-size:13px; color:var(--muted); padding:2px 0; }
+.budget-item-row .toggle-row.item-fixed input{ margin:0; }
+/* "Vælg faste udgifter" */
+.choose-intro{ margin:0 0 var(--s3); font-size:13.5px; line-height:1.5; color:var(--muted); }
+.choose-group{ margin-top:var(--s4); }
+.toggle-row.choose-row{ display:grid; grid-template-columns:18px minmax(0, 1fr) auto; gap:0 12px; align-items:center; padding:9px 2px; font-size:14.5px; }
+.toggle-row.choose-row input{ margin:0; }
+.choose-row small{ grid-column:2; font-size:12px; color:var(--subtle); }
+.choose-row .choose-sum{ grid-row:1 / span 2; grid-column:3; font-weight:600; color:var(--muted); white-space:nowrap; }
+.choose-row:has(input:checked) .choose-sum{ color:var(--text); }
+.choose-total{ display:flex; justify-content:space-between; gap:var(--s3); margin-top:var(--s4); padding-top:var(--s3); border-top:1px solid var(--border); font-size:14px; color:var(--muted); }
+.choose-total strong{ color:var(--text); }
+/* "Denne måned" på Oversigt */
+.ov-spend .panel-title-row{ align-items:center; margin-bottom:0; }
+.ov-spend-total{ margin:var(--s2) 0 0; font-size:30px; font-weight:700; letter-spacing:-0.03em; line-height:1.1; }
+.ov-spend-total small{ font-size:14px; font-weight:500; color:var(--muted); letter-spacing:0; }
+.ov-spend-watch{ display:flex; align-items:flex-start; gap:6px; margin:var(--s3) 0 0; font-size:13px; line-height:1.4; color:var(--muted); }
+.ov-spend-watch .spend-icon{ margin-top:1px; }
+.ov-spend-watch b{ color:var(--text); font-weight:600; }
+.ov-spend-watch.is-over, .ov-spend-watch.is-over b{ color:var(--cross); font-weight:600; }
+.ov-spend-actions{ display:flex; gap:var(--s2); margin-top:var(--s4); }
+.ov-spend-actions .btn{ flex:1; justify-content:center; }
 @media (max-width:640px){
     .spend-total{ font-size:30px; }
     .spend-step{ width:36px; height:36px; font-size:20px; }

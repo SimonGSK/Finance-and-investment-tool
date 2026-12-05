@@ -3,8 +3,9 @@
  * redigeres i en dialog pr. kategori (så listen altid har samme højde), egne
  * kategorier, og en doughnut over fordelingen. Posterne gemmes i localStorage
  * under 'budgetItems', egne kategorier under 'budgetCustomCategories' og det
- * samlede beløb under 'budgetData'. Udgifterne i måneden ("Denne måned") ligger i
- * expenses.js.
+ * samlede beløb under 'budgetData'. En post kan være en fast udgift ({id, fixed:true,
+ * fixedFrom:'YYYY-MM'}): så tæller den med som brugt hver måned. Udgifterne i måneden
+ * ("Denne måned") og de faste udgifter ligger i expenses.js.
  */
 
 const BUDGET_GROUPS = [
@@ -62,7 +63,12 @@ function getBudgetCategories(){
     return BUDGET_GROUPS.flatMap(g => all.filter(c => c.group === g.id));
 }
 
-/** @returns {Object<string, {label:string, amount:number, freq?:number}[]>} alle poster, nøglet på kategori-id */
+/** Et id til en budgetpost. En post får det, når den bliver en fast udgift. */
+function newBudgetItemId(){
+    return 'post-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+}
+
+/** @returns {Object<string, {label:string, amount:number, freq?:number, id?:string, fixed?:boolean, fixedFrom?:string}[]>} alle poster, nøglet på kategori-id */
 function loadBudgetItems(){
     try{ return JSON.parse(localStorage.getItem('budgetItems') || '{}'); }
     catch(e){ return {}; }
@@ -229,9 +235,21 @@ function openCategoryDialog(catId){
                     BUDGET_FREQUENCIES.map(f => el('option', {value:f.months, textContent:f.label, selected:(item.freq || 1) === f.months}))),
                 el('button', {className:'icon-remove', type:'button', textContent:'✕',
                     attrs:{'aria-label':`Slet ${item.label || 'posten'}`},
-                    onclick: () => removeItem(i)})
+                    onclick: () => removeItem(i)}),
+                // En fast udgift tæller med som brugt hver måned i "Denne måned" (expenses.js).
+                el('label', {className:'toggle-row item-fixed'}, [
+                    el('input', {type:'checkbox', checked: !!item.fixed, onchange: e => setFixed(i, e.target.checked)}),
+                    el('span', {textContent:'Fast udgift – tæller med hver måned'})
+                ])
             ]))
         );
+    }
+
+    function setFixed(index, on){
+        const items = loadBudgetItems();
+        items[catId][index] = setItemFixed(items[catId][index], on, monthOf(todayIso()), newBudgetItemId);
+        saveBudgetItems(items);
+        updateBudget();
     }
 
     function editItem(index, patch){

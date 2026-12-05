@@ -1,6 +1,6 @@
 /**
  * @file Oversigt: startsiden med nøgletal for formue, portefølje, budget og
- * nødopsparing, formuen over tid, mål, fordeling, næste skridt og genveje til
+ * nødopsparing, månedens forbrug, formuen over tid, mål, fordeling, næste skridt og genveje til
  * værktøjerne. Alt læses fra de andre dele (intet gemmes her) og tegnes, når
  * siden vises. Beregningerne ligger i calc.js og de enkelte værktøjers filer.
  */
@@ -61,6 +61,8 @@ function renderOverview(){
     renderOverviewChart(nwHistory);
     renderOverviewGoals();
     renderOverviewSplit(figures);
+    // Denne måned (expenses.js indlæses efter denne fil, men siden tegnes først, når alt er indlæst).
+    if(typeof renderOverviewSpend === 'function') renderOverviewSpend();
     renderOverviewNext({hasNetWorth, budgetSum, months});
 }
 
