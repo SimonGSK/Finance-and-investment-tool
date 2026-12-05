@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0A0B14">
     <!-- Sidens version (sættes af npm run stamp). Den åbne side tjekker, om der er en nyere (js/update-check.js). -->
-    <meta name="app-version" content="7544ff65">
+    <meta name="app-version" content="3bb6fd1b">
     <meta name="description" content="Budget, formue, investering og lån – danske økonomiværktøjer, hvor dine tal bliver på din egen enhed.">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -1205,7 +1205,7 @@
                                 <tr><td>Aktiedepot (frie midler)</td><td>Intet loft. Aktier, fonde, ETF'er og obligationer. Pengene kan tages ud når som helst.</td><td>Aktieindkomst: <span data-rule="AKT_TAX_LOW">27</span> % op til <span data-rule="TAX_LIMIT_27">79.400</span> kr. om året, <span data-rule="AKT_TAX_HIGH">42</span> % derover. Nogle ETF'er som kapitalindkomst.</td><td>Aktier beskattes først ved salg; ETF'er og akkumulerende fonde hvert år.</td></tr>
                                 <tr><td>Aktiesparekonto (ASK)</td><td>Højst <span data-rule="ASK_DEPOSIT_LIMIT">174.200</span> kr. i indskud. Kun børsnoterede aktier og fonde på positivlisten.</td><td><span data-rule="ASK_TAX">17</span> % af årets afkast hvert år (lager).</td><td>Én pr. person. Tab kan kun trækkes fra senere gevinster på samme konto.</td></tr>
                                 <tr><td>Ratepension</td><td>Loft på <span data-rule="RATEPENSION_LIMIT">68.700</span> kr. om året med fradrag.</td><td><span data-rule="PAL_SKAT">15,3</span> % PAL-skat af afkastet. Udbetalingerne beskattes som indkomst.</td><td>Fradrag nu, skat senere. Bundet til pensionsalderen.</td></tr>
-                                <tr><td>Aldersopsparing</td><td>Højst <span data-rule="ALDERSOPSPARING_LIMIT">9.900</span> kr. om året (<span data-rule="ALDERSOPSPARING_NEAR_LIMIT">64.200</span> kr. tæt på pensionsalderen).</td><td><span data-rule="PAL_SKAT">15,3</span> % PAL-skat af afkastet. Skattefri udbetaling.</td><td>Intet fradrag, men pengene er dine uden skat, når de udbetales.</td></tr>
+                                <tr><td>Aldersopsparing</td><td>Højst <span data-rule="ALDERSOPSPARING_LIMIT">9.900</span> kr. om året (<span data-rule="ALDERSOPSPARING_NEAR_LIMIT">64.200</span> kr., når der er højst 7 år til folkepensionsalderen).</td><td><span data-rule="PAL_SKAT">15,3</span> % PAL-skat af afkastet. Skattefri udbetaling.</td><td>Intet fradrag, men pengene er dine uden skat, når de udbetales.</td></tr>
                                 <tr><td>Børneopsparing</td><td>Højst <span data-rule="BOERNE_YEAR">6.000</span> kr. om året og <span data-rule="BOERNE_TOTAL">72.000</span> kr. i alt pr. barn.</td><td>Afkastet er skattefrit.</td><td>Pengene er bundet i en årrække og tilhører barnet.</td></tr>
                             </tbody>
                         </table>
@@ -1338,7 +1338,7 @@
                         <dt>Valutakurtage</dt><dd>Et gebyr, når banken veksler kroner til fx dollar for at købe udenlandske aktier. Kaldes også vekselgebyr.</dd>
                         <dt>Vekselgebyr</dt><dd>Det, banken tager for at veksle dine penge til en anden valuta – fx når du køber amerikanske aktier for kroner, og igen når du sælger dem og får kroner tilbage. Typisk en lille procentdel af beløbet, som lægges oven i kursen, så man ikke altid ser det. Det samme som valutakurtage; nogle banker tilbyder en valutakonto, så du slipper for at veksle frem og tilbage.</dd>
                         <dt>Volatilitet</dt><dd>Hvor meget kursen svinger op og ned. Høj volatilitet betyder store udsving – begge veje.</dd>
-                        <dt>ÅOP</dt><dd>Årlige omkostninger i procent: hvad fonden koster dig om året, alt inklusive. Jo lavere, jo mere af afkastet beholder du.</dd>
+                        <dt>ÅOP</dt><dd>Årlige omkostninger i procent: hvad det koster om året at eje fonden – forvaltning, fondens egne handelsomkostninger og købs- og salgsomkostninger fordelt over syv år. Din banks kurtage og depotgebyr kommer oveni. Jo lavere, jo mere af afkastet beholder du.</dd>
                     </dl>
                 </div>
             </details>
@@ -1360,6 +1360,7 @@
                         <li><div class="metric-head"><strong>EBITDA</strong><span class="level level-3">Avanceret</span></div><p>EBIT plus afskrivninger. Viser driften, før slid på maskiner, bygninger og opkøb trækkes fra. Nyttig til at sammenligne selskaber med forskellig gæld, men kan få selskaber med store investeringer til at se bedre ud, end de er.</p></li>
                         <li><div class="metric-head"><strong>Pengestrømme og frie pengestrømme (cash flow)</strong><span class="level level-3">Avanceret</span></div><p>Hvor mange penge der faktisk kommer ind på kontoen. <em>Frie pengestrømme = pengestrøm fra driften − investeringer.</em> Det er dem, der kan betale udbytte, gæld og opkøb. Overskud, der ikke bliver til pengestrømme over tid, er et advarselstegn.</p></li>
                         <li><div class="metric-head"><strong>Egenkapitalforrentning (ROE)</strong><span class="level level-3">Avanceret</span></div><p><em>Overskud ÷ egenkapital.</em> Hvor godt selskabet forrenter ejernes penge. Højt er godt – men kan være pustet op af meget gæld, så se den sammen med soliditetsgraden.</p></li>
+                        <li><div class="metric-head"><strong>Afkast af investeret kapital (ROIC)</strong><span class="level level-3">Avanceret</span></div><p><em>EBIT efter skat ÷ (egenkapital + nettogæld).</em> Hvor godt selskabet forrenter alle de penge, der er sat i forretningen – både ejernes og långivernes. Kan ikke pustes op af gæld, som ROE kan. Ligger den år efter år klart over det, kapitalen koster (typisk 6–9&nbsp;% om året), skaber selskabet værdi.</p></li>
                         <li><div class="metric-head"><strong>Gæld i forhold til EBITDA</strong><span class="level level-3">Avanceret</span></div><p><em>Nettorentebærende gæld ÷ EBITDA.</em> Hvor mange års drift det ville tage at betale gælden. Over 3–4 er meget for de fleste brancher; stabile forsyningsselskaber kan bære mere.</p></li>
                     </ol>
                 </div>
@@ -1492,7 +1493,33 @@
             </details>
 
             <details class="guide-section">
-                <summary><span class="guide-num">6</span>Udbytte og tilbagekøb</summary>
+                <summary><span class="guide-num">6</span>Hvad er aktien værd? En simpel model</summary>
+                <div class="guide-body">
+                    <p class="learn-key"><strong>Kort sagt:</strong> Et selskab er værd de penge, det vil sende til ejerne i fremtiden, regnet om til, hvad de er værd i dag. En simpel model klarer det med tre tal: næste års frie pengestrømme, hvor hurtigt de vokser, og hvilket afkast du kræver.</p>
+                    <p class="learn-calc"><span>Værdi</span> = næste års frie pengestrømme ÷ (krævet afkast − vækst) = <span class="learn-calc-sum">140 × 1,03 ÷ (8&nbsp;% − 3&nbsp;%) = <strong>2.884</strong></span></p>
+                    <p class="guide-text">Vokser pengestrømmene 3&nbsp;% om året, og kræver du 8&nbsp;% i afkast, er Eksempel A/S værd ca. 2.884 mio. kr. – 28,84 kr. pr. aktie, tæt på kursen på 28 kr. Det <strong>krævede afkast</strong> er det, du vil have for at tage risikoen: renten på en sikker statsobligation plus et tillæg for aktiers risiko. For store, stabile selskaber bruger mange 7–9&nbsp;%. Væksten skal kunne holde for altid, så den må ikke være højere end økonomiens vækst på lang sigt, typisk 2–3&nbsp;%.</p>
+                    <div class="data-table-wrap">
+                        <table class="data-table">
+                            <caption>Værdi pr. aktie i kr. med andre antagelser: krævet afkast i rækkerne, vækst i kolonnerne. Kursen er 28 kr.</caption>
+                            <thead><tr><th scope="col">Afkast</th><th scope="col">2&nbsp;%</th><th scope="col">3&nbsp;%</th><th scope="col">4&nbsp;%</th></tr></thead>
+                            <tbody>
+                                <tr><td>7&nbsp;%</td><td>29</td><td>36</td><td>49</td></tr>
+                                <tr><td>8&nbsp;%</td><td>24</td><td>29</td><td>36</td></tr>
+                                <tr><td>9&nbsp;%</td><td>20</td><td>24</td><td>29</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <ul class="guide-list">
+                        <li><strong>Små ændringer, stor forskel.</strong> Ét procentpoint mere eller mindre i krævet afkast eller vækst flytter værdien 17–26&nbsp;%. En værdiansættelse er et skøn, ikke et facit.</li>
+                        <li><strong>Regn baglæns.</strong> Hvilken vækst ligger der i kursen? Med 8&nbsp;% krævet afkast svarer kursen på 28 kr. til, at pengestrømmene vokser ca. 2,9&nbsp;% om året for altid. Tror du på det?</li>
+                        <li><strong>Sikkerhedsmargin.</strong> Fordi skønnet er usikkert, køber mange værdiinvestorer kun, når kursen ligger et godt stykke under deres skøn over værdien. Begrebet stammer fra Benjamin Graham.</li>
+                    </ul>
+                    <p class="guide-note">Modellen hedder Gordons vækstmodel og er den simpleste udgave af en tilbagediskontering (på engelsk <em>discounted cash flow</em>, DCF). Professionelle analytikere regner typisk 5–10 år frem, år for år, og bruger modellen her til årene derefter.</p>
+                </div>
+            </details>
+
+            <details class="guide-section">
+                <summary><span class="guide-num">7</span>Udbytte og tilbagekøb</summary>
                 <div class="guide-body">
                     <p class="learn-key"><strong>Kort sagt:</strong> Et selskab kan sende overskuddet tilbage til ejerne som udbytte eller ved at købe egne aktier tilbage. Begge dele er kun sundt, hvis pengene faktisk er tjent.</p>
                     <p class="learn-calc"><span>Direkte afkast</span> = udbytte pr. aktie ÷ kurs = <span class="learn-calc-sum">0,70 ÷ 28 = <strong>2,5 %</strong></span></p>
@@ -1501,14 +1528,14 @@
                         <li><strong>Et meget højt direkte afkast kan være et faresignal.</strong> Måske er kursen faldet, fordi markedet venter, at udbyttet bliver skåret ned.</li>
                         <li><strong>En udbyttegrad over 100 %</strong> betyder, at selskabet udbetaler mere, end det tjener. Det kan ikke vare ved.</li>
                         <li><strong>Udbytte er ikke gratis penge.</strong> Kursen falder typisk med cirka udbyttet den dag, aktien handles uden udbytte.</li>
-                        <li><strong>Tilbagekøb:</strong> selskabet køber egne aktier og sletter dem, så hver af de tilbageværende aktier ejer en større bid af selskabet.</li>
+                        <li><strong>Tilbagekøb:</strong> selskabet køber egne aktier og sletter dem som regel senere, så hver af de tilbageværende aktier ejer en større bid af selskabet. Det gavner kun ejerne, hvis aktierne købes for mindre, end de er værd.</li>
                     </ul>
                     <p class="guide-note">Se hvordan udbytte og gevinster beskattes under <button type="button" class="link-btn" onclick="showLearnSection(1, 'guideTax')">Tips &amp; viden › Skat og positivlisten</button>.</p>
                 </div>
             </details>
 
             <details class="guide-section">
-                <summary><span class="guide-num">7</span>Voldgrav: kan selskabet holde konkurrenterne væk?</summary>
+                <summary><span class="guide-num">8</span>Voldgrav: kan selskabet holde konkurrenterne væk?</summary>
                 <div class="guide-body">
                     <p class="learn-key"><strong>Kort sagt:</strong> En voldgrav (på engelsk <em>moat</em>) er det, der gør det svært for andre at tage selskabets kunder. Uden den bliver høje overskud som regel konkurreret væk.</p>
                     <dl class="guide-cards">
@@ -1518,12 +1545,12 @@
                         <div><dt>Lave omkostninger</dt><dd>Størrelse, teknik eller beliggenhed gør, at selskabet kan producere billigere end andre.</dd></div>
                         <div><dt>Patenter og licenser</dt><dd>Loven beskytter mod konkurrence, fx patenter på medicin – men de udløber.</dd></div>
                     </dl>
-                    <p class="guide-note">Et tegn på en voldgrav er en høj <strong>egenkapitalforrentning (ROE)</strong> og stabile marginer år efter år – også i dårlige tider. Eksempel A/S: ROE = 140 ÷ 1.400 = 10 %.</p>
+                    <p class="guide-note">Et tegn på en voldgrav er et højt <strong>afkast af den investerede kapital (ROIC)</strong> og stabile marginer år efter år – også i dårlige tider. ROIC er bedre end egenkapitalforrentningen (ROE) til det, fordi gæld ikke kan puste den op. Eksempel A/S: ROIC = EBIT efter skat ÷ (egenkapital + nettogæld) = 200 × 0,78 ÷ 1.900 ≈ 8&nbsp;%. Det er ikke meget mere, end kapitalen koster (typisk 6–9&nbsp;% om året), så tallene tyder ikke på en bred voldgrav.</p>
                 </div>
             </details>
 
             <details class="guide-section">
-                <summary><span class="guide-num">8</span>Årsrapporten på ti minutter</summary>
+                <summary><span class="guide-num">9</span>Årsrapporten på ti minutter</summary>
                 <div class="guide-body">
                     <p class="learn-key"><strong>Kort sagt:</strong> Du behøver ikke læse 150 sider. Start med hoved- og nøgletal, ledelsens forventninger og pengestrømmene.</p>
                     <ol class="learn-steps">
@@ -1540,7 +1567,7 @@
             </details>
 
             <details class="guide-section">
-                <summary><span class="guide-num">9</span>Faldgruber</summary>
+                <summary><span class="guide-num">10</span>Faldgruber</summary>
                 <div class="guide-body">
                     <ul class="guide-list">
                         <li><strong>Ét nøgletal alene siger sjældent noget.</strong> Se dem sammen og over flere år.</li>
@@ -1552,6 +1579,7 @@
                 </div>
             </details>
 
+            <p class="guide-note">Vil du læse mere? Begreberne her er dem, der undervises i på finansuddannelserne, fx i Berk og DeMarzo: <em>Corporate Finance</em> og Koller, Goedhart og Wessels: <em>Valuation</em>. Benjamin Graham: <em>The Intelligent Investor</em> er klassikeren om sikkerhedsmargin, og Aswath Damodaran (NYU) lægger gratis forelæsninger om værdiansættelse på nettet.</p>
             <p class="guide-disclaimer">Alt her er generel viden, ikke personlig rådgivning eller en anbefaling af bestemte aktier. Eksempel A/S og alle tal på siden er opdigtede.</p>
         </div>
     </div>
@@ -1569,7 +1597,7 @@
                 <summary><span class="guide-num">1</span>Hvad er teknisk analyse?</summary>
                 <div class="guide-body">
                     <p class="learn-key"><strong>Kort sagt:</strong> Teknisk analyse prøver at sige noget om kursen ud fra kursens egen historik og handlen. Den spørger ikke, hvad selskabet er værd.</p>
-                    <p class="guide-text">Tanken er, at alt, hvad markedet ved, allerede står i kursen, og at investorer opfører sig nogenlunde ens igen og igen: de bliver grådige, når det stiger, og bange, når det falder. Teknisk analyse bruges mest til at vælge tidspunkter – hvornår man køber og sælger – ofte over dage og uger.</p>
+                    <p class="guide-text">Tanken er, at alt, hvad markedet ved, allerede står i kursen, at kurser bevæger sig i trends, og at investorer opfører sig nogenlunde ens igen og igen: de bliver grådige, når det stiger, og bange, når det falder. Teknisk analyse bruges mest til at vælge tidspunkter – hvornår man køber og sælger – ofte over dage og uger.</p>
                     <dl class="guide-cards">
                         <div><dt>Fundamental analyse</dt><dd>Spørger: hvad er selskabet værd? Bruger regnskaber og nøgletal. Tænker i år.</dd></div>
                         <div><dt>Teknisk analyse</dt><dd>Spørger: hvordan bevæger kursen sig? Bruger grafer og indikatorer. Tænker i dage, uger og måneder.</dd></div>
@@ -1583,7 +1611,7 @@
                     <p class="learn-key"><strong>Kort sagt:</strong> Et lys viser fire kurser for én periode: åbning, lukning, højeste og laveste. Grønt betyder, at kursen lukkede højere, end den åbnede; rødt, at den lukkede lavere.</p>
                     <figure class="learn-fig">
                         <svg viewBox="0 0 320 196" role="img" aria-labelledby="figCandleTitle">
-                            <title id="figCandleTitle">To lys. Det grønne åbnede lavt og lukkede højt. Det røde åbnede højt og lukkede lavt. Vægene viser dagens højeste og laveste kurs.</title>
+                            <title id="figCandleTitle">To lys. Det grønne åbnede lavt og lukkede højt. Det røde åbnede højt og lukkede lavt. Vægerne viser dagens højeste og laveste kurs.</title>
                             <line class="fig-lead" x1="62" y1="16" x2="96" y2="16"/><line class="fig-lead" x1="62" y1="46" x2="82" y2="46"/>
                             <line class="fig-lead" x1="62" y1="130" x2="82" y2="130"/><line class="fig-lead" x1="62" y1="164" x2="96" y2="164"/>
                             <line class="fig-wick fig-up" x1="100" y1="16" x2="100" y2="164"/>
@@ -1599,12 +1627,12 @@
                             <text x="264" y="148">Luk</text><text x="264" y="176">Laveste</text>
                             <text class="fig-strong" x="220" y="190" text-anchor="middle">Faldt</text>
                         </svg>
-                        <figcaption>Kroppen er spændet mellem åbning og lukning. Vægene viser, hvor højt og lavt kursen var undervejs.</figcaption>
+                        <figcaption>Kroppen er spændet mellem åbning og lukning. Vægerne (også kaldet skygger) viser, hvor højt og lavt kursen var undervejs.</figcaption>
                     </figure>
                     <ul class="guide-list">
                         <li><strong>Linjegraf eller lys?</strong> En linjegraf viser kun lukkekursen. Et lysdiagram (<em>candlesticks</em>, også kaldet japanske lysestager) viser hele periodens bevægelse.</li>
                         <li><strong>Tidsramme:</strong> hvert lys kan være et minut, en dag eller en uge. Jo længere du ser frem, jo længere tidsramme giver mening.</li>
-                        <li><strong>Lange vægge</strong> betyder, at kursen var langt væk, men blev trukket tilbage inden lukning.</li>
+                        <li><strong>Lange væger</strong> betyder, at kursen var langt væk, men blev trukket tilbage inden lukning.</li>
                         <li><strong>Logaritmisk skala</strong> er bedst over mange år: så ser en stigning fra 10 til 20 kr. lige så stor ud som fra 100 til 200 kr. – begge er 100 %.</li>
                     </ul>
                 </div>
@@ -1725,7 +1753,7 @@
                     </figure>
                     <dl class="glossary">
                         <dt>RSI</dt><dd>Relative Strength Index går fra 0 til 100 og regnes typisk over 14 dage. Over 70 kaldes aktien <strong>overkøbt</strong> – den er steget meget på kort tid. Under 30 kaldes den <strong>oversolgt</strong>. Det betyder ikke, at den skal vende: i en stærk trend kan RSI ligge over 70 i lang tid.</dd>
-                        <dt>MACD</dt><dd>Forskellen mellem et hurtigt (12 dage) og et langsomt (26 dage) eksponentielt gennemsnit. Ovenpå tegnes en signallinje, som er et 9-dages gennemsnit af MACD. Krydser MACD op over signallinjen, ses det som et tegn på stigende fart; ned under, som faldende fart. Søjlerne under viser afstanden mellem de to linjer.</dd>
+                        <dt>MACD</dt><dd>Forskellen mellem et hurtigt (12 dage) og et langsomt (26 dage) eksponentielt gennemsnit. Ovenpå tegnes en signallinje, som er et 9-dages eksponentielt gennemsnit af MACD. Krydser MACD op over signallinjen, ses det som et tegn på stigende fart; ned under, som faldende fart. Søjlerne under viser afstanden mellem de to linjer.</dd>
                     </dl>
                     <p class="guide-note">Der findes hundredvis af indikatorer. De fleste regnes ud fra de samme kurser og siger derfor ofte det samme på forskellige måder.</p>
                 </div>
@@ -1736,9 +1764,10 @@
                 <div class="guide-body">
                     <p class="learn-key"><strong>Kort sagt:</strong> Teknisk analyse kan hjælpe dig med at læse en graf, men den kan ikke forudsige fremtiden. Forskningen finder kun få mønstre, der har holdt over tid, og omkostninger og skat æder ofte gevinsten ved at handle tit.</p>
                     <ul class="guide-list">
-                        <li><strong>Momentum er bedst dokumenteret.</strong> Aktier, der er steget meget de seneste 3–12 måneder, har i gennemsnit klaret sig lidt bedre i en periode bagefter. Men effekten svinger og kan vende brat.</li>
-                        <li><strong>Mange enkle regler holder ikke.</strong> I undersøgelser har fx køb ved et gyldent kryds typisk ikke slået at købe og beholde, når kurtage og spread er trukket fra.</li>
-                        <li><strong>De fleste daytradere taber.</strong> Store undersøgelser af daytradere, fx i Taiwan og Brasilien, har fundet, at langt de fleste taber penge over tid.</li>
+                        <li><strong>Udgangspunktet: effektive markeder.</strong> Ifølge teorien om effektive markeder (Eugene Fama) kan gamle kurser ikke forudsige nye, fordi alle kan se dem. Forskningen har fundet få undtagelser – og de er små.</li>
+                        <li><strong>Momentum er bedst dokumenteret.</strong> Aktier, der er steget mest de seneste 3–12 måneder, har i gennemsnit klaret sig lidt bedre end andre aktier i månederne bagefter (Jegadeesh og Titman, 1993, og mange senere studier i mange lande). Men effekten svinger og kan vende brat, som i 2009.</li>
+                        <li><strong>Mange enkle regler holder ikke.</strong> Regler med glidende gennemsnit så lovende ud i gamle data for Dow Jones (Brock, Lakonishok og LeBaron, 1992), men virkede ikke længere, da de blev testet på årene bagefter (Sullivan, Timmermann og White, 1999). Når kurtage og spread er trukket fra, slår de sjældent at købe og beholde.</li>
+                        <li><strong>De fleste daytradere taber.</strong> I Taiwan kunne under 1 % af daytraderne tjene penge år efter år, når gebyrerne var trukket fra (Barber, Lee, Liu og Odean). I Brasilien tabte 97 % af dem, der blev ved i over 300 dage (Chague, De-Losso og Giovannetti, 2019).</li>
                         <li><strong>Mønstre er lette at se bagefter.</strong> På en gammel graf ligner alt et tydeligt signal. I det øjeblik, du skal beslutte dig, er billedet langt mindre klart.</li>
                         <li><strong>Omkostninger og skat:</strong> handler du tit, betaler du mere i kurtage og spread – og skat af gevinsterne undervejs i stedet for at lade dem vokse.</li>
                         <li><strong>Selvopfyldende – for en tid:</strong> holder mange øje med det samme niveau, kan det virke, indtil det ikke gør.</li>
@@ -1747,6 +1776,7 @@
                 </div>
             </details>
 
+            <p class="guide-note">Vil du læse mere? John J. Murphy: <em>Technical Analysis of the Financial Markets</em> er standardværket om metoderne. Bodie, Kane og Marcus: <em>Investments</em>, som bruges på mange universiteter, gennemgår effektive markeder og hvad forskningen siger om teknisk analyse.</p>
             <p class="guide-disclaimer">Alt her er generel viden, ikke personlig rådgivning eller en opfordring til at købe eller sælge. Graferne er opdigtede eksempler.</p>
         </div>
     </div>
@@ -2332,10 +2362,10 @@
     </template>
     <script src="js/calc.js?v=2eac30e5"></script>
     <script src="js/sync.js?v=50f47fbc"></script>
-    <script src="js/shared.js?v=a57f80b5"></script>
+    <script src="js/shared.js?v=6b5d2fb7"></script>
     <script src="js/ui.js?v=aa264e1d"></script>
     <script src="js/field-help.js?v=6a83e008"></script>
-    <script src="js/number-fields.js?v=a35de4ce"></script>
+    <script src="js/number-fields.js?v=013a1bcc"></script>
     <script src="js/hide-amounts.js?v=8c823b8d"></script>
     <script src="js/card-help.js?v=e8be5e20"></script>
     <script src="js/fold.js?v=75a96a6e"></script>
@@ -2356,13 +2386,13 @@
     <script src="js/app-lock.js?v=83667aad"></script>
     <script src="js/feedback.js?v=1b47a367"></script>
     <script src="js/update-check.js?v=4fead684"></script>
-    <script src="js/whats-new.js?v=a3a42363"></script>
+    <script src="js/whats-new.js?v=fc1d137f"></script>
     <script src="js/pwa.js?v=9ef74403"></script>
     <script src="js/report.js?v=d2fb079b"></script>
     <script src="js/overview-cards.js?v=e8d84d9e"></script>
     <script src="js/overview.js?v=1bc323f9"></script>
     <script src="js/budget.js?v=489c54d3"></script>
-    <script src="js/expenses.js?v=a2962946"></script>
+    <script src="js/expenses.js?v=2581b202"></script>
     <script src="js/net-worth.js?v=0d0897fb"></script>
     <script src="js/month-overview.js?v=c94ed5c1"></script>
     <script src="js/monthly-status.js?v=5b8c228e"></script>

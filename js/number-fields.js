@@ -85,7 +85,7 @@ document.addEventListener('input', e => {
     }
     e.stopImmediatePropagation();
     const v = parseAmount(text);
-    showCalcHint(input, v === null ? '' : '= ' + DK.format(v).replace(/^-/, '−'));
+    showCalcHint(input, v === null ? '' : '= ' + DK2.format(v).replace(/^-/, '−'));
     // Skemaer, der vil følge med, mens der regnes (fx Månedsstatus), lytter efter
     // 'calcpreview' med resultatet. Et ufuldstændigt regnestykke ("100 +") sender intet.
     if(v !== null) input.dispatchEvent(new CustomEvent('calcpreview', {detail:{value: v}}));

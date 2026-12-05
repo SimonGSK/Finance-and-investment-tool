@@ -182,6 +182,60 @@ test('budget: en udgift lægges ind og vises som en bjælke i Denne måned, kan 
     await expect(row).toContainText('4.000 af 3.800 kr.');
 });
 
+test('budget: udgifter med øre vises med øre, brugt og tilbage giver budgettet, og en slettet kategori siges ligeud @mobil', async ({ page }) => {
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('budgetItems', JSON.stringify({catMad: [{label: 'Dagligvarer', amount: 3800, freq: 1}]}));
+        const day = todayIso();
+        localStorage.setItem('budgetExpenses', JSON.stringify([
+            {id: 'a1', date: day, cat: 'catMad', amount: 412.75, note: 'Rema'},
+            {id: 'a2', date: day, cat: 'catSlettet', amount: 300, note: 'Gammel'}
+        ]));
+    });
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    const panel = page.locator('#budgetSpendPanel');
+
+    // Regnestykket viser kroner og øre, som de gemmes - ikke rundet op til hele kroner.
+    await panel.getByRole('button', { name: '+ Tilføj udgift' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Ny udgift' });
+    await dialog.getByLabel('Beløb').fill('10,25+2,25');
+    await expect(dialog.locator('.calc-hint')).toHaveText('= 12,5');
+    await dialog.getByRole('button', { name: 'Annullér' }).click();
+
+    // Summerne i hele kroner, der passer sammen: 413 brugt + 3.387 tilbage = 3.800.
+    const row = panel.locator('.spend-row', { hasText: 'Mad & dagligvarer' });
+    await expect(row).toContainText('413 af 3.800 kr.');
+    await expect(row).toContainText('3.387 kr. tilbage');
+    // Den enkelte udgift med øre.
+    await row.click();
+    const cat = page.getByRole('dialog', { name: /Mad & dagligvarer/ });
+    await expect(cat.locator('.expense-sum')).toHaveText('412,75 kr.');
+    await cat.getByRole('button', { name: 'Færdig' }).click();
+
+    // En udgift i en kategori, der ikke findes længere.
+    const gone = panel.locator('.spend-row', { hasText: 'Ukendt kategori' });
+    await expect(gone).toContainText('Kategorien er slettet');
+});
+
+test('budget: står appen åben ind i en ny måned, følger Denne måned med @mobil', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-11-30T23:58:00') });
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('budgetExpenses', JSON.stringify([{id: 'n1', date: '2026-11-30', cat: 'catMad', amount: 100}]));
+    });
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    await expect(page.locator('#spendMonth')).toHaveText('November 2026');
+    await page.clock.runFor('05:00');
+    // Telefonen vækker appen: siden bliver synlig igen.
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await expect(page.locator('#spendTitle')).toHaveText('Denne måned');
+    await expect(page.locator('#spendMonth')).toHaveText('December 2026');
+});
+
 test('månedsstatus gemmer i begge trackere og advarer, før en dato overskrives', async ({ page }) => {
     await page.goto('/index.html');
     await page.getByRole('button', { name: '+ Månedsstatus' }).click();
@@ -893,13 +947,13 @@ test('Lær: Fundamental og Teknisk analyse åbner fra menuen, og Tips & viden vi
     await expect(group).toHaveAttribute('aria-expanded', 'true');
     const sub = page.locator('#navSubLearn');
 
-    // Fundamental analyse: sidehovedet, ni afsnit med det første foldet ud, og noten om, at det ikke er rådgivning.
+    // Fundamental analyse: sidehovedet, ti afsnit med det første foldet ud, og noten om, at det ikke er rådgivning.
     await sub.getByRole('button', { name: 'Fundamental analyse', exact: true }).click();
     await expect(page.locator('#pageEyebrow')).toHaveText('Lær');
     await expect(page.locator('#pageTitle')).toHaveText('Fundamental analyse');
     const fundamental = page.locator('#learn2');
     await expect(fundamental).toBeVisible();
-    await expect(fundamental.locator('.guide-section')).toHaveCount(9);
+    await expect(fundamental.locator('.guide-section')).toHaveCount(10);
     await expect(fundamental.locator('.guide-section').first()).toHaveAttribute('open', '');
     await expect(fundamental.locator('.learn-company')).toContainText('Eksempel A/S');
     await expect(fundamental.locator('.guide-disclaimer')).toContainText('ikke personlig rådgivning');
