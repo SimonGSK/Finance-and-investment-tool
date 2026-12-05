@@ -8,6 +8,9 @@
  */
 
 const WHATS_NEW = [
+    {date: '2026-12-05', items: [
+        'Lær kan nu prøves, ikke kun læses: træk i skyderne og se, hvad Eksempel A/S – eller dit eget selskab – er værd i en simpel model, regn P/E og direkte afkast ud under Nøgletal, og tag "Test dig selv" nederst på hver side.'
+    ]},
     {date: '2026-12-04', items: [
         'Fundamental analyse har fået et afsnit om, hvad en aktie er værd – med en simpel model, du kan regne efter – og begge Lær-sider har nu kilder til videre læsning.',
         'Skriv dine udgifter ind i Budget: under "Denne måned" ser du for hver kategori, hvor meget af budgettet der er brugt – og tydeligt, når en kategori er over.'
