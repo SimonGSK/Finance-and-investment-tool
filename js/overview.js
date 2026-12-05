@@ -355,7 +355,8 @@ function calendarSteps({figures, hasPortfolio, engaged, today = todayIso()}){
     const tracker = typeof loadTaxTracker === 'function' ? loadTaxTracker() : {};
     const trackerYear = y => { const d = tracker.years?.[y]; return d && Object.keys(d).length ? d : null; };
     const income = d => taxLimitStatus({...d, married: !!tracker.married});
-    const thisYear = trackerYear(TAX_YEAR);
+    // Skattegrænse gemmer tallene under kalenderåret (PAGE_YEAR), ligesom påmindelserne regner med det.
+    const thisYear = trackerYear(Number(today.slice(0, 4)));
     const stocks = figures.netCatAktier > 0 || hasPortfolio || !!thisYear;
     const pension = figures.netCatPension > 0;
     const kr = n => `${DK.format(n)} kr.`;
