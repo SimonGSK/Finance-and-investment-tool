@@ -9,6 +9,7 @@
 
 const WHATS_NEW = [
     {date: '2026-12-05', items: [
+        'Faste udgifter tæller med af sig selv: sæt flueben ved husleje, abonnementer og andre faste regninger i Budget, så skal du kun skrive det, der svinger, ind. "Denne måned" står nu også på Oversigt.',
         'Lær kan nu prøves, ikke kun læses: træk i skyderne og se, hvad Eksempel A/S – eller dit eget selskab – er værd i en simpel model, regn P/E og direkte afkast ud under Nøgletal, og tag "Test dig selv" nederst på hver side.'
     ]},
     {date: '2026-12-04', items: [

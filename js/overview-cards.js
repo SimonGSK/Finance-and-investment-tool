@@ -221,7 +221,7 @@ function renderOverviewCards(ctx){
 }
 
 const OVERVIEW_LAYOUT_KEY = 'overviewLayout';
-const OVERVIEW_SECTION_LABELS = {kpis: 'Nøgletal', chart: 'Nettoformue over tid', split: 'Fordeling', goals: 'Mine mål', next: 'Næste skridt', tools: 'Værktøjer'};
+const OVERVIEW_SECTION_LABELS = {kpis: 'Nøgletal', spend: 'Denne måned', chart: 'Nettoformue over tid', split: 'Fordeling', goals: 'Mine mål', next: 'Næste skridt', tools: 'Værktøjer'};
 
 /** @returns {{hidden:string[], order:string[]|null}} de skjulte kort og rækkefølgen (null: standard) */
 function readOverviewLayout(){
@@ -231,7 +231,7 @@ function readOverviewLayout(){
 
 /** Standardrækkefølgen, som den ses nu: i én kolonne (telefon og tablet) står grafen over nøgletallene. */
 function defaultOverviewOrder(){
-    return matchMedia('(max-width:1250px)').matches ? ['chart', 'kpis', 'split', 'goals', 'next', 'tools'] : OVERVIEW_SECTIONS.slice();
+    return matchMedia('(max-width:1250px)').matches ? ['chart', 'kpis', 'spend', 'split', 'goals', 'next', 'tools'] : OVERVIEW_SECTIONS.slice();
 }
 
 /**

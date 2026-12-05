@@ -182,6 +182,114 @@ test('budget: en udgift lægges ind og vises som en bjælke i Denne måned, kan 
     await expect(row).toContainText('4.000 af 3.800 kr.');
 });
 
+test('budget: faste udgifter tæller med hver måned uden at blive skrevet ind, og kan rettes eller springes over for én måned @mobil', async ({ page }) => {
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('budgetItems', JSON.stringify({
+            catBolig: [{label: 'Husleje', amount: 8500, freq: 1}],
+            catMad: [{label: 'Dagligvarer', amount: 3800, freq: 1}],
+            catTelefoni: [{label: 'Internet', amount: 299, freq: 1}, {label: 'Mobilforsikring', amount: 1200, freq: 12}]
+        }));
+        localStorage.setItem('budgetExpenses', JSON.stringify([{id: 'a1', date: todayIso(), cat: 'catMad', amount: 450, note: 'Netto'}]));
+    });
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    const month = await page.evaluate(() => monthName(monthOf(todayIso())));
+    const panel = page.locator('#budgetSpendPanel');
+
+    // Et budget fra før virker som før - med et tip om faste udgifter.
+    await expect(panel.locator('.spend-total')).toHaveText('450 kr.');
+    await panel.getByRole('button', { name: 'Vælg faste udgifter' }).click();
+    let dialog = page.getByRole('dialog', { name: 'Vælg faste udgifter' });
+    // Posterne i de kategorier, hvor regningerne plejer at være faste, er valgt fra start.
+    await expect(dialog.getByRole('checkbox', { name: /Husleje/ })).toBeChecked();
+    await expect(dialog.getByRole('checkbox', { name: /Mobilforsikring/ })).toBeChecked();
+    await expect(dialog.getByRole('checkbox', { name: /Dagligvarer/ })).not.toBeChecked();
+    await expect(dialog.locator('.choose-total')).toHaveText('3 faste udgifter8.899 kr. pr. måned');
+    await dialog.getByRole('button', { name: 'Gem' }).click();
+
+    // De tæller med som brugt (forsikringen med 100 kr. af 1.200 kr. om året) og står samlet i én række.
+    await expect(panel.locator('.spend-total')).toHaveText('9.349 kr.');
+    const fixedRow = panel.locator('.spend-fixed');
+    await expect(fixedRow).toContainText('8.899 kr.');
+    await expect(fixedRow).toContainText('3 talt med');
+    await expect(panel.locator('.spend-tip')).toHaveCount(0);
+    await expect(panel.locator('.spend-row')).toHaveText([/Mad & dagligvarer/]);    // kun det, man selv har skrevet ind
+
+    // Internet koster mere denne måned, og forsikringen springes over - og medregnes igen.
+    await fixedRow.click();
+    dialog = page.getByRole('dialog', { name: `Faste udgifter · ${month}` });
+    await expect(dialog.locator('.fixed-head')).toHaveText('8.899 kr.3 af 3 talt med');
+    await dialog.getByRole('button', { name: /^Internet/ }).click();
+    let edit = page.getByRole('dialog', { name: `Internet · ${month}` });
+    await expect(edit).toContainText('Budgettet siger 299 kr. pr. måned');
+    await edit.getByLabel(`Beløb i ${month}`).fill('349');
+    await edit.getByRole('button', { name: 'Gem' }).click();
+    await expect(dialog.getByRole('button', { name: /^Internet/ })).toContainText(`Rettet i ${month} · budget 299 kr.`);
+    await dialog.getByRole('button', { name: /^Mobilforsikring/ }).click();
+    edit = page.getByRole('dialog', { name: `Mobilforsikring · ${month}` });
+    await edit.getByRole('button', { name: `Spring over i ${month}` }).click();
+    await expect(edit).toBeHidden();
+    await expect(dialog.locator('.fixed-head')).toHaveText('8.849 kr.2 af 3 talt med');
+    await dialog.getByRole('button', { name: `Medregn Mobilforsikring i ${month}` }).click();
+    await expect(dialog.locator('.fixed-head')).toHaveText('8.949 kr.3 af 3 talt med');
+    await dialog.getByRole('button', { name: 'Færdig' }).click();
+
+    // Telefoni er nu over budget (449 af 399 kr.) og får sin egen række; de faste står uden ✕.
+    const telefoni = panel.locator('.spend-row', { hasText: 'Telefoni og internet' });
+    await expect(telefoni).toContainText('50 kr. over budget · heraf 449 kr. fast');
+    await telefoni.click();
+    dialog = page.getByRole('dialog', { name: `Telefoni og internet · ${month}` });
+    await expect(dialog.locator('.fixed-tag')).toHaveCount(2);
+    await expect(dialog.getByRole('button', { name: /^Slet udgift/ })).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Færdig' }).click();
+
+    // I budgettet kan "Fast udgift" slås fra igen - så er den væk fra måneden.
+    await page.evaluate(() => openCategoryDialog('catBolig'));
+    dialog = page.getByRole('dialog', { name: 'Bolig' });
+    await dialog.getByRole('checkbox', { name: 'Fast udgift – tæller med hver måned' }).uncheck();
+    await dialog.getByRole('button', { name: 'Færdig' }).click();
+    await expect(fixedRow).toContainText('2 talt med');
+    await expect(panel.locator('.spend-total')).toHaveText('899 kr.');
+
+    // Med i backupfilen, og intet tælles dobbelt, når appen åbnes igen.
+    expect(await page.evaluate(() => readLocalData().budgetExpenses.filter(e => e.fixed).length)).toBe(2);
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    await expect(panel.locator('.spend-total')).toHaveText('899 kr.');
+    expect(await page.evaluate(() => loadExpenses().filter(e => e.fixed).length)).toBe(2);
+});
+
+test('Oversigt: Denne måned viser forbruget med de faste udgifter, den kategori, der er tættest på grænsen, og åbner Budget', async ({ page }) => {
+    await page.goto('/index.html');
+    await expect(page.locator('#ovSpend')).toBeHidden();                   // intet budget og ingen udgifter
+    await page.evaluate(() => {
+        localStorage.setItem('budgetItems', JSON.stringify({
+            catBolig: [{label: 'Husleje', amount: 8000, freq: 1, id: 'p1', fixed: true, fixedFrom: monthOf(todayIso())}],
+            catToej: [{label: 'Tøj', amount: 500, freq: 1}]
+        }));
+        localStorage.setItem('budgetExpenses', JSON.stringify([{id: 'a1', date: todayIso(), cat: 'catToej', amount: 450}]));
+    });
+    await page.reload();
+    const card = page.locator('#ovSpend');
+    await expect(card.locator('.ov-spend-total')).toHaveText('8.450 kr. af 8.500 kr.');
+    await expect(card.locator('.spend-split-legend')).toHaveText('Faste 8.000 kr.Skrevet ind 450 kr.Tilbage 50 kr.');
+    await expect(card.locator('.ov-spend-watch')).toHaveText('Tættest på grænsen: Tøj & sko, 50 kr. tilbage');
+
+    // En udgift lagt ind herfra ses med det samme - over budget med ikon og tekst.
+    await card.getByRole('button', { name: '+ Tilføj udgift' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Ny udgift' });
+    await dialog.getByLabel('Beløb').fill('100');
+    await dialog.getByLabel('Kategori').selectOption({ label: 'Tøj & sko' });
+    await dialog.getByRole('button', { name: 'Gem udgift' }).click();
+    await expect(card.locator('.ov-spend-watch')).toHaveText('Over budget: Tøj & sko, 50 kr. over');
+    await expect(card.locator('.ov-spend-watch svg.spend-icon')).toHaveCount(1);
+
+    await card.getByRole('button', { name: 'Se Denne måned i Budget' }).click();
+    await expect(page.locator('#budgetSpendPanel')).toBeInViewport();
+});
+
 test('budget: udgifter med øre vises med øre, brugt og tilbage giver budgettet, og en slettet kategori siges ligeud @mobil', async ({ page }) => {
     await page.goto('/index.html');
     await page.evaluate(() => {
@@ -1347,7 +1455,9 @@ test('oversigten beholder sit layout, når man går til en anden side og tilbage
     const layout = () => page.evaluate(() => {
         const box = sel => document.querySelector(sel).getBoundingClientRect();
         const kpis = box('.overview-kpis'), chart = box('.ov-chart-panel');
-        const panels = [...document.querySelectorAll('#section-overview .panel')].map(p => p.getBoundingClientRect()).sort((a, b) => a.top - b.top);
+        // Kun de viste kort: skjulte kort (fx Denne måned uden budget) har ingen plads på siden.
+        const panels = [...document.querySelectorAll('#section-overview .panel')].filter(p => p.getClientRects().length)
+            .map(p => p.getBoundingClientRect()).sort((a, b) => a.top - b.top);
         // Mindste lodrette afstand mellem to kort, der står under hinanden.
         const gaps = panels.slice(1).map((p, i) => p.top - panels[i].bottom).filter(g => g > -1);
         return {chartFirst: chart.top < kpis.top, minGap: Math.min(...gaps)};
@@ -1628,14 +1738,14 @@ test('Tilpas oversigt: kortene på siden kan skjules og flyttes, og Standard giv
     const rows = () => dialog.locator('.ov-section-row .toggle-row span').allTextContents();
 
     await page.getByRole('button', { name: 'Tilpas oversigt' }).click();
-    expect(await rows()).toEqual(['Nøgletal', 'Nettoformue over tid', 'Fordeling', 'Mine mål', 'Næste skridt', 'Værktøjer']);
+    expect(await rows()).toEqual(['Nøgletal', 'Denne måned', 'Nettoformue over tid', 'Fordeling', 'Mine mål', 'Næste skridt', 'Værktøjer']);
     await expect(dialog.getByRole('button', { name: 'Flyt Nøgletal op' })).toBeDisabled();
     await dialog.getByRole('checkbox', { name: 'Mine mål' }).uncheck();
     await dialog.getByRole('checkbox', { name: 'Næste skridt' }).uncheck();
-    for(let i = 0; i < 5; i++) await dialog.getByRole('button', { name: 'Flyt Værktøjer op' }).click();
+    for(let i = 0; i < 6; i++) await dialog.getByRole('button', { name: 'Flyt Værktøjer op' }).click();
     // Pilen beholder fokus; står kortet øverst, går fokus til pilen ned.
     await expect(dialog.getByRole('button', { name: 'Flyt Værktøjer ned' })).toBeFocused();
-    expect(await rows()).toEqual(['Værktøjer', 'Nøgletal', 'Nettoformue over tid', 'Fordeling', 'Mine mål', 'Næste skridt']);
+    expect(await rows()).toEqual(['Værktøjer', 'Nøgletal', 'Denne måned', 'Nettoformue over tid', 'Fordeling', 'Mine mål', 'Næste skridt']);
     await dialog.getByRole('button', { name: 'Gem' }).click();
 
     // Mine mål og Næste skridt er væk, Værktøjer står øverst, og grafen får hele bredden.
@@ -1653,7 +1763,7 @@ test('Tilpas oversigt: kortene på siden kan skjules og flyttes, og Standard giv
 
     // Det sidste viste kort kan ikke slås fra.
     await page.getByRole('button', { name: 'Tilpas oversigt' }).click();
-    for(const name of ['Værktøjer', 'Nøgletal', 'Nettoformue over tid']) await dialog.getByRole('checkbox', { name }).uncheck();
+    for(const name of ['Værktøjer', 'Nøgletal', 'Denne måned', 'Nettoformue over tid']) await dialog.getByRole('checkbox', { name }).uncheck();
     await expect(dialog.getByRole('checkbox', { name: 'Fordeling' })).toBeDisabled();
 
     // Standard: alle kort og den gamle rækkefølge (på telefon står grafen over nøgletallene).
