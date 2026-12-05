@@ -19,6 +19,7 @@ const {
     simulateBuyVsRent, simulateDebtPayoff,
     PAL_SKAT, PENSION_LIMITS, folkepensionAge, simulatePension,
     backupReminderDue, fileCoversLocalData, emergencyFundMonths, xirr, portfolioCashFlows,
+    isIOSDevice, isIOSSafariTab, backupRemindDays, shouldRequestPersist,
     monthlyTrend, goalProgress
 } = calc;
 
@@ -553,6 +554,51 @@ describe('backup-påmindelse', () => {
         const base = {hasData:true, now, lastBackupAt:now - 60 * day, firstDataAt:null};
         assert.equal(backupReminderDue({...base, snoozedUntil: now + day}).due, false);
         assert.equal(backupReminderDue({...base, snoozedUntil: now - day}).due, true);
+    });
+    test('i en Safari-fane på iPhone mindes der efter 7 dage i stedet for 30', () => {
+        const base = {hasData:true, now, firstDataAt:null, snoozedUntil:null, remindAfterDays: backupRemindDays(true)};
+        assert.equal(backupRemindDays(true), 7);
+        assert.equal(backupRemindDays(false), 30);
+        assert.deepEqual(backupReminderDue({...base, lastBackupAt: now - 8 * day}), {due:true, daysSinceBackup:8});
+        assert.equal(backupReminderDue({...base, lastBackupAt: now - 6 * day}).due, false);
+        // Uden Safari er 8 dage ikke nok.
+        assert.equal(backupReminderDue({...base, remindAfterDays: backupRemindDays(false), lastBackupAt: now - 8 * day}).due, false);
+        // Udsættelsen gælder også her.
+        assert.equal(backupReminderDue({...base, lastBackupAt: now - 8 * day, snoozedUntil: now + day}).due, false);
+    });
+});
+
+describe('Safari på iPhone og iPad', () => {
+    const IPHONE_SAFARI = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Mobile/15E148 Safari/604.1';
+    const IPHONE_CHROME = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/138.0.7204.156 Mobile/15E148 Safari/604.1';
+    const IPHONE_FIREFOX = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) FxiOS/141.0 Mobile/15E148 Safari/605.1.15';
+    const MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.6 Safari/605.1.15';
+    const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/138.0.0.0 Mobile Safari/537.36';
+
+    test('Safari i en fane på iPhone', () => {
+        assert.equal(isIOSSafariTab({userAgent: IPHONE_SAFARI, platform: 'iPhone', maxTouchPoints: 5, standalone: false}), true);
+    });
+    test('iPad, der beder om computerudgaven, kalder sig Mac, men har touch', () => {
+        const env = {userAgent: MAC_SAFARI, platform: 'MacIntel', maxTouchPoints: 5, standalone: false};
+        assert.equal(isIOSDevice(env), true);
+        assert.equal(isIOSSafariTab(env), true);
+    });
+    test('ikke i appen på hjemmeskærmen', () => {
+        assert.equal(isIOSSafariTab({userAgent: IPHONE_SAFARI, platform: 'iPhone', maxTouchPoints: 5, standalone: true}), false);
+    });
+    test('ikke Chrome eller Firefox på iPhone, Safari på Mac eller Android', () => {
+        assert.equal(isIOSSafariTab({userAgent: IPHONE_CHROME, platform: 'iPhone', maxTouchPoints: 5, standalone: false}), false);
+        assert.equal(isIOSSafariTab({userAgent: IPHONE_FIREFOX, platform: 'iPhone', maxTouchPoints: 5, standalone: false}), false);
+        assert.equal(isIOSSafariTab({userAgent: MAC_SAFARI, platform: 'MacIntel', maxTouchPoints: 0, standalone: false}), false);
+        assert.equal(isIOSSafariTab({userAgent: ANDROID, platform: 'Linux armv8l', maxTouchPoints: 5, standalone: false}), false);
+    });
+    test('varig lagerplads: spørg én gang, og igen kun i den installerede app efter et nej', () => {
+        assert.equal(shouldRequestPersist(null, false), true);
+        assert.equal(shouldRequestPersist(null, true), true);
+        assert.equal(shouldRequestPersist({granted: true, installed: false}, true), false);
+        assert.equal(shouldRequestPersist({granted: false, installed: false}, false), false);
+        assert.equal(shouldRequestPersist({granted: false, installed: false}, true), true);
+        assert.equal(shouldRequestPersist({granted: false, installed: true}, true), false);
     });
 });
 

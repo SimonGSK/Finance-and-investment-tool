@@ -1,6 +1,7 @@
 /**
  * @file DOM-hjælpere, der deles af alle værktøjer: talformatering, opslag af
- * CSS-variabler til graferne, kobling af skyder og talfelt, og CSV-download.
+ * CSS-variabler til graferne, kobling af skyder og talfelt, CSV-download, og om
+ * siden kører som app eller i Safari på iPhone.
  * Selve beregningerne ligger i calc.js.
  */
 
@@ -11,6 +12,24 @@ const DK2 = new Intl.NumberFormat('da-DK', {maximumFractionDigits:2});
 // Aksetekster står altid vandret; er der ikke plads, springes nogle over. Skrå tekst
 // tager meget af højden fra små grafer på telefonen.
 Chart.defaults.scale.ticks.maxRotation = 0;
+
+/** @returns {boolean} true, når siden kører som installeret app (fra hjemmeskærmen). */
+function isInstalledApp(){
+    return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+}
+
+/** @returns {boolean} true på iPhone og iPad, hvor appen installeres via Del > Føj til hjemmeskærm. */
+function isIOS(){
+    return isIOSDevice(navigator);
+}
+
+/**
+ * @returns {boolean} true i Safari i en fane på iPhone og iPad, hvor Safari kan slette sidens data
+ * efter 7 dage uden brug (se isIOSSafariTab i calc.js). Aldrig i appen på hjemmeskærmen.
+ */
+function isSafariTab(){
+    return isIOSSafariTab({userAgent: navigator.userAgent, platform: navigator.platform, maxTouchPoints: navigator.maxTouchPoints, standalone: isInstalledApp()});
+}
 
 /**
  * Læser en CSS custom property fra :root, fx '--akt' eller '--font-mono'.
