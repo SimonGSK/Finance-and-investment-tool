@@ -4,27 +4,90 @@
  * og kan samtidig require()'es fra Node, så tests/ kan afprøve tallene direkte.
  */
 
-// ==== Satser og grænser – opdateres hvert år ====
-// Alle årlige tal samlet ét sted. Teksterne på siden (fx "ASK-grænsen er
-// 174.200 kr.") hentes også herfra via data-rule, så en ny opdatering kun
-// kræver ændringer i denne blok.
+// ==== Satser og grænser pr. skatteår ====
+// Alle årlige tal samlet ét sted, ét sæt pr. år. Appen vælger selv året ud fra dagens
+// dato, så tallene skifter den 1. januar uden en ny udgivelse. Teksterne på siden (fx
+// "ASK-grænsen er 174.200 kr.") hentes også herfra via data-rule. Et nyt år er en ny
+// række i TAX_RULES (og en linje i testen 'satser pr. år' i tests/calc.test.js).
+//
+// - askDepositLimit: indskudsloft på aktiesparekontoen.
+// - taxLimit27: grænsen for aktieindkomst; 27 % op til, 42 % over (det dobbelte for gifte).
+// - capitalIncomeLimit: ETF'er og fonde, der ikke står på positivlisten, beskattes som
+//   kapitalindkomst: ca. 37 % (kommune- og bundskat), op til ca. 42 % for positiv
+//   nettokapitalindkomst over denne grænse (det dobbelte for ægtepar), hvis den samlede
+//   indkomst giver mellemskat.
+// - tinglysning: skøde fast + % af prisen, pant fast + % af lånets hovedstol.
+// - rentefradrag: ca. 33 % af renteudgifter op til grænsen for negativ kapitalindkomst
+//   pr. voksen, ca. 25 % derover.
+// - palSkat: pensionsafkastskat af afkast på pensionsordninger.
+// - pensionLimits: højeste årlige indbetaling; aldersopsparingNearPension gælder, når der
+//   er 7 år eller mindre til folkepensionsalderen.
+// - boerneopsparing: højst så meget om året og i alt pr. barn. Afkastet er skattefrit.
+const TAX_RULES = {
+    // Kilder: skat.dk og Skatteministeriets satser og beløbsgrænser (personskatteloven,
+    // pensionsbeskatningsloven, aktiesparekontoloven, tinglysningsafgiftsloven).
+    2026: {
+        askDepositLimit: 174200, askTax: 0.17,
+        taxLimit27: 79400, aktTaxLow: 0.27, aktTaxHigh: 0.42,
+        capitalIncomeLimit: 55000,
+        tinglysning: { skoedeFast: 1850, skoedePct: 0.006, pantFast: 1825, pantPct: 0.0125 },
+        rentefradrag: { lowRate: 0.33, highRate: 0.25, thresholdPerAdult: 50000 },
+        palSkat: 0.153,
+        pensionLimits: { aldersopsparing: 9900, aldersopsparingNearPension: 64200, ratepension: 68700 },
+        boerneopsparing: { perYear: 6000, total: 72000 }
+    },
+    // Gældende lov pr. december 2026 (Skatteministeriets satser, opdateret aug.–okt. 2026).
+    // Forslagene om et højere ASK-loft og en højere grænse for aktieindkomst er ikke vedtaget
+    // og er derfor ikke med; vedtages de, rettes tallene her.
+    2027: {
+        askDepositLimit: 179300, askTax: 0.17,
+        taxLimit27: 89600, aktTaxLow: 0.27, aktTaxHigh: 0.42,
+        capitalIncomeLimit: 56600,
+        tinglysning: { skoedeFast: 1850, skoedePct: 0.006, pantFast: 1825, pantPct: 0.0125 },
+        rentefradrag: { lowRate: 0.33, highRate: 0.25, thresholdPerAdult: 50000 },
+        palSkat: 0.153,
+        pensionLimits: { aldersopsparing: 10200, aldersopsparingNearPension: 66000, ratepension: 70700 },
+        boerneopsparing: { perYear: 6000, total: 72000 }
+    }
+};
 
-const TAX_YEAR = 2026;
+/**
+ * Skatteåret, hvis tal gælder på en dato: datoens år, eller det nyeste år i TAX_RULES,
+ * hvis tabellen ikke når så langt (før det første år: det første). Datoen læses i lokal
+ * tid, så året skifter ved midnat nytårsnat på telefonen.
+ * @param {Date} [date] udeladt = nu
+ * @returns {number} fx 2027
+ */
+function taxYearFor(date = new Date()){
+    const years = Object.keys(TAX_RULES).map(Number).sort((a, b) => a - b);
+    const year = date.getFullYear();
+    return years.filter(y => y <= year).pop() ?? years[0];
+}
+
+/**
+ * Satserne og grænserne, der gælder på en dato.
+ * @param {Date} [date] udeladt = nu
+ * @returns {object} en række fra TAX_RULES
+ */
+function taxRulesFor(date = new Date()){
+    return TAX_RULES[taxYearFor(date)];
+}
+
+// Årets tal under de navne, resten af koden bruger. De sættes, når siden indlæses; en side,
+// der står åben hen over nytår, tilbyder at genindlæse (update-check.js).
+const TAX_YEAR = taxYearFor();
+const CURRENT_TAX_RULES = TAX_RULES[TAX_YEAR];
 
 // Aktiesparekonto og aktiedepot.
-const ASK_DEPOSIT_LIMIT = 174200;
-const TAX_LIMIT_27 = 79400;
-const ASK_TAX = 0.17;
-const AKT_TAX_LOW = 0.27;
-const AKT_TAX_HIGH = 0.42;
-// ETF'er og fonde, der ikke står på positivlisten, beskattes som kapitalindkomst:
-// ca. 37 % (kommune- og bundskat), op til ca. 42 % for positiv nettokapitalindkomst
-// over denne grænse (det dobbelte for ægtepar), hvis den samlede indkomst giver mellemskat.
-const CAPITAL_INCOME_LIMIT = 55000;
+const ASK_DEPOSIT_LIMIT = CURRENT_TAX_RULES.askDepositLimit;
+const TAX_LIMIT_27 = CURRENT_TAX_RULES.taxLimit27;
+const ASK_TAX = CURRENT_TAX_RULES.askTax;
+const AKT_TAX_LOW = CURRENT_TAX_RULES.aktTaxLow;
+const AKT_TAX_HIGH = CURRENT_TAX_RULES.aktTaxHigh;
+const CAPITAL_INCOME_LIMIT = CURRENT_TAX_RULES.capitalIncomeLimit;
 
-// Bolig. Tinglysningsafgift pr. 1. januar 2026 (skat.dk): skøde 1.850 kr. + 0,6 % af
-// prisen, pant 1.825 kr. + 1,25 % af lånets hovedstol.
-const TINGLYSNING = { skoedeFast: 1850, skoedePct: 0.006, pantFast: 1825, pantPct: 0.0125 };
+// Bolig.
+const TINGLYSNING = CURRENT_TAX_RULES.tinglysning;
 // Mindst 5 % udbetaling ved køb af ejerbolig; realkredit op til 80 % af prisen.
 const MIN_UDBETALING = 0.05;
 const MAX_REALKREDIT = 0.80;
@@ -32,15 +95,12 @@ const MAX_REALKREDIT = 0.80;
 // betyder begrænsninger på lånetyper (fast rente eller mindst 5 års rentebinding, afdrag).
 const HIGH_DEBT_FACTOR = 4;
 const HIGH_LTV = 0.60;
-// Rentefradrag: ca. 33 % af renteudgifter op til 50.000 kr. pr. voksen, ca. 25 % derover.
-const RENTEFRADRAG = { lowRate: 0.33, highRate: 0.25, thresholdPerAdult: 50000 };
+const RENTEFRADRAG = CURRENT_TAX_RULES.rentefradrag;
 
-// Pensionsafkastskat (PAL) af afkast på pensionsordninger.
-const PAL_SKAT = 0.153;
-// Beløbsgrænser for pensionsindbetalinger (skat.dk).
-const PENSION_LIMITS = { aldersopsparing: 9900, aldersopsparingNearPension: 64200, ratepension: 68700 };
-// Børneopsparing: højst så meget om året og i alt pr. barn (info.skat.dk). Afkastet er skattefrit.
-const BOERNEOPSPARING = { perYear: 6000, total: 72000 };
+// Pension og børneopsparing.
+const PAL_SKAT = CURRENT_TAX_RULES.palSkat;
+const PENSION_LIMITS = CURRENT_TAX_RULES.pensionLimits;
+const BOERNEOPSPARING = CURRENT_TAX_RULES.boerneopsparing;
 
 // ==== Dobbelt fradrag (ægtefælle) og den effektive 27%-grænse ====
 
@@ -59,7 +119,7 @@ function setDoubleDeduction(enabled){
 
 /**
  * Den 27%-grænse, beregningerne aktuelt regner med.
- * @returns {number} 79.400 kr., eller det dobbelte med dobbelt fradrag
+ * @returns {number} årets grænse (fx 79.400 kr. i 2026), eller det dobbelte med dobbelt fradrag
  */
 function effectiveTaxLimit(){
     return doubleDeductionEnabled ? TAX_LIMIT_27 * 2 : TAX_LIMIT_27;
@@ -2437,6 +2497,7 @@ if(typeof module !== 'undefined' && module.exports){
         compareDebtStrategies,
         csvNumber, budgetExportRows,
         parseNumberToken, parseAmount, isExpression,
+        TAX_RULES, taxYearFor, taxRulesFor,
         TAX_YEAR, ASK_DEPOSIT_LIMIT, TAX_LIMIT_27, ASK_TAX, AKT_TAX_LOW, AKT_TAX_HIGH,
         setDoubleDeduction, effectiveTaxLimit,
         monthlyReturnFactor, toRealValue,

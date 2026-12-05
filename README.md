@@ -16,7 +16,7 @@ The start page. Each key-figure card opens the page its number comes from (Formu
 
 ### Investering
 
-**ASK vs. Aktiedepot** — Compares a lump sum in a Danish stock savings account (*Aktiesparekonto*, flat 17% yearly tax on gains, 174.200 kr. deposit limit) against the same sum in a regular depot (*Aktiedepot*, 27%/42% progressive tax on realised gains, no limit). The depot side uses the tax-optimal realisation strategy described below. Supports paying the ASK tax from outside the account, the doubled 27% threshold for married couples, and inflation-adjusted ("today's purchasing power") display.
+**ASK vs. Aktiedepot** — Compares a lump sum in a Danish stock savings account (*Aktiesparekonto*, flat 17% yearly tax on gains, 174.200 kr. deposit limit in 2026 and 179.300 kr. in 2027) against the same sum in a regular depot (*Aktiedepot*, 27%/42% progressive tax on realised gains, no limit). The depot side uses the tax-optimal realisation strategy described below. Supports paying the ASK tax from outside the account, the doubled 27% threshold for married couples, and inflation-adjusted ("today's purchasing power") display.
 
 **Aktiedepot: fast + månedligt** — A regular depot with an optional starting amount plus a fixed monthly contribution, again with the optimal realisation strategy. Shows total invested, net profit and percentage gain.
 
@@ -26,11 +26,11 @@ The start page. Each key-figure card opens the page its number comes from (Formu
 
 **Porteføljetracker** — Log your portfolio's value, cash, trades, deposits and dividends over time. Charts value vs. cumulative deposits, monthly buys/sells, and total return. Import and export as CSV. The *Tilføj datapunkt* panel can be folded away to its heading, and the choice is remembered.
 
-**Skattegrænse** — Type in this year's numbers for your aktiedepot from your bank and see how close your aktieindkomst is to the 27 % limit (79.400 kr. in 2026, doubled for married couples), above which tax rises to 42 %. Aktieindkomst is realised gains minus losses, plus dividends and the year's gain on ETFs from the positive list (taxed on unrealised gains). Shows a progress bar, how much more gain you can realise at 27 %, and an estimated tax. The numbers are saved per tax year and included in the backup file. A simplified calculation; the annual tax statement is final.
+**Skattegrænse** — Type in this year's numbers for your aktiedepot from your bank and see how close your aktieindkomst is to the 27 % limit (79.400 kr. in 2026 and 89.600 kr. in 2027, doubled for married couples), above which tax rises to 42 %. Aktieindkomst is realised gains minus losses, plus dividends and the year's gain on ETFs from the positive list (taxed on unrealised gains). Shows a progress bar, how much more gain you can realise at 27 %, and an estimated tax. The numbers are saved per calendar year (January starts a new, empty year; last year's numbers stay saved) and included in the backup file. A simplified calculation; the annual tax statement is final.
 
 ### Bolig & lån
 
-**Hvor meget kan jeg låne?** — The highest home price you can buy given three limits: savings covering at least a 5% down payment plus purchase costs (2026 tinglysning fees included), your debt factor, and optionally a maximum monthly payment. Shows which limit binds and a full breakdown of loans and monthly payments after interest deduction.
+**Hvor meget kan jeg låne?** — The highest home price you can buy given three limits: savings covering at least a 5% down payment plus purchase costs (this year's tinglysning fees included), your debt factor, and optionally a maximum monthly payment. Shows which limit binds and a full breakdown of loans and monthly payments after interest deduction.
 
 **Køb eller leje?** — Year-by-year net worth when buying versus renting and investing the difference. Includes mortgage and bank loan, contribution fees, interest deduction, property tax, maintenance, price growth and selling costs.
 
@@ -92,7 +92,7 @@ All colours, spacing and radii are variables at the top of [`styles.css`](styles
 
 ## The optimal realisation strategy
 
-For a regular depot, gains are only taxed when realised — at 27% up to a yearly threshold (79.400 kr. in 2026) and 42% above it. "Harvesting" means selling and immediately re-buying up to that threshold each year, so the gain is taxed at 27% now rather than partly at 42% later. But harvesting early also means paying tax earlier and losing compounding on it.
+For a regular depot, gains are only taxed when realised — at 27% up to a yearly threshold (79.400 kr. in 2026, 89.600 kr. in 2027) and 42% above it. "Harvesting" means selling and immediately re-buying up to that threshold each year, so the gain is taxed at 27% now rather than partly at 42% later. But harvesting early also means paying tax earlier and losing compounding on it.
 
 Rather than assume earlier is always better, the tool tries every possible year to start harvesting and picks the one that produces the highest final value. It then reports how much that beats never selling until the last year.
 
@@ -226,7 +226,7 @@ Everything you enter stays in the browser's `localStorage` on your own device; t
 
 ## Assumptions and disclaimer
 
-- Tax rules reflect Danish law as of 2026: 17% flat ASK tax, 27%/42% progressive depot tax with a 79.400 kr. threshold, and a 174.200 kr. ASK deposit limit; 15.3% PAL tax; tinglysning of 1.850 kr. + 0.6% (deed) and 1.825 kr. + 1.25% (mortgage deeds); interest deduction of ~33% up to 50.000 kr. per adult and ~25% above. These figures are normally adjusted yearly and are **not** indexed in this tool.
+- Tax rules are kept per year in `TAX_RULES` at the top of `js/calc.js` (2026 and 2027, Danish law as enacted in December 2026), and the app picks the year from today's date, so the figures switch on 1 January without a new release. 2026: 17% flat ASK tax, 27%/42% progressive depot tax with a 79.400 kr. threshold, and a 174.200 kr. ASK deposit limit; 15.3% PAL tax; tinglysning of 1.850 kr. + 0.6% (deed) and 1.825 kr. + 1.25% (mortgage deeds); interest deduction of ~33% up to 50.000 kr. per adult and ~25% above. 2027: 89.600 kr. threshold, 179.300 kr. ASK limit, ratepension 70.700 kr., aldersopsparing 10.200 kr. (66.000 kr. with 7 years or less to folkepension); the rest unchanged. A year after the last one in the table keeps that year's figures, so a new row is needed each year. A page left open over New Year offers to reload.
 - All projections assume a constant annual return. Real markets do not move in a straight line.
 - The wealth comparison uses CEPOS's full table (one row per age, 18–90; 2024 data projected to 2026 levels, rounded to 1.000 kr.). Pension is counted after a notional 40% tax, as in CEPOS's figures, so the comparable net worth can be lower than the one shown in Formue. For curiosity only.
 - This is a personal-finance calculator, **not financial or tax advice**. Consult a professional before making investment decisions.
