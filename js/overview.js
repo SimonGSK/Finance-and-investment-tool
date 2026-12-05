@@ -63,7 +63,7 @@ function renderOverview(){
     renderOverviewSplit(figures);
     // Denne måned (expenses.js indlæses efter denne fil, men siden tegnes først, når alt er indlæst).
     if(typeof renderOverviewSpend === 'function') renderOverviewSpend();
-    renderOverviewNext({hasNetWorth, budgetSum, months});
+    renderOverviewNext({hasNetWorth, budgetSum, months, figures, hasPortfolio: ptHistory.length > 0});
 }
 
 /** Nettoformuen på det farvede hovedkort: det seneste tal og hvide søjler, der bliver stærkere mod i dag. */
@@ -326,13 +326,96 @@ function readHiddenSteps(){
     try{ return JSON.parse(localStorage.getItem(NEXT_STEPS_HIDDEN_KEY) || '{}') || {}; } catch(e){ return {}; }
 }
 
+const SKAT_LINKS = {
+    annual: 'https://skat.dk/borger/aarsopgoerelse',
+    preliminary: 'https://skat.dk/borger/forskudsopgoerelse'
+};
+
+/** Lille kalender til mærket på en kalenderpåmindelse. */
+function calendarIconSvg(){
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+    Object.entries({viewBox:'0 0 16 16', fill:'none', stroke:'currentColor', 'stroke-width':1.6, 'stroke-linecap':'round', 'aria-hidden':'true'})
+        .forEach(([k, v]) => svg.setAttribute(k, v));
+    const rect = document.createElementNS(NS, 'rect');
+    Object.entries({x:2, y:3, width:12, height:11, rx:2.2}).forEach(([k, v]) => rect.setAttribute(k, v));
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', 'M2 6.5h12M5.5 1.6v2.6M10.5 1.6v2.6');
+    svg.append(rect, path);
+    return svg;
+}
+
+/**
+ * Kalenderpåmindelserne (calendarReminders i calc.js) som skridt: et mærke med fristen, en
+ * kort tekst med årets tal fra calc.js og én knap. Ordlyden er generel viden ("Mange …"), ikke råd.
+ * Hvilke der vises, afhænger af brugerens tal: aktier (Formue, Portefølje eller Skattegrænse),
+ * pension på Formue, og om man er i gang med appen.
+ * @returns {{key:string, text:(string|Node)[], when:string, label:string, action?:Function, href?:string}[]}
+ */
+function calendarSteps({figures, hasPortfolio, engaged, today = todayIso()}){
+    const tracker = typeof loadTaxTracker === 'function' ? loadTaxTracker() : {};
+    const trackerYear = y => { const d = tracker.years?.[y]; return d && Object.keys(d).length ? d : null; };
+    const income = d => taxLimitStatus({...d, married: !!tracker.married});
+    // Skattegrænse gemmer tallene under kalenderåret (PAGE_YEAR), ligesom påmindelserne regner med det.
+    const thisYear = trackerYear(Number(today.slice(0, 4)));
+    const stocks = figures.netCatAktier > 0 || hasPortfolio || !!thisYear;
+    const pension = figures.netCatPension > 0;
+    const kr = n => `${DK.format(n)} kr.`;
+    const strong = text => el('strong', {textContent: text});
+    const dayMonth = iso => new Date(iso + 'T00:00:00').toLocaleDateString('da-DK', {day: 'numeric', month: 'long'});
+    const openAccounts = () => showLearnSection(1, 'guideAccounts');
+
+    return calendarReminders({today, taxYear: TAX_YEAR, stocks, pension, engaged, taxRoom: thisYear ? income(thisYear).room : null}).map(r => {
+        const step = {key: r.key};
+        const rulesAreThisYear = TAX_YEAR === r.year;
+        if(r.id === 'realize'){
+            const limit = tracker.married ? TAX_LIMIT_27 * 2 : TAX_LIMIT_27;
+            Object.assign(step, {when: 'Inden nytår', label: 'Åbn Skattegrænse', action: () => showTool(7),
+                text: thisYear
+                    ? ['Du har ', strong(kr(income(thisYear).room)), ` plads til ${pctNumber(AKT_TAX_LOW)} % i ${r.year}. Mange realiserer gevinst op til grænsen, før året slutter.`]
+                    : [`Aktieindkomst op til ${kr(limit)} beskattes med ${pctNumber(AKT_TAX_LOW)} % i ${r.year}. Mange tjekker før nytår, om de vil realisere gevinst.`]});
+        } else if(r.id === 'pension'){
+            Object.assign(step, {when: 'Inden 31. december', label: 'Se grænserne', action: openAccounts,
+                text: [`Indbetalinger til privat ratepension tæller i det år, banken bogfører dem${rulesAreThisYear ? ` – op til ${kr(PENSION_LIMITS.ratepension)} i ${r.year}` : ''}. Mange banker har en tidligere frist.`]});
+        } else if(r.id === 'preliminary'){
+            Object.assign(step, {when: 'Klar i TastSelv', label: 'Åbn skat.dk', href: SKAT_LINKS.preliminary,
+                text: [`Forskudsopgørelsen for ${r.forYear} er klar. Mange tjekker løn, fradrag og pension, så skatten passer fra januar.`]});
+        } else if(r.id === 'newRules'){
+            // "Hævet til", når sidste års loft står i tabellen over satser og var lavere.
+            const before = typeof TAX_RULES !== 'undefined' ? TAX_RULES[r.year - 1] : null;
+            const raised = before && before.askDepositLimit < ASK_DEPOSIT_LIMIT;
+            Object.assign(step, {when: `Nyt i ${r.year}`, label: 'Se satserne', action: openAccounts,
+                text: stocks
+                    ? [`${raised ? `ASK-loftet er hævet til ${kr(ASK_DEPOSIT_LIMIT)}` : `ASK-loftet er ${kr(ASK_DEPOSIT_LIMIT)} i ${r.year}.`} Hvad du kan indskyde i år, regnes ud fra kontoens værdi 31. december.`]
+                    : [`Loftet for fradrag på ratepension er ${kr(PENSION_LIMITS.ratepension)} i ${r.year}. Det gælder både det, du selv indbetaler, og det, der går via arbejdsgiveren.`]});
+        } else if(r.id === 'annual'){
+            // Har man brugt Skattegrænse sidste år, står tallet ved siden af årsopgørelsen.
+            const last = trackerYear(r.forYear), amount = last ? income(last).amount : 0;
+            Object.assign(step, {when: `Frist ${dayMonth(r.deadline)}`, label: 'Åbn skat.dk', href: SKAT_LINKS.annual,
+                text: [`Årsopgørelsen for ${r.forYear} er klar. Mange tjekker aktier, fradrag og pension.`,
+                    // kr() slutter med "kr.", så sætningen får ikke et punktum mere.
+                    ...(amount > 0 ? [' I Skattegrænse står din aktieindkomst til ', strong(kr(amount))]
+                        : amount < 0 ? [' I Skattegrænse står du med et tab på ', strong(kr(-amount))] : [])]});
+        } else if(r.id === 'annualDeadline'){
+            const what = `rette årsopgørelsen for ${r.forYear}`;
+            Object.assign(step, {when: `Frist ${dayMonth(r.deadline)}`, label: 'Åbn skat.dk', href: SKAT_LINKS.annual,
+                text: [r.daysLeft === 0 ? `I dag er sidste dag for at ${what}.`
+                    : r.daysLeft === 1 ? `I morgen lukker fristen for at ${what}.`
+                    : `Om ${r.daysLeft} dage lukker fristen for at ${what}.`]});
+        }
+        return step;
+    });
+}
+
 /**
  * "Næste skridt": højst fire konkrete ting at gøre nu, vigtigste først. Skridt forsvinder af
  * sig selv, når de er gjort, og kan skjules med ×. Hvor længe afhænger af skridtet: månedens
  * status kommer igen næste måned, backup efter 30 dage, nødopsparingen efter 90 dage, og
- * "kom i gang"-skridtene (formue, budget, mål) bliver væk. Er der intet tilbage, skjules kortet.
+ * "kom i gang"-skridtene (formue, budget, mål) bliver væk. Kalenderpåmindelserne (frister for
+ * skat og pension) står efter månedens status og skjules resten af året.
+ * Er der intet tilbage, skjules kortet.
  */
-function renderOverviewNext({hasNetWorth, budgetSum, months}){
+function renderOverviewNext(state){
+    const {hasNetWorth, budgetSum, months, figures, hasPortfolio} = state;
     const steps = [];
     const add = (key, hideFor, text, label, action) => steps.push({key, hideFor, text, label, action});
     if(typeof monthlyReminderState !== 'undefined' && (monthlyReminderState?.due || monthlyReminderState?.snoozed)){
@@ -340,6 +423,9 @@ function renderOverviewNext({hasNetWorth, budgetSum, months}){
         // Skjules for denne måned: nøglen indeholder måneden, så næste måned er et nyt skridt.
         add(`status:${monthlyReminderState.month}`, 'forever', `Gem dine tal for ${month}.`, 'Gem status', () => openMonthlyStatusFromReminder());
     }
+    // Nøglen indeholder året, så "forever" betyder resten af året.
+    const engaged = hasNetWorth || budgetSum > 0 || hasUserData();
+    calendarSteps({figures, hasPortfolio, engaged}).forEach(step => steps.push({...step, hideFor: 'forever'}));
     if(!hasNetWorth) add('formue', 'forever', 'Skriv dine aktiver og din gæld ind.', 'Udfyld formue', () => showSection('formue'));
     if(budgetSum <= 0) add('budget', 'forever', 'Byg dit budget – så kan resten af siden regne med dine udgifter.', 'Byg budget', () => showSection('budget'));
     if(months !== null && months < 3) add('buffer', 90, 'Din nødopsparing dækker under 3 måneders udgifter.', 'Se nødopsparing', () => showSection('formue'));
@@ -353,18 +439,32 @@ function renderOverviewNext({hasNetWorth, budgetSum, months}){
         const before = readHiddenSteps();
         const next = {...before, [step.key]: step.hideFor === 'forever' ? Number.MAX_SAFE_INTEGER : Date.now() + step.hideFor * DAY_MS};
         try{ localStorage.setItem(NEXT_STEPS_HIDDEN_KEY, JSON.stringify(next)); } catch(e){}
-        renderOverviewNext({hasNetWorth, budgetSum, months});
-        notify('Skridtet er skjult.', {actionLabel: 'Fortryd', onAction: () => {
+        renderOverviewNext(state);
+        notify(step.when ? 'Påmindelsen er skjult resten af året.' : 'Skridtet er skjult.', {actionLabel: 'Fortryd', onAction: () => {
             try{ localStorage.setItem(NEXT_STEPS_HIDDEN_KEY, JSON.stringify(before)); } catch(e){}
-            renderOverviewNext({hasNetWorth, budgetSum, months});
+            renderOverviewNext(state);
         }});
     };
     document.getElementById('ovNextPanel').hidden = !visible.length;
-    document.getElementById('ovNext').replaceChildren(...visible.map(step => el('li', {attrs: {'data-step': step.key}}, [
-        el('span', {className: 'ov-next-text', textContent: step.text}),
-        el('button', {className: 'btn btn-secondary btn-sm', type: 'button', textContent: step.label, onclick: step.action}),
-        el('button', {className: 'ov-next-hide', type: 'button', textContent: '×', attrs: {'aria-label': `Skjul: ${step.text}`, title: 'Skjul'}, onclick: () => hide(step)})
-    ])));
+    document.getElementById('ovNext').replaceChildren(...visible.map(step => {
+        // Kalenderpåmindelser har et mærke med fristen over teksten, og teksten kan have et fremhævet beløb.
+        const text = step.when
+            ? el('span', {className: 'ov-next-text'}, [
+                el('span', {className: 'ov-next-when'}, [calendarIconSvg(), step.when]),
+                el('span', {className: 'ov-next-body'}, step.text)])
+            : el('span', {className: 'ov-next-text', textContent: step.text});
+        const plain = step.when ? text.lastChild.textContent : step.text;
+        // Et link til skat.dk åbner i en ny fane; resten er knapper i appen.
+        const action = step.href
+            ? el('a', {className: 'btn btn-secondary btn-sm', href: step.href, target: '_blank', rel: 'noopener',
+                attrs: {'aria-label': `${step.label} (åbner i en ny fane)`}}, [step.label, el('span', {className: 'ov-next-ext', textContent: '↗', attrs: {'aria-hidden': 'true'}})])
+            : el('button', {className: 'btn btn-secondary btn-sm', type: 'button', textContent: step.label, onclick: step.action});
+        return el('li', {className: step.when ? 'is-calendar' : '', attrs: {'data-step': step.key}}, [
+            text,
+            action,
+            el('button', {className: 'ov-next-hide', type: 'button', textContent: '×', attrs: {'aria-label': `Skjul: ${plain}`, title: 'Skjul'}, onclick: () => hide(step)})
+        ]);
+    }));
     applyOverviewLayout();   // et tomt "Næste skridt" kan efterlade en tom kolonne
 }
 
