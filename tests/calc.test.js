@@ -1528,3 +1528,69 @@ describe('synkronisering: udgifter flettes på id', () => {
         assert.equal(fileCoversLocalData({result:local, incoming, localTimes:times, keys, idKeys}), false);
     });
 });
+
+describe('kalenderpåmindelser i Næste skridt', () => {
+    const ids = (today, extra = {}) => calc.calendarReminders({today, taxYear: Number(today.slice(0, 4)), engaged: true, ...extra}).map(r => r.id);
+
+    test('december: realisering og pension kun med aktier/pension, forskudsopgørelsen for alle i gang', () => {
+        assert.deepEqual(ids('2026-12-05', {stocks: true, pension: true}), ['realize', 'pension', 'preliminary']);
+        assert.deepEqual(ids('2026-12-05'), ['preliminary']);
+        assert.deepEqual(ids('2026-12-31', {stocks: true}), ['realize', 'preliminary']);
+        // Ingen plads tilbage ifølge Skattegrænse: intet om realisering. Ukendt plads (null) viser den.
+        assert.deepEqual(ids('2026-12-05', {stocks: true, taxRoom: 0}), ['preliminary']);
+        assert.deepEqual(ids('2026-12-05', {stocks: true, taxRoom: 23400}), ['realize', 'preliminary']);
+        // Satserne er ikke årets (fx 2026-tal i december 2027): ingen realisering med forkert grænse.
+        assert.deepEqual(calc.calendarReminders({today: '2027-12-05', taxYear: 2026, stocks: true, engaged: true}).map(r => r.id), ['preliminary']);
+    });
+
+    test('forskudsopgørelsen vises fra den åbner (24. nov. 2026) til nytår, og kun når man er i gang', () => {
+        assert.deepEqual(ids('2026-11-23'), []);
+        const [prelim] = calc.calendarReminders({today: '2026-11-24', taxYear: 2026, engaged: true});
+        assert.equal(prelim.id, 'preliminary');
+        assert.equal(prelim.forYear, 2027);
+        assert.deepEqual(calc.calendarReminders({today: '2026-11-30', taxYear: 2026}), []);
+        assert.deepEqual(ids('2027-01-02'), []);
+    });
+
+    test('januar: nye grænser, når satserne er for det nye år og man har aktier eller pension', () => {
+        assert.deepEqual(ids('2027-01-06', {stocks: true}), ['newRules']);
+        assert.deepEqual(ids('2027-01-31', {pension: true}), ['newRules']);
+        assert.deepEqual(ids('2027-02-01', {stocks: true}), []);
+        assert.deepEqual(ids('2027-01-06'), []);
+        assert.deepEqual(calc.calendarReminders({today: '2027-01-06', taxYear: 2026, stocks: true}).map(r => r.id), []);
+    });
+
+    test('årsopgørelsen: klar fra marts, så fristen de sidste to uger', () => {
+        // 2027 står ikke i TAX_DATES: de sædvanlige datoer (25. marts, 1. maj).
+        assert.deepEqual(ids('2027-03-24'), []);
+        const [annual] = calc.calendarReminders({today: '2027-03-25', taxYear: 2027, engaged: true});
+        assert.deepEqual(annual, {id: 'annual', key: 'cal:annual:2027', year: 2027, forYear: 2026, deadline: '2027-05-01'});
+        assert.deepEqual(ids('2027-04-16'), ['annual']);
+        const [deadline] = calc.calendarReminders({today: '2027-04-20', taxYear: 2027, engaged: true});
+        assert.equal(deadline.id, 'annualDeadline');
+        assert.equal(deadline.daysLeft, 11);
+        assert.deepEqual(ids('2027-05-01'), ['annualDeadline']);
+        assert.deepEqual(ids('2027-05-02'), []);
+        assert.deepEqual(calc.calendarReminders({today: '2027-03-30', taxYear: 2027}), []);
+    });
+
+    test('et år i TAX_DATES bruger Skattestyrelsens egne datoer (2026: 23. marts og 20. maj)', () => {
+        assert.deepEqual(calc.taxDates(2026), {annualReady: '2026-03-23', annualDeadline: '2026-05-20', preliminaryReady: '2026-11-24'});
+        assert.deepEqual(ids('2026-03-22'), []);
+        assert.deepEqual(ids('2026-03-23'), ['annual']);
+        assert.deepEqual(ids('2026-05-06'), ['annualDeadline']);
+        assert.deepEqual(ids('2026-05-20'), ['annualDeadline']);
+    });
+
+    test('nøglen indeholder året, så × kun skjuler påmindelsen i år', () => {
+        const key = today => calc.calendarReminders({today, taxYear: Number(today.slice(0, 4)), stocks: true})[0].key;
+        assert.equal(key('2026-12-05'), 'cal:realize:2026');
+        assert.equal(key('2027-12-05'), 'cal:realize:2027');
+    });
+
+    test('ingen påmindelser midt på året', () => {
+        for(const today of ['2026-06-15', '2026-08-01', '2026-10-15', '2027-02-15', '2027-07-01']){
+            assert.deepEqual(ids(today, {stocks: true, pension: true}), [], today);
+        }
+    });
+});

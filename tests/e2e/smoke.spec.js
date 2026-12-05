@@ -2948,6 +2948,8 @@ test('Tilpas oversigt er et lille symbol i topbjælken ved øjet, og "?", Progno
 });
 
 test('Næste skridt: hvert skridt kan skjules (med fortryd), og uden skridt er kortet væk', async ({ page }) => {
+    // En dato uden kalenderpåmindelser (frister for skat og pension), så kun de faste skridt står der.
+    await page.clock.setFixedTime(new Date('2026-10-15T12:00:00'));
     await page.goto('/index.html');
     const panel = page.locator('#ovNextPanel');
     const steps = panel.locator('#ovNext li');
@@ -2983,6 +2985,127 @@ test('Næste skridt: hvert skridt kan skjules (med fortryd), og uden skridt er k
     await expect(page.locator('#ovNextPanel')).toBeHidden();
     const until = await page.evaluate(() => JSON.parse(localStorage.getItem('nextStepsHidden')).backup - Date.now());
     expect(Math.round(until / 86400000)).toBe(30);
+});
+
+/**
+ * Gemmer tal, så "Næste skridt" kun har kalenderpåmindelser: formue med aktier og pension,
+ * budget, et mål, en ny backup og ingen påmindelse om månedsstatus.
+ * @param {{aktier?:number, pension?:number, tax?:Object}} [opts] tax = Skattegrænses tal pr. år
+ */
+async function seedForCalendar(page, {aktier = 250000, pension = 200000, tax = null} = {}){
+    await page.evaluate(([aktier, pension, tax]) => {
+        localStorage.setItem('netWorthHistory', JSON.stringify([{date: '2026-11-30', value: 60000 + aktier + pension, liquid: 60000 + aktier,
+            netCatKontanter: 60000, netCatAktier: aktier, netCatPension: pension, netCatFrivaerdi: 0, netCatAndet: 0, debt: 0}]));
+        localStorage.setItem('budgetItems', JSON.stringify({catBolig: [{label: 'Husleje', amount: 5000}]}));
+        localStorage.setItem('netWorthGoals', JSON.stringify([{id: 'g', name: 'Mål', metric: 'value', target: 2000000, deadline: null}]));
+        localStorage.setItem('monthlyReminderOff', '1');
+        localStorage.setItem('lastBackupAt', String(Date.now()));
+        if(tax) localStorage.setItem('taxTracker', JSON.stringify({married: false, years: tax}));
+        else localStorage.removeItem('taxTracker');
+    }, [aktier, pension, tax]);
+    await page.reload();
+}
+
+test('Næste skridt i december: aktieindkomsten, pension og forskudsopgørelsen – og × skjuler resten af året', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-05T12:00:00'));
+    await page.goto('/index.html');
+    const steps = page.locator('#ovNext li');
+    // En ny bruger uden tal får kun "kom i gang"-skridtene, ingen frister.
+    await expect(page.locator('#ovNext li.is-calendar')).toHaveCount(0);
+
+    await seedForCalendar(page, {tax: {2026: {realizedGains: 56000}}});
+    await expect(steps).toHaveCount(3);
+    await expect(steps.locator('.ov-next-when')).toHaveText(['Inden nytår', 'Inden 31. december', 'Klar i TastSelv']);
+    await expect(steps.nth(0)).toContainText('Du har 23.400 kr. plads til 27 % i 2026. Mange realiserer gevinst op til grænsen, før året slutter.');
+    await expect(steps.nth(1)).toContainText('Indbetalinger til privat ratepension tæller i det år, banken bogfører dem – op til 68.700 kr. i 2026.');
+    await expect(steps.nth(2)).toContainText('Forskudsopgørelsen for 2027 er klar.');
+    const link = steps.nth(2).getByRole('link', { name: 'Åbn skat.dk (åbner i en ny fane)' });
+    await expect(link).toHaveAttribute('href', 'https://skat.dk/borger/forskudsopgoerelse');
+    await expect(link).toHaveAttribute('target', '_blank');
+
+    // Knappen åbner Skattegrænse.
+    await steps.nth(0).getByRole('button', { name: 'Åbn Skattegrænse' }).click();
+    await expect(page.locator('#tool7')).toBeVisible();
+    await page.evaluate(() => showSection('overview'));
+
+    // Uden tal i Skattegrænse: grænsen fra calc.js. Uden aktier og pension: kun forskudsopgørelsen.
+    await seedForCalendar(page);
+    await expect(steps.nth(0)).toContainText('Aktieindkomst op til 79.400 kr. beskattes med 27 % i 2026. Mange tjekker før nytår, om de vil realisere gevinst.');
+    await seedForCalendar(page, {aktier: 0, pension: 0});
+    await expect(steps.locator('.ov-next-when')).toHaveText(['Klar i TastSelv']);
+    // Ingen plads tilbage til lav sats: intet om at realisere.
+    await seedForCalendar(page, {tax: {2026: {realizedGains: 90000}}});
+    await expect(steps.locator('.ov-next-when')).toHaveText(['Inden 31. december', 'Klar i TastSelv']);
+
+    // × skjuler pensionspåmindelsen resten af året; næste december kommer den igen.
+    await steps.nth(0).getByRole('button', { name: /^Skjul: Indbetalinger til privat ratepension/ }).click();
+    await expect(page.locator('.toast')).toContainText('Påmindelsen er skjult resten af året.');
+    await expect(steps.locator('.ov-next-when')).toHaveText(['Klar i TastSelv']);
+    expect(await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('nextStepsHidden'))))).toEqual(['cal:pension:2026']);
+    await page.reload();
+    await expect(steps.locator('.ov-next-when')).toHaveText(['Klar i TastSelv']);
+    await page.clock.setFixedTime(new Date('2027-12-05T12:00:00'));
+    await page.reload();
+    await expect(page.locator('#ovNext li[data-step="cal:pension:2027"]')).toContainText('Indbetalinger til privat ratepension');
+});
+
+test('Næste skridt i januar: årets nye ASK-loft, når calc.js har satserne for det nye år', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-01-06T12:00:00'));
+    await page.goto('/index.html');
+    await seedForCalendar(page);
+    // Påmindelsen kommer kun, når satserne i calc.js er for 2027 - ellers ville den vise sidste års tal.
+    const rules = await page.evaluate(() => ({is2027: TAX_YEAR === 2027, ask: DK.format(ASK_DEPOSIT_LIMIT)}));
+    const step = page.locator('#ovNext li[data-step="cal:newRules:2027"]');
+    if(!rules.is2027){
+        await expect(step).toHaveCount(0);
+        return;
+    }
+    await expect(step.locator('.ov-next-when')).toHaveText('Nyt i 2027');
+    await expect(step).toContainText(`ASK-loftet er hævet til ${rules.ask} kr. Hvad du kan indskyde i år, regnes ud fra kontoens værdi 31. december.`);
+    await step.getByRole('button', { name: 'Se satserne' }).click();
+    await expect(page.locator('#guideAccounts')).toHaveAttribute('open', '');
+});
+
+test('Næste skridt i marts og april: årsopgørelsen er klar, og så fristen 1. maj', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-03-26T12:00:00'));
+    await page.goto('/index.html');
+    await seedForCalendar(page, {tax: {2026: {realizedGains: 56000}}});
+    const steps = page.locator('#ovNext li');
+    await expect(steps).toHaveCount(1);
+    await expect(steps.locator('.ov-next-when')).toHaveText('Frist 1. maj');
+    await expect(steps).toContainText('Årsopgørelsen for 2026 er klar. Mange tjekker aktier, fradrag og pension. I Skattegrænse står din aktieindkomst til 56.000 kr.');
+    await expect(steps.getByRole('link', { name: /^Åbn skat\.dk/ })).toHaveAttribute('href', 'https://skat.dk/borger/aarsopgoerelse');
+
+    // De sidste to uger: fristen tæller ned.
+    await page.clock.setFixedTime(new Date('2027-04-20T12:00:00'));
+    await page.reload();
+    await expect(steps).toHaveCount(1);
+    await expect(steps.locator('.ov-next-when')).toHaveText('Frist 1. maj');
+    await expect(steps).toContainText('Om 11 dage lukker fristen for at rette årsopgørelsen for 2026.');
+
+    // Efter fristen og midt på året: ingen påmindelser.
+    for(const day of ['2027-05-02', '2027-08-15']){
+        await page.clock.setFixedTime(new Date(day + 'T12:00:00'));
+        await page.reload();
+        await expect(page.locator('#ovNext li.is-calendar')).toHaveCount(0);
+    }
+});
+
+test('Næste skridt: kalenderpåmindelserne passer på skærmen, og × står ved mærket @mobil', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-05T12:00:00'));
+    await page.goto('/index.html');
+    await seedForCalendar(page, {tax: {2026: {realizedGains: 56000}}});
+    const items = page.locator('#ovNext li.is-calendar');
+    await expect(items).toHaveCount(3);
+    for(const item of await items.all()){
+        const boxes = await item.evaluate(li => {
+            const r = n => n.getBoundingClientRect();
+            const when = r(li.querySelector('.ov-next-when')), hide = r(li.querySelector('.ov-next-hide')), panel = r(li.closest('.panel'));
+            return {overlap: when.right > hide.left && when.top < hide.bottom && hide.top < when.bottom,
+                inside: r(li).right <= panel.right + 0.5 && hide.right <= panel.right + 0.5, overflow: li.scrollWidth > li.clientWidth + 1};
+        });
+        expect(boxes).toEqual({overlap: false, inside: true, overflow: false});
+    }
 });
 
 test('Oversigt: kortene åbner deres side, og en søjle vælges med ét tryk og åbner måneden med det næste @mobil', async ({ page }) => {

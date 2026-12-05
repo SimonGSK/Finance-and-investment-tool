@@ -2541,6 +2541,22 @@ body[data-section="overview"] .app-header-actions .customize-btn{ display:grid; 
     /* Teksten og knappen står under hinanden: × står øverst ved teksten. */
     .ov-next li .ov-next-hide{ top:8px; transform:none; }
 }
+/* Kalenderpåmindelser (frister for skat og pension): et guldmærke med fristen over teksten.
+   Teksten er længere end de andre skridt, så knappen står under den i alle bredder
+   (på en computer står kortet i en smal kolonne), og × står ved mærket. */
+.ov-next li.is-calendar{ flex-direction:column; align-items:flex-start; gap:var(--s2); padding-top:14px; padding-bottom:14px; }
+.ov-next li.is-calendar .ov-next-hide{ top:12px; transform:none; }
+.ov-next li.is-calendar .ov-next-text{ display:flex; flex-direction:column; align-items:flex-start; }
+.ov-next-when{
+    display:inline-flex; align-items:center; gap:5px; margin:0 0 6px; padding:2px 9px 2px 7px;
+    border-radius:var(--r-pill); font-size:12px; font-weight:650; letter-spacing:0.02em; line-height:18px;
+    color:var(--warn-text); background:color-mix(in srgb, var(--ask) 14%, transparent);
+}
+.ov-next-when svg{ width:13px; height:13px; flex-shrink:0; }
+.ov-next-body{ color:var(--text); line-height:1.45; }
+.ov-next-body strong{ font-weight:650; }
+.ov-next a.btn{ text-decoration:none; }
+.ov-next-ext{ opacity:0.7; }
 
 /* ---- Oversigt: kortene åbner deres side, og en søjle i grafen kan vælges (overview*.js) ---- */
 button.stat-link{ display:block; position:relative; width:100%; font:inherit; color:inherit; text-align:left; cursor:pointer; }
