@@ -24,6 +24,16 @@ const SUGGESTED_FIXED_CATEGORIES = ['catBolig', 'catForsikring', 'catForbrug', '
 
 /** Den måned, "Denne måned" viser ('YYYY-MM'). */
 let spendMonth = monthOf(todayIso());
+/** Den måned, der var den aktuelle, da kortet sidst blev tegnet. */
+let spendCurrent = spendMonth;
+
+const DK_ORE = new Intl.NumberFormat('da-DK', {minimumFractionDigits:2, maximumFractionDigits:2});
+
+/** Én udgifts beløb: hele kroner som "3.500", med øre som "12,50". Summerne vises i hele kroner. */
+function expenseKr(amount){
+    const n = Number(amount) || 0;
+    return Number.isInteger(n) ? DK.format(n) : DK_ORE.format(n);
+}
 
 /** @returns {{id:string, date:string, cat:string, amount:number, note?:string}[]} */
 function loadExpenses(){
@@ -116,7 +126,7 @@ function fixedTag(){
  * @param {string} [month] med måneden i teksten ("680 kr. tilbage i december")
  * @returns {{bar:HTMLElement, note:HTMLElement, isOver:boolean}}
  */
-function budgetUseParts(use, month){
+function budgetUseParts(use, month, unknown = use.unknown){
     const isOver = use.state === 'over' || use.state === 'nobudget';
     const width = use.share === null ? (use.spent > 0 ? 100 : 0) : Math.min(100, use.share * 100);
     const fixedWidth = use.fixed > 0 && use.spent > 0 ? width * Math.min(1, use.fixed / use.spent) : 0;
@@ -125,11 +135,14 @@ function budgetUseParts(use, month){
         ? [fill(fixedWidth, ' is-fixed'), ...(width - fixedWidth > 0.05 ? [fill(width - fixedWidth, '')] : [])]
         : [fill(width, '')]);
     const inMonth = month ? ` i ${monthName(month)}` : '';
+    // Regnet i hele kroner, som tallene vises, så "brugt" og "tilbage" altid giver budgettet.
+    const left = Math.round(use.budget) - Math.round(use.spent);
     const note = el('span', {className:'spend-note'},
-        use.state === 'over' ? [warningIcon(), `${DK.format(-use.left)} kr. over budget`]
+        unknown ? [warningIcon(), month ? 'Kategorien er slettet. Tryk på en udgift for at flytte den.' : 'Kategorien er slettet. Tryk for at flytte udgifterne.']
+        : use.state === 'over' ? [warningIcon(), `${DK.format(-left)} kr. over budget`]
         : use.state === 'nobudget' ? [warningIcon(), 'Intet budget i kategorien']
         : use.state === 'full' ? ['Hele budgettet er brugt']
-        : use.budget > 0 ? [`${DK.format(use.left)} kr. tilbage${inMonth} · ${Math.round(use.share * 100)} %`]
+        : use.budget > 0 ? [`${DK.format(left)} kr. tilbage${inMonth} · ${Math.round(use.share * 100)} %`]
         : ['Intet budget i kategorien']);
     if(use.fixed > 0 && !month) note.append(` · heraf ${DK.format(use.fixed)} kr. fast`);
     return {bar, note, isOver};
@@ -196,6 +209,11 @@ function spentOfText(use){
  */
 function renderSpending(){
     const current = monthOf(todayIso());
+    // Står appen åben ind i en ny måned, følger "Denne måned" med - medmindre man selv har bladret væk.
+    if(current !== spendCurrent){
+        if(spendMonth === spendCurrent) spendMonth = current;
+        spendCurrent = current;
+    }
     syncFixed();
     const expenses = loadExpenses();
     const m = monthSpending({categories: getBudgetCategories(), items: loadBudgetItems(), expenses, month: spendMonth});
@@ -359,7 +377,7 @@ function openExpenseDialog({catId, date, expense, onChange} = {}){
         renderSpending();
         onChange?.();
         if(!expense){
-            notify(`${DK.format(value)} kr. er lagt i ${expenseCategory(saved.cat).label}.`, {actionLabel:'Fortryd', onAction: () => {
+            notify(`${expenseKr(value)} kr. er lagt i ${expenseCategory(saved.cat).label}.`, {actionLabel:'Fortryd', onAction: () => {
                 saveExpenses(loadExpenses().filter(e => e.id !== saved.id));
                 renderSpending();
                 onChange?.();
@@ -388,7 +406,7 @@ function deleteExpense(id, onChange){
     saveExpenses(list);
     renderSpending();
     onChange?.();
-    notify(`Udgiften på ${DK.format(removed.amount)} kr. er slettet.`, {actionLabel:'Fortryd', onAction: () => {
+    notify(`Udgiften på ${expenseKr(removed.amount)} kr. er slettet.`, {actionLabel:'Fortryd', onAction: () => {
         const again = loadExpenses();
         if(again.some(e => e.id === removed.id)) return;
         again.splice(Math.min(index, again.length), 0, removed);
@@ -413,7 +431,7 @@ function openCategoryMonthDialog(catId, month){
         const counted = list.filter(e => !e.skipped);
         const sum = rows => rows.reduce((total, e) => total + (parseFloat(e.amount) || 0), 0);
         const use = {...budgetUse(sum(counted), cat.unknown ? 0 : categoryTotal(loadBudgetItems(), catId)), fixed: sum(counted.filter(e => e.fixed))};
-        const {bar, note, isOver} = budgetUseParts(use, month);
+        const {bar, note, isOver} = budgetUseParts(use, month, cat.unknown);
         body.classList.toggle('is-over', isOver);
         body.replaceChildren(
             el('div', {className:'cat-month-head'}, [
@@ -426,20 +444,20 @@ function openCategoryMonthDialog(catId, month){
                     // En fast udgift: ingen ✕ (den kommer fra budgettet), men et tryk retter den eller springer den over.
                     ? el('li', {className:'expense-item' + (e.skipped ? ' is-skipped' : '')}, [
                         el('button', {className:'expense-edit', type:'button', attrs:{'aria-haspopup':'dialog',
-                            'aria-label':`Ret fast udgift: ${e.note || 'uden navn'}, ${e.skipped ? 'sprunget over' : DK.format(e.amount) + ' kr.'}`},
+                            'aria-label':`Ret fast udgift: ${e.note || 'uden navn'}, ${e.skipped ? 'sprunget over' : expenseKr(e.amount) + ' kr.'}`},
                             onclick: () => openFixedExpenseDialog(e, render)}, [
                             el('span', {className:'expense-date', textContent: expenseDay(e.date)}),
                             el('span', {className:'expense-text'}, [el('span', {className:'expense-text-name', textContent: e.note || 'Uden navn'}), fixedTag()]),
-                            el('span', {className:'expense-sum', textContent: e.skipped ? 'Sprunget over' : DK.format(e.amount) + ' kr.'})
+                            el('span', {className:'expense-sum', textContent: e.skipped ? 'Sprunget over' : expenseKr(e.amount) + ' kr.'})
                         ]),
                         el('span', {className:'icon-remove is-placeholder', attrs:{'aria-hidden':'true'}})
                     ])
                     : el('li', {className:'expense-item'}, [
-                    el('button', {className:'expense-edit', type:'button', attrs:{'aria-label':`Ret udgift: ${formatDanishDate(e.date)}, ${e.note || 'uden note'}, ${DK.format(e.amount)} kr.`},
+                    el('button', {className:'expense-edit', type:'button', attrs:{'aria-label':`Ret udgift: ${formatDanishDate(e.date)}, ${e.note || 'uden note'}, ${expenseKr(e.amount)} kr.`},
                         onclick: () => openExpenseDialog({expense:e, onChange: render})}, [
                         el('span', {className:'expense-date', textContent: expenseDay(e.date)}),
                         el('span', {className:'expense-text' + (e.note ? '' : ' is-empty'), textContent: e.note || 'Uden note'}),
-                        el('span', {className:'expense-sum', textContent: DK.format(e.amount) + ' kr.'})
+                        el('span', {className:'expense-sum', textContent: expenseKr(e.amount) + ' kr.'})
                     ]),
                     el('button', {className:'icon-remove', type:'button', textContent:'✕',
                         attrs:{'aria-label':`Slet udgift: ${formatDanishDate(e.date)}, ${e.note || 'uden note'}`},
@@ -534,7 +552,7 @@ function openFixedMonthDialog(month){
                 el('span', {className:'fixed-line-name', textContent: name}),
                 ...(sub ? [el('span', {className:'fixed-line-sub' + (e.edited ? ' is-changed' : ''), textContent: sub})] : [])
             ]),
-            el('span', {className:'fixed-line-sum', textContent: DK.format(e.amount) + ' kr.'}),
+            el('span', {className:'fixed-line-sum', textContent: expenseKr(e.amount) + ' kr.'}),
             el('span', {className:'fixed-line-go', textContent:'›', attrs:{'aria-hidden':'true'}})
         ]);
     }
@@ -777,3 +795,5 @@ function renderOverviewSpend(){
 })();
 
 renderSpending();
+// Når appen åbnes igen (fx næste dag på telefonen), tegnes kortet forfra, så måneden passer.
+document.addEventListener('visibilitychange', () => { if(!document.hidden) renderSpending(); });

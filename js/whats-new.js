@@ -12,6 +12,7 @@ const WHATS_NEW = [
         'Faste udgifter tæller med af sig selv: sæt flueben ved husleje, abonnementer og andre faste regninger i Budget, så skal du kun skrive det, der svinger, ind. "Denne måned" står nu også på Oversigt.'
     ]},
     {date: '2026-12-04', items: [
+        'Fundamental analyse har fået et afsnit om, hvad en aktie er værd – med en simpel model, du kan regne efter – og begge Lær-sider har nu kilder til videre læsning.',
         'Skriv dine udgifter ind i Budget: under "Denne måned" ser du for hver kategori, hvor meget af budgettet der er brugt – og tydeligt, når en kategori er over.'
     ]},
     {date: '2026-12-03', items: [

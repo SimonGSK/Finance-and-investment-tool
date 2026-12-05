@@ -5,6 +5,8 @@
  */
 
 const DK = new Intl.NumberFormat('da-DK', {maximumFractionDigits:0});
+// Med op til to decimaler, fx "= 12,5" under et regnestykke, der giver kroner og øre.
+const DK2 = new Intl.NumberFormat('da-DK', {maximumFractionDigits:2});
 
 // Aksetekster står altid vandret; er der ikke plads, springes nogle over. Skrå tekst
 // tager meget af højden fra små grafer på telefonen.
