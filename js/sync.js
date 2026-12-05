@@ -45,8 +45,12 @@ const SYNC_LABELS = {
         } catch(e){ /* tidsstemplet er kun en hjælp */ }
     };
     Storage.prototype.setItem = function(key, value){
-        if(loaded && this === window.localStorage && tracked.has(key) && this.getItem(key) !== String(value)) stamp(this)(key);
-        return setItem.call(this, key, value);
+        const changed = loaded && this === window.localStorage && tracked.has(key) && this.getItem(key) !== String(value);
+        if(changed) stamp(this)(key);
+        const result = setItem.call(this, key, value);
+        // Første gang der er data at miste, bedes browseren passe på dem (pwa.js).
+        if(changed && typeof requestPersistentStorage === 'function') requestPersistentStorage();
+        return result;
     };
     Storage.prototype.removeItem = function(key){
         if(loaded && this === window.localStorage && tracked.has(key) && this.getItem(key) !== null) stamp(this)(key);

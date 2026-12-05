@@ -1763,18 +1763,63 @@ function simulatePension(p){
 const DAY_MS = 24 * 60 * 60 * 1000;
 const BACKUP_REMIND_AFTER_DAYS = 30;
 const BACKUP_FIRST_REMIND_AFTER_DAYS = 7;
+// I en Safari-fane på iPhone og iPad: Safari sletter selv data fra sider, man ikke har brugt
+// i 7 dage (Intelligent Tracking Prevention). Apps på hjemmeskærmen er undtaget.
+const BACKUP_REMIND_SAFARI_DAYS = 7;
+
+/**
+ * iPhone eller iPad? En iPad, der beder om computerudgaven af siden, kalder sig "MacIntel", men har touch.
+ * @param {{userAgent:string, platform?:string, maxTouchPoints?:number}} env fra navigator
+ * @returns {boolean}
+ */
+function isIOSDevice(env){
+    return /iphone|ipad|ipod/i.test(env.userAgent) || (env.platform === 'MacIntel' && env.maxTouchPoints > 1);
+}
+
+/**
+ * Kører siden i Safari i en almindelig fane på iPhone eller iPad (ikke fra hjemmeskærmen)?
+ * Det er dér, Safari kan slette sidens data efter 7 dage uden brug. Chrome, Firefox, Edge og
+ * Google-appen på iOS har deres egne regler og tæller ikke med.
+ * @param {{userAgent:string, platform?:string, maxTouchPoints?:number, standalone?:boolean}} env
+ *   standalone = siden kører som app fra hjemmeskærmen
+ * @returns {boolean}
+ */
+function isIOSSafariTab(env){
+    return isIOSDevice(env) && !env.standalone && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA\//.test(env.userAgent);
+}
+
+/**
+ * Antal dage efter seneste backup, før der mindes om en ny.
+ * @param {boolean} safariTab se isIOSSafariTab
+ */
+function backupRemindDays(safariTab){
+    return safariTab ? BACKUP_REMIND_SAFARI_DAYS : BACKUP_REMIND_AFTER_DAYS;
+}
+
+/**
+ * Skal browseren bedes om at passe ekstra godt på sidens data (navigator.storage.persist())?
+ * Én gang, og igen kun hvis den sagde nej i en browserfane, og siden nu kører som installeret
+ * app: dér siger Safari og Chrome typisk ja.
+ * @param {{granted:boolean, installed:boolean}|null} saved svaret sidst (null = aldrig spurgt)
+ * @param {boolean} installed kører siden som installeret app nu?
+ */
+function shouldRequestPersist(saved, installed){
+    if(!saved) return true;
+    return !saved.granted && installed && !saved.installed;
+}
 
 /**
  * Skal brugeren mindes om at tage backup? Kun hvis der er data at miste, og
- * enten er seneste backup over 30 dage gammel, eller der aldrig er taget en
- * og dataene er over 7 dage gamle. En udsættelse ("påmind mig senere") respekteres.
- * @param {{hasData:boolean, now:number, lastBackupAt:number|null, firstDataAt:number|null, snoozedUntil:number|null}} s tidspunkter i ms
+ * enten er seneste backup over 30 dage gammel (7 i en Safari-fane på iPhone og iPad),
+ * eller der aldrig er taget en og dataene er over 7 dage gamle. En udsættelse
+ * ("påmind mig senere") respekteres.
+ * @param {{hasData:boolean, now:number, lastBackupAt:number|null, firstDataAt:number|null, snoozedUntil:number|null, remindAfterDays?:number}} s tidspunkter i ms
  * @returns {{due:boolean, daysSinceBackup:number|null}}
  */
 function backupReminderDue(s){
     const daysSinceBackup = s.lastBackupAt ? Math.floor((s.now - s.lastBackupAt) / DAY_MS) : null;
     if(!s.hasData || (s.snoozedUntil && s.now < s.snoozedUntil)) return {due:false, daysSinceBackup};
-    if(daysSinceBackup !== null) return {due: daysSinceBackup >= BACKUP_REMIND_AFTER_DAYS, daysSinceBackup};
+    if(daysSinceBackup !== null) return {due: daysSinceBackup >= (s.remindAfterDays ?? BACKUP_REMIND_AFTER_DAYS), daysSinceBackup};
     const dataAge = s.firstDataAt ? (s.now - s.firstDataAt) / DAY_MS : 0;
     return {due: dataAge >= BACKUP_FIRST_REMIND_AFTER_DAYS, daysSinceBackup};
 }
@@ -2515,6 +2560,7 @@ if(typeof module !== 'undefined' && module.exports){
         simulateBuyVsRent, simulateDebtPayoff,
         PAL_SKAT, PENSION_LIMITS, BOERNEOPSPARING, folkepensionAge, simulatePension,
         backupReminderDue, fileCoversLocalData, emergencyFundMonths, xirr, portfolioCashFlows,
+        BACKUP_REMIND_SAFARI_DAYS, isIOSDevice, isIOSSafariTab, backupRemindDays, shouldRequestPersist,
         monthlyTrend, goalProgress,
         gordonValue, impliedGrowth, valuationModel, priceRatios, quizScore
     };

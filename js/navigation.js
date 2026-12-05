@@ -234,7 +234,7 @@ function renderBackupStatus(){
         const days = Math.floor((Date.now() - last) / DAY_MS);
         const ago = days === 0 ? 'i dag' : days === 1 ? 'i går' : `${days} dage siden`;
         node.textContent = `Seneste backup: ${formatDanishDate(todayIso(new Date(last)))} (${ago})`;
-        node.classList.toggle('is-stale', days >= BACKUP_REMIND_AFTER_DAYS);
+        node.classList.toggle('is-stale', days >= backupRemindDays(isSafariTab()));
     }
     renderSettingsSummaries();
 }
@@ -243,18 +243,25 @@ function renderBackupStatus(){
 function checkBackupReminder(){
     const now = Date.now();
     const hasData = hasUserData();
+    // I Safari på iPhone og iPad kan dataene slettes efter 7 dage uden brug, så der mindes oftere.
+    const safari = isSafariTab();
     if(hasData && !readTimestamp('firstDataAt')) localStorage.setItem('firstDataAt', String(now));
     const {due, daysSinceBackup} = backupReminderDue({
         hasData, now,
         lastBackupAt: readTimestamp('lastBackupAt'),
         firstDataAt: readTimestamp('firstDataAt'),
-        snoozedUntil: readTimestamp('backupSnoozedUntil')
+        snoozedUntil: readTimestamp('backupSnoozedUntil'),
+        remindAfterDays: backupRemindDays(safari)
     });
     document.getElementById('backupBanner').hidden = !due;
     if(due){
         document.getElementById('backupBannerText').textContent = daysSinceBackup === null
-            ? 'Du har ikke taget en backup af dine data endnu. De findes kun i denne browser – download en backup, så du ikke mister dem.'
-            : `Det er ${daysSinceBackup} dage siden, du sidst tog en backup. Download en ny, så dine seneste tal også er sikret.`;
+            ? (safari
+                ? 'Du har ikke taget en backup af dine data endnu. I Safari kan dine tal blive slettet efter 7 dage uden brug – download en backup, eller læg appen på hjemmeskærmen.'
+                : 'Du har ikke taget en backup af dine data endnu. De findes kun i denne browser – download en backup, så du ikke mister dem.')
+            : (safari
+                ? `Det er ${daysSinceBackup} dage siden, du sidst tog en backup. I Safari kan dine tal blive slettet efter 7 dage uden brug, så tag en ny – eller læg appen på hjemmeskærmen.`
+                : `Det er ${daysSinceBackup} dage siden, du sidst tog en backup. Download en ny, så dine seneste tal også er sikret.`);
     }
 }
 
@@ -362,7 +369,7 @@ function renderSettingsSummaries(){
     const days = last ? Math.floor((Date.now() - last) / DAY_MS) : null;
     set('settingsDataState', days === null ? (hasUserData() ? 'Ingen backup' : '')
         : days === 0 ? 'Backup i dag' : days === 1 ? 'Backup i går' : `Backup for ${days} dage siden`,
-        hasUserData() && (days === null || days >= BACKUP_REMIND_AFTER_DAYS));
+        hasUserData() && (days === null || days >= backupRemindDays(isSafariTab())));
     set('settingsLockState', typeof readAppLock === 'function' && readAppLock() ? 'Til' : 'Fra');
 }
 
