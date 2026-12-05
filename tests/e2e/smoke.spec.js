@@ -3078,8 +3078,8 @@ test('Næste skridt i december: aktieindkomsten, pension og forskudsopgørelsen 
     await seedForCalendar(page, {tax: {2026: {realizedGains: 56000}}});
     await expect(steps).toHaveCount(3);
     await expect(steps.locator('.ov-next-when')).toHaveText(['Inden nytår', 'Inden 31. december', 'Klar i TastSelv']);
-    await expect(steps.nth(0)).toContainText('Du har 23.400 kr. plads til 27 % i 2026. Mange realiserer gevinst op til grænsen, før året slutter.');
-    await expect(steps.nth(1)).toContainText('Indbetalinger til privat ratepension tæller i det år, banken bogfører dem – op til 68.700 kr. i 2026.');
+    await expect(steps.nth(0).locator('.ov-next-body')).toHaveText('Du har 23.400 kr. plads til 27 % i 2026. Mange realiserer gevinst op til grænsen, før året slutter.');
+    await expect(steps.nth(1).locator('.ov-next-body')).toHaveText('Indbetalinger til privat ratepension tæller i det år, banken bogfører dem – op til 68.700 kr. i 2026. Mange banker har en tidligere frist.');
     await expect(steps.nth(2)).toContainText('Forskudsopgørelsen for 2027 er klar.');
     const link = steps.nth(2).getByRole('link', { name: 'Åbn skat.dk (åbner i en ny fane)' });
     await expect(link).toHaveAttribute('href', 'https://skat.dk/borger/forskudsopgoerelse');
@@ -3115,17 +3115,21 @@ test('Næste skridt i januar: årets nye ASK-loft, når calc.js har satserne for
     await page.clock.setFixedTime(new Date('2027-01-06T12:00:00'));
     await page.goto('/index.html');
     await seedForCalendar(page);
-    // Påmindelsen kommer kun, når satserne i calc.js er for 2027 - ellers ville den vise sidste års tal.
-    const rules = await page.evaluate(() => ({is2027: TAX_YEAR === 2027, ask: DK.format(ASK_DEPOSIT_LIMIT)}));
     const step = page.locator('#ovNext li[data-step="cal:newRules:2027"]');
-    if(!rules.is2027){
-        await expect(step).toHaveCount(0);
-        return;
-    }
     await expect(step.locator('.ov-next-when')).toHaveText('Nyt i 2027');
-    await expect(step).toContainText(`ASK-loftet er hævet til ${rules.ask} kr. Hvad du kan indskyde i år, regnes ud fra kontoens værdi 31. december.`);
+    await expect(step.locator('.ov-next-body')).toHaveText('ASK-loftet er hævet til 179.300 kr. Hvad du kan indskyde i år, regnes ud fra kontoens værdi 31. december.');
     await step.getByRole('button', { name: 'Se satserne' }).click();
     await expect(page.locator('#guideAccounts')).toHaveAttribute('open', '');
+
+    // Kun pension: loftet for ratepension i stedet.
+    await page.evaluate(() => showSection('overview'));
+    await seedForCalendar(page, {aktier: 0});
+    await expect(step.locator('.ov-next-body')).toHaveText('Loftet for fradrag på ratepension er 70.700 kr. i 2027. Det gælder både det, du selv indbetaler, og det, der går via arbejdsgiveren.');
+
+    // Et år, calc.js ikke har satser for (her 2040): ingen påmindelse med sidste års tal.
+    await page.clock.setFixedTime(new Date('2040-01-06T12:00:00'));
+    await page.reload();
+    await expect(page.locator('#ovNext li[data-step="cal:newRules:2040"]')).toHaveCount(0);
 });
 
 test('Næste skridt i marts og april: årsopgørelsen er klar, og så fristen 1. maj', async ({ page }) => {
@@ -3135,7 +3139,7 @@ test('Næste skridt i marts og april: årsopgørelsen er klar, og så fristen 1.
     const steps = page.locator('#ovNext li');
     await expect(steps).toHaveCount(1);
     await expect(steps.locator('.ov-next-when')).toHaveText('Frist 1. maj');
-    await expect(steps).toContainText('Årsopgørelsen for 2026 er klar. Mange tjekker aktier, fradrag og pension. I Skattegrænse står din aktieindkomst til 56.000 kr.');
+    await expect(steps.locator('.ov-next-body')).toHaveText('Årsopgørelsen for 2026 er klar. Mange tjekker aktier, fradrag og pension. I Skattegrænse står din aktieindkomst til 56.000 kr.');
     await expect(steps.getByRole('link', { name: /^Åbn skat\.dk/ })).toHaveAttribute('href', 'https://skat.dk/borger/aarsopgoerelse');
 
     // De sidste to uger: fristen tæller ned.

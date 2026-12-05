@@ -385,15 +385,16 @@ function calendarSteps({figures, hasPortfolio, engaged, today = todayIso()}){
             const raised = before && before.askDepositLimit < ASK_DEPOSIT_LIMIT;
             Object.assign(step, {when: `Nyt i ${r.year}`, label: 'Se satserne', action: openAccounts,
                 text: stocks
-                    ? [`ASK-loftet er ${raised ? 'hævet til ' : ''}${kr(ASK_DEPOSIT_LIMIT)}${raised ? '' : ` i ${r.year}`}. Hvad du kan indskyde i år, regnes ud fra kontoens værdi 31. december.`]
+                    ? [`${raised ? `ASK-loftet er hævet til ${kr(ASK_DEPOSIT_LIMIT)}` : `ASK-loftet er ${kr(ASK_DEPOSIT_LIMIT)} i ${r.year}.`} Hvad du kan indskyde i år, regnes ud fra kontoens værdi 31. december.`]
                     : [`Loftet for fradrag på ratepension er ${kr(PENSION_LIMITS.ratepension)} i ${r.year}. Det gælder både det, du selv indbetaler, og det, der går via arbejdsgiveren.`]});
         } else if(r.id === 'annual'){
             // Har man brugt Skattegrænse sidste år, står tallet ved siden af årsopgørelsen.
             const last = trackerYear(r.forYear), amount = last ? income(last).amount : 0;
             Object.assign(step, {when: `Frist ${dayMonth(r.deadline)}`, label: 'Åbn skat.dk', href: SKAT_LINKS.annual,
                 text: [`Årsopgørelsen for ${r.forYear} er klar. Mange tjekker aktier, fradrag og pension.`,
-                    ...(amount > 0 ? [' I Skattegrænse står din aktieindkomst til ', strong(kr(amount)), '.']
-                        : amount < 0 ? [' I Skattegrænse står du med et tab på ', strong(kr(-amount)), '.'] : [])]});
+                    // kr() slutter med "kr.", så sætningen får ikke et punktum mere.
+                    ...(amount > 0 ? [' I Skattegrænse står din aktieindkomst til ', strong(kr(amount))]
+                        : amount < 0 ? [' I Skattegrænse står du med et tab på ', strong(kr(-amount))] : [])]});
         } else if(r.id === 'annualDeadline'){
             const what = `rette årsopgørelsen for ${r.forYear}`;
             Object.assign(step, {when: `Frist ${dayMonth(r.deadline)}`, label: 'Åbn skat.dk', href: SKAT_LINKS.annual,
