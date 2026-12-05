@@ -2338,6 +2338,93 @@ function yearReviewYear(today, hiddenYear){
     return String(year) === String(hiddenYear) ? null : year;
 }
 
+// ==== Lær: værdimodellen og nøgletal, man kan regne på selv ====
+
+/**
+ * Gordons vækstmodel: hvad pengestrømme, der vokser med samme fart for altid, er værd i dag.
+ * Værdi = næste års pengestrøm ÷ (krævet afkast − vækst), hvor næste år = i år × (1 + vækst).
+ * (Berk og DeMarzo: Corporate Finance, kap. 9; Koller m.fl.: Valuation, om "continuing value".)
+ * @param {number} cashFlow sidste års frie pengestrømme
+ * @param {number} requiredReturn krævet afkast, fx 0.08
+ * @param {number} growth vækst om året for altid, fx 0.03
+ * @returns {number|null} null, hvis væksten ikke er lavere end det krævede afkast (så findes der ingen værdi)
+ */
+function gordonValue(cashFlow, requiredReturn, growth){
+    if(!(requiredReturn > growth)) return null;
+    return cashFlow * (1 + growth) / (requiredReturn - growth);
+}
+
+/**
+ * "Regn baglæns": den vækst for altid, der får Gordons model til at give præcis prisen.
+ * Løser pris = pengestrøm × (1 + g) ÷ (r − g) for g: g = (pris × r − pengestrøm) ÷ (pris + pengestrøm).
+ * Pris og pengestrøm skal være i samme enhed (fx begge for hele selskabet eller begge pr. aktie).
+ * @param {number} price
+ * @param {number} cashFlow sidste års frie pengestrømme
+ * @param {number} requiredReturn
+ * @returns {number|null} null, hvis pris eller pengestrøm ikke er positiv
+ */
+function impliedGrowth(price, cashFlow, requiredReturn){
+    if(!(price > 0) || !(cashFlow > 0)) return null;
+    return (price * requiredReturn - cashFlow) / (price + cashFlow);
+}
+
+/**
+ * Hele regnestykket i "Prøv selv" på Fundamental analyse: fra frie pengestrømme til værdi pr. aktie,
+ * sammenlignet med kursen. Pengestrømme og antal aktier i samme enhed (fx mio.), kursen i kr. pr. aktie.
+ * @param {{price:number|null, cashFlow:number|null, shares:number|null, requiredReturn:number, growth:number}} input
+ * @returns {{error:string}|{nextCashFlow:number, firmValue:number, perShare:number, vsPrice:number, impliedGrowth:number}}
+ *   error: 'missing' (et tal mangler), 'cashFlow' (pengestrømmen er 0 eller negativ), 'shares' / 'price' (skal være over 0),
+ *   'growth' (væksten er ikke lavere end det krævede afkast). vsPrice er værdien pr. aktie ÷ kursen − 1.
+ */
+function valuationModel({price, cashFlow, shares, requiredReturn, growth}){
+    if([price, cashFlow, shares].some(v => v === null || v === undefined || Number.isNaN(v))) return {error: 'missing'};
+    if(!(cashFlow > 0)) return {error: 'cashFlow'};
+    if(!(shares > 0)) return {error: 'shares'};
+    if(!(price > 0)) return {error: 'price'};
+    const firmValue = gordonValue(cashFlow, requiredReturn, growth);
+    if(firmValue === null) return {error: 'growth'};
+    const perShare = firmValue / shares;
+    return {
+        nextCashFlow: cashFlow * (1 + growth),
+        firmValue,
+        perShare,
+        vsPrice: perShare / price - 1,
+        impliedGrowth: impliedGrowth(price * shares, cashFlow, requiredReturn)
+    };
+}
+
+/**
+ * Prisnøgletal ud fra kurs, indtjening (EPS) og udbytte (DPS) pr. aktie. Et tal, der ikke giver
+ * mening (fx P/E ved underskud), er null.
+ * @param {number|null} price
+ * @param {number|null} eps
+ * @param {number|null} dps tomt felt = intet udbytte
+ * @returns {{pe:number|null, earningsYield:number|null, dividendYield:number|null, payout:number|null}}
+ */
+function priceRatios(price, eps, dps){
+    const hasPrice = price > 0;
+    const hasEps = typeof eps === 'number' && !Number.isNaN(eps);
+    const div = typeof dps === 'number' && !Number.isNaN(dps) ? dps : 0;
+    return {
+        pe: hasPrice && eps > 0 ? price / eps : null,
+        earningsYield: hasPrice && hasEps ? eps / price : null,
+        dividendYield: hasPrice && div >= 0 ? div / price : null,
+        payout: eps > 0 && div >= 0 ? div / eps : null
+    };
+}
+
+/**
+ * Hvor langt man er i en "Test dig selv": antal besvarede og rigtige.
+ * @param {(number|null)[]} answers det valgte svar pr. spørgsmål (null = ikke besvaret)
+ * @param {number[]} correct det rigtige svar pr. spørgsmål
+ * @returns {{answered:number, right:number, total:number, done:boolean}}
+ */
+function quizScore(answers, correct){
+    const answered = correct.filter((_, i) => answers[i] !== null && answers[i] !== undefined).length;
+    const right = correct.filter((c, i) => answers[i] === c).length;
+    return {answered, right, total: correct.length, done: answered === correct.length};
+}
+
 // Node-eksport, så tests kan importere funktionerne. Ignoreres i browseren.
 if(typeof module !== 'undefined' && module.exports){
     module.exports = {
@@ -2367,6 +2454,7 @@ if(typeof module !== 'undefined' && module.exports){
         simulateBuyVsRent, simulateDebtPayoff,
         PAL_SKAT, PENSION_LIMITS, BOERNEOPSPARING, folkepensionAge, simulatePension,
         backupReminderDue, fileCoversLocalData, emergencyFundMonths, xirr, portfolioCashFlows,
-        monthlyTrend, goalProgress
+        monthlyTrend, goalProgress,
+        gordonValue, impliedGrowth, valuationModel, priceRatios, quizScore
     };
 }

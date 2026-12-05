@@ -1033,7 +1033,7 @@ test('Tips & viden: afsnittene kan foldes ud, og nøgletallene står fra let til
     await page.goto('/index.html');
     await page.getByRole('button', { name: 'Tips & viden' }).click();
     const sections = page.locator('#learn1 .guide-section');
-    await expect(sections).toHaveCount(7);
+    await expect(sections).toHaveCount(8);   // syv afsnit og Test dig selv
     await expect(sections.first()).toHaveAttribute('open', '');
     await page.locator('#learn1 summary', { hasText: 'Nøgletal' }).click();
     const levels = await page.locator('.metric-list .level').allTextContents();
@@ -1055,13 +1055,13 @@ test('Lær: Fundamental og Teknisk analyse åbner fra menuen, og Tips & viden vi
     await expect(group).toHaveAttribute('aria-expanded', 'true');
     const sub = page.locator('#navSubLearn');
 
-    // Fundamental analyse: sidehovedet, ti afsnit med det første foldet ud, og noten om, at det ikke er rådgivning.
+    // Fundamental analyse: sidehovedet, ti afsnit og Test dig selv med det første foldet ud, og noten om, at det ikke er rådgivning.
     await sub.getByRole('button', { name: 'Fundamental analyse', exact: true }).click();
     await expect(page.locator('#pageEyebrow')).toHaveText('Lær');
     await expect(page.locator('#pageTitle')).toHaveText('Fundamental analyse');
     const fundamental = page.locator('#learn2');
     await expect(fundamental).toBeVisible();
-    await expect(fundamental.locator('.guide-section')).toHaveCount(10);
+    await expect(fundamental.locator('.guide-section')).toHaveCount(11);
     await expect(fundamental.locator('.guide-section').first()).toHaveAttribute('open', '');
     await expect(fundamental.locator('.learn-company')).toContainText('Eksempel A/S');
     await expect(fundamental.locator('.guide-disclaimer')).toContainText('ikke personlig rådgivning');
@@ -1070,16 +1070,16 @@ test('Lær: Fundamental og Teknisk analyse åbner fra menuen, og Tips & viden vi
 
     // Et link til et afsnit i Tips & viden åbner siden med afsnittet foldet ud.
     await fundamental.locator('summary', { hasText: 'Faldgruber' }).click();
-    await fundamental.getByRole('button', { name: 'Tips & viden › Nøgletal' }).click();
+    await fundamental.locator('#fundPitfalls').getByRole('button', { name: 'Tips & viden › Nøgletal' }).click();
     await expect(page.locator('#pageTitle')).toHaveText('Tips & viden');
     await expect(page.locator('#guideMetrics')).toHaveAttribute('open', '');
     await expect(page.locator('#learn1 .metric-list')).toBeInViewport();
 
-    // Teknisk analyse: otte afsnit, figurer med en tekst til skærmlæsere og noten om grænserne.
+    // Teknisk analyse: otte afsnit og Test dig selv, figurer med en tekst til skærmlæsere og noten om grænserne.
     await sub.getByRole('button', { name: 'Teknisk analyse', exact: true }).click();
     await expect(page.locator('#pageTitle')).toHaveText('Teknisk analyse');
     const technical = page.locator('#learn3');
-    await expect(technical.locator('.guide-section')).toHaveCount(8);
+    await expect(technical.locator('.guide-section')).toHaveCount(9);
     await technical.locator('summary', { hasText: 'Kursgrafer og lys' }).click();
     await expect(technical.getByRole('img', { name: /To lys/ })).toBeVisible();
     expect(await technical.locator('.learn-fig svg').evaluateAll(svgs => svgs.filter(svg => !svg.querySelector('title')?.textContent.trim()).length)).toBe(0);
@@ -1123,6 +1123,141 @@ test('Lær: et skjult Tips & viden fra før flytningen er stadig skjult', async 
         .toEqual(['Investering', 'Bolig & lån', 'Budget', 'Lær']);
 });
 
+test('Lær: Prøv selv regner værdien ud, mens man trækker, og kan regne baglæns – også på dine egne tal', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/index.html');
+    await page.evaluate(() => showLearnSection(2, 'fundModel'));
+    const box = page.locator('#valueTry');
+    await expect(box).toBeVisible();
+    // Eksempel A/S med 8 % og 3 %: det samme som udregningen i teksten.
+    await expect(box.locator('#valueResult')).toHaveText('28,84 kr.');
+    await expect(box.locator('#valueVsPrice')).toHaveText('Kursen er 28 kr. Modellens værdi ligger 3 % over.');
+    await expect(box.locator('#valueWorkings')).toContainText('144,2 ÷ (8 % − 3 %)');
+    await expect(box.locator('#valueImplied')).toContainText('svarer til 2,9 % vækst om året for altid, når du kræver 8 % i afkast');
+
+    // Skyderne kan bruges med tastaturet, og tallet ved siden af følger med.
+    await box.getByLabel('Krævet afkast').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    await expect(box.locator('#valueReturnOut')).toHaveText('9 %');
+    await expect(box.getByLabel('Krævet afkast')).toHaveAttribute('aria-valuetext', '9 %');
+    await expect(box.locator('#valueResult')).toHaveText('24,03 kr.');   // 144,2 ÷ 6 % ÷ 100
+    await expect(box.locator('#valueVsPrice')).toContainText('14 % under');
+    await box.getByLabel('Vækst om året for altid').fill('0');
+    await expect(box.locator('#valueResult')).toHaveText('15,56 kr.');   // 140 ÷ 9 % ÷ 100
+
+    // Dit eget selskab: felterne vises, og uden tal står der, hvad der mangler.
+    await box.getByRole('button', { name: 'Dit eget selskab' }).click();
+    await expect(box.getByRole('button', { name: 'Dit eget selskab' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(box.locator('#valueResult')).toHaveText('–');
+    await expect(box.locator('#valueVsPrice')).toContainText('Skriv kurs, frie pengestrømme og antal aktier');
+    await expect(box.locator('#valueImplied')).toBeHidden();
+    await box.getByLabel('Krævet afkast').fill('8');
+    await box.getByLabel('Vækst om året for altid').fill('2.5');
+    await box.getByLabel('Kurs').fill('150');
+    await box.getByLabel(/Frie pengestrømme/).fill('900');
+    await box.getByLabel('Antal aktier').fill('120');
+    await expect(box.locator('#valueResult')).toHaveText('139,77 kr.');   // 900 × 1,025 ÷ 5,5 % ÷ 120
+    await expect(box.locator('#valueVsPrice')).toContainText('7 % under');
+    await expect(box.locator('#valueImplied')).toContainText('2,9 %');
+    // Negative pengestrømme: modellen siger det i stedet for at vise et tal.
+    await box.getByLabel(/Frie pengestrømme/).fill('-20');
+    await expect(box.locator('#valueResult')).toHaveText('–');
+    await expect(box.locator('#valueVsPrice')).toContainText('positive frie pengestrømme');
+    // Tilbage til Eksempel A/S.
+    await box.getByRole('button', { name: 'Eksempel A/S' }).click();
+    await expect(box.getByLabel('Kurs')).toBeHidden();
+    await expect(box.locator('#valueResult')).toHaveText('26,09 kr.');   // 140 × 1,025 ÷ 5,5 % ÷ 100
+    expect(errors).toEqual([]);
+});
+
+test('Lær: Regn selv giver P/E og direkte afkast med forklaring, også ved underskud', async ({ page }) => {
+    await page.goto('/index.html');
+    await page.evaluate(() => showLearnSection(1, 'guideMetrics'));
+    const box = page.locator('#ratioTry');
+    const tile = name => box.locator(`[data-ratio="${name}"]`);
+    // Felterne starter med Eksempel A/S: 28 kr., 1,40 og 0,70.
+    await expect(tile('pe')).toContainText('20');
+    await expect(tile('pe')).toContainText('Du betaler 20 kr. for hver krone');
+    await expect(tile('earningsYield').locator('.ratio-num')).toHaveText('5 %');
+    await expect(tile('dividendYield').locator('.ratio-num')).toHaveText('2,5 %');
+    await expect(tile('payout').locator('.ratio-num')).toHaveText('50 %');
+    await expect(box.getByRole('button', { name: 'Sæt Eksempel A/S ind igen' })).toBeHidden();
+
+    // Et dansk tal med komma regnes med, mens man skriver.
+    await box.getByLabel(/Indtjening pr. aktie/).fill('2,80');
+    await expect(tile('pe').locator('.ratio-num')).toHaveText('10');
+    // Underskud: P/E og udbyttegrad giver ingen mening.
+    await box.getByLabel(/Indtjening pr. aktie/).fill('-1');
+    await expect(tile('pe').locator('.ratio-num')).toHaveText('–');
+    await expect(tile('pe')).toContainText('underskud');
+    await expect(tile('earningsYield').locator('.ratio-num')).toHaveText('−3,6 %');
+    await expect(tile('payout').locator('.ratio-num')).toHaveText('–');
+    // Mere udbytte end overskud: en advarsel.
+    await box.getByLabel(/Indtjening pr. aktie/).fill('0.5');
+    await expect(tile('payout')).toHaveClass(/is-warn/);
+    await expect(tile('payout')).toContainText('udbetaler mere, end det tjener');
+    // Intet udbytte.
+    await box.getByLabel(/Udbytte pr. aktie/).fill('');
+    await expect(tile('dividendYield')).toContainText('betaler ikke udbytte');
+    await box.getByRole('button', { name: 'Sæt Eksempel A/S ind igen' }).click();
+    await expect(tile('pe').locator('.ratio-num')).toHaveText('20');
+    await expect(box.getByRole('button', { name: 'Sæt Eksempel A/S ind igen' })).toBeHidden();
+});
+
+test('Lær: Test dig selv giver forklaring efter hvert svar, husker svarene og kan tages igen', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/index.html');
+    // Alle spørgsmål henviser til et afsnit, der findes på samme side.
+    const missing = await page.evaluate(() => Object.entries(LEARN_QUIZ).flatMap(([n, qs]) =>
+        qs.filter(q => !document.querySelector(`#learn${n} #${q.see}.guide-section`)).map(q => `${n}: ${q.see}`)));
+    expect(missing).toEqual([]);
+
+    await page.evaluate(() => showLearnSection(3, 'techQuiz'));
+    const quiz = page.locator('#techQuiz');
+    await expect(quiz.locator('.quiz-pill')).toBeHidden();
+    await expect(quiz.locator('.quiz-count')).toHaveText('Spørgsmål 1 af 6');
+    const correct = await page.evaluate(() => LEARN_QUIZ[3].map(q => q.answer));
+
+    // Første spørgsmål forkert: det rigtige svar vises, med en forklaring og et link til afsnittet.
+    const wrong = (correct[0] + 1) % 4;
+    await quiz.locator('.quiz-option').nth(wrong).click();
+    await expect(quiz.locator('.quiz-option').nth(correct[0])).toHaveClass(/is-right/);
+    await expect(quiz.locator('.quiz-option').nth(wrong)).toHaveClass(/is-wrong/);
+    await expect(quiz.locator('.quiz-option').first()).toBeDisabled();
+    await expect(quiz.locator('.quiz-feedback')).toContainText('Ikke helt – det rigtige svar er');
+    await expect(quiz.getByRole('button', { name: 'Næste spørgsmål' })).toBeFocused();
+    await expect(quiz.locator('.quiz-pill')).toHaveText('1 af 6 besvaret');   // "besvaret" kun for skærmlæsere
+    await quiz.getByRole('button', { name: 'Læs afsnit 2' }).click();
+    await expect(page.locator('#techCandles')).toHaveAttribute('open', '');
+    await expect(page.locator('#techCandles summary')).toBeInViewport();
+
+    // Resten rigtigt.
+    await quiz.getByRole('button', { name: 'Næste spørgsmål' }).click();
+    await expect(quiz.locator('.quiz-q')).toBeFocused();
+    for(let i = 1; i < correct.length; i++){
+        await quiz.locator('.quiz-option').nth(correct[i]).click();
+        await expect(quiz.locator('.quiz-feedback')).toContainText('Rigtigt!');
+        await quiz.locator('.quiz-next').click();
+    }
+    await expect(quiz.locator('.quiz-score')).toHaveText('5 af 6 rigtige');
+    await expect(quiz.locator('.quiz-pill')).toHaveText('5 af 6 rigtige');
+    await expect(quiz.locator('.quiz-review .is-wrong')).toHaveCount(1);
+    await expect(quiz.locator('.quiz-review .is-wrong')).toContainText('Læs afsnit 2');
+
+    // Svarene huskes på enheden, også efter en genindlæsning.
+    await page.reload();
+    await page.evaluate(() => showLearnSection(3, 'techQuiz'));
+    await expect(quiz.locator('.quiz-score')).toHaveText('5 af 6 rigtige');
+    await quiz.getByRole('button', { name: 'Tag testen igen' }).click();
+    await expect(quiz.locator('.quiz-count')).toHaveText('Spørgsmål 1 af 6');
+    await expect(quiz.locator('.quiz-pill')).toBeHidden();
+    // De andre sider har deres egen test, og satserne står med årets tal.
+    await page.evaluate(() => showLearnSection(1, 'guideQuiz'));
+    await expect(page.locator('#guideQuiz .quiz-count')).toHaveText('Spørgsmål 1 af 6');
+    expect(errors).toEqual([]);
+});
+
 test('Lær på telefonen: arket Værktøjer har Lær, og siderne passer i bredden med alle afsnit foldet ud @mobil', async ({ page }) => {
     await page.goto('/index.html');
     const phone = await page.evaluate(() => window.innerWidth <= 640);
@@ -1143,7 +1278,7 @@ test('Lær på telefonen: arket Værktøjer har Lær, og siderne passer i bredde
         const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
         expect(overflow, `learn${n}`).toBeLessThanOrEqual(1);
         // Figurerne og udregningerne holder sig inden for deres afsnit.
-        const outside = await page.evaluate(n => [...document.querySelectorAll(`#learn${n} .learn-fig, #learn${n} .learn-calc, #learn${n} .learn-company`)]
+        const outside = await page.evaluate(n => [...document.querySelectorAll(`#learn${n} .learn-fig, #learn${n} .learn-calc, #learn${n} .learn-company, #learn${n} .learn-try, #learn${n} .quiz`)]
             .filter(node => {
                 const box = node.getBoundingClientRect();
                 const body = node.closest('.guide-section').getBoundingClientRect();

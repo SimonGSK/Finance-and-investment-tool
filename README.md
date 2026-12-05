@@ -42,11 +42,11 @@ Build a monthly budget from itemised posts in 15 categories plus your own, each 
 
 ### Lær
 
-Reading pages for beginners, in foldable sections. Each section starts with a short "Kort sagt" summary, the figures are drawn in the theme's colours (dark and light), and every page ends with a note that it is general knowledge, not advice.
+Reading pages for beginners, in foldable sections. Each section starts with a short "Kort sagt" summary, the figures are drawn in the theme's colours (dark and light), and every page ends with a note that it is general knowledge, not advice. The last section on each page is **Test dig selv**: six multiple-choice questions, one at a time, with an explanation and a link to the section behind it after each answer, and a score at the end. Answers are kept on the device only (`learnQuiz` in `localStorage`, not in the backup); the questions are in `js/learn-quiz.js`.
 
-**Tips & viden** — A beginner's guide in foldable sections: before you start, account types (aktiedepot, ASK, pension, børneopsparing), tax and the positive-list lookup (search Skattestyrelsens list by ISIN or name, loaded only when you search), shares vs funds vs ETFs vs bonds, sectors and their volatility, risk, a glossary (afkast, udbytte, GAK …) and company key figures from easy (market value, revenue) to technical (EBITDA, free cash flow, net debt/EBITDA). General knowledge, not advice.
+**Tips & viden** — A beginner's guide in foldable sections: before you start, account types (aktiedepot, ASK, pension, børneopsparing), tax and the positive-list lookup (search Skattestyrelsens list by ISIN or name, loaded only when you search), shares vs funds vs ETFs vs bonds, sectors and their volatility, risk, a glossary (afkast, udbytte, GAK …) and company key figures from easy (market value, revenue) to technical (EBITDA, free cash flow, net debt/EBITDA), with **Regn selv**: type a share price, earnings and dividend per share and see P/E, earnings yield, direct yield and payout ratio, each explained in a sentence (`priceRatios` in `calc.js`). General knowledge, not advice.
 
-**Fundamental analyse** — What a company is worth, using one made-up company (Eksempel A/S) throughout so every ratio is worked out from the same numbers: from revenue to profit (EBITDA, EBIT, margins), P/E, P/B and EV/EBITDA, debt and the balance sheet, free cash flow, dividends and buybacks, moats, reading an annual report in ten minutes, and common pitfalls.
+**Fundamental analyse** — What a company is worth, using one made-up company (Eksempel A/S) throughout so every ratio is worked out from the same numbers: from revenue to profit (EBITDA, EBIT, margins), P/E, P/B and EV/EBITDA, debt and the balance sheet, free cash flow, what the share is worth in a simple model (Gordon growth), dividends and buybacks, moats, reading an annual report in ten minutes, and common pitfalls. **Prøv selv** in the model section has sliders for required return (6–10 %) and growth (0–4 %) that update the value per share, the working, and the growth implied by the price ("regn baglæns"); *Dit eget selskab* does the same with your own price, free cash flow and share count, which are not saved (`valuationModel` in `calc.js`). It compares numbers only and never says buy or sell.
 
 **Teknisk analyse** — Reading a price chart: candles, trend, support and resistance, moving averages, volume, RSI and MACD at a basic level, and an honest section on the limits (momentum is the best-documented effect; most simple rules and most day traders do not beat buying and holding after costs). The charts are made-up examples; the moving average and RSI are calculated from the same made-up prices.
 
@@ -137,7 +137,7 @@ privatliv.html          Privacy page (Privatliv in the menu)
 robots.txt, sitemap.xml For search engines (robots.txt only takes effect on a site's own domain)
 SECURITY.md             How to report a security problem, and what's by design
 styles.css              All styling: tokens (dark + light themes), layout, components, phone and print
-js/calc.js              Pure calculation logic - the only file the tests import
+js/calc.js              Pure calculation logic - imported by the unit tests (with js/learn-quiz.js)
 js/shared.js            DOM helpers: slider/number binding, CSV download, chart colours and options
 js/ui.js                Dialogs, confirmations, undo toasts, foldable panels, history tables, Danish dates
 js/field-help.js        The "?" explanations next to each field
@@ -150,6 +150,8 @@ js/tool4-portfolio.js   Portfolio tracker
 js/pension.js           Pension
 js/tax-tracker.js       Skattegrænse (27 %-grænsen for aktieindkomst)
 js/etf-tax.js           Positive-list lookup in Tips & viden (under Lær)
+js/learn.js             Lær: Prøv selv (value model), Regn selv (P/E) and Test dig selv
+js/learn-quiz.js        The Test dig selv questions for the three Lær pages
 data/positivliste.json  Skattestyrelsens positive list (built by scripts/build-positivliste.py)
 js/loan-capacity.js     Hvor meget kan jeg låne?
 js/buy-vs-rent.js       Køb eller leje?
