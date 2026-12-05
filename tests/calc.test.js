@@ -1,6 +1,6 @@
 // Kør med: npm test  (eller: node --test tests/)
 // Tester den rene beregningslogik i js/calc.js - ingen browser nødvendig.
-const { test, describe, afterEach } = require('node:test');
+const { test, describe, afterEach, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const calc = require('../js/calc.js');
 
@@ -23,25 +23,113 @@ const {
     monthlyTrend, goalProgress
 } = calc;
 
+/**
+ * Indlæser calc.js på ny med uret stillet til `now`, som når siden åbnes den dag. Årets
+ * satser sættes, når filen indlæses, så tests med kendte tal for et bestemt år bruger dette.
+ */
+function loadCalcAt(now){
+    const path = require.resolve('../js/calc.js');
+    mock.timers.enable({apis: ['Date'], now});
+    try{
+        delete require.cache[path];
+        return require(path);
+    } finally {
+        mock.timers.reset();
+        delete require.cache[path];
+    }
+}
+const calc2026 = loadCalcAt(new Date(2026, 5, 1));
+const calc2027 = loadCalcAt(new Date(2027, 5, 1));
+
 const approx = (actual, expected, tolerance = 1e-6) =>
     assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} != ${expected} (±${tolerance})`);
 
 afterEach(() => setDoubleDeduction(false));
 
 describe('skattesatser', () => {
-    test('konstanterne er de gældende danske satser', () => {
-        assert.equal(TAX_LIMIT_27, 79400);
+    test('konstanterne er årets satser fra tabellen', () => {
+        const rules = calc.taxRulesFor(new Date());
+        assert.equal(calc.TAX_YEAR, calc.taxYearFor(new Date()));
+        assert.equal(TAX_LIMIT_27, rules.taxLimit27);
+        assert.equal(calc.ASK_DEPOSIT_LIMIT, rules.askDepositLimit);
         assert.equal(ASK_TAX, 0.17);
         assert.equal(AKT_TAX_LOW, 0.27);
         assert.equal(AKT_TAX_HIGH, 0.42);
+        assert.equal(PAL_SKAT, 0.153);
+        assert.deepEqual(PENSION_LIMITS, rules.pensionLimits);
     });
 
     test('dobbelt fradrag fordobler 27%-grænsen', () => {
-        assert.equal(effectiveTaxLimit(), 79400);
+        assert.equal(effectiveTaxLimit(), TAX_LIMIT_27);
         setDoubleDeduction(true);
-        assert.equal(effectiveTaxLimit(), 158800);
+        assert.equal(effectiveTaxLimit(), TAX_LIMIT_27 * 2);
         setDoubleDeduction(false);
-        assert.equal(effectiveTaxLimit(), 79400);
+        assert.equal(effectiveTaxLimit(), TAX_LIMIT_27);
+    });
+});
+
+describe('satser pr. år', () => {
+    // Kilder: skat.dk og Skatteministeriets satser og beløbsgrænser (se TAX_RULES i calc.js).
+    test('2026', () => {
+        const r = calc.TAX_RULES[2026];
+        assert.deepEqual([r.askDepositLimit, r.taxLimit27, r.capitalIncomeLimit, r.rentefradrag.thresholdPerAdult],
+            [174200, 79400, 55000, 50000]);
+        assert.deepEqual(r.pensionLimits, { aldersopsparing: 9900, aldersopsparingNearPension: 64200, ratepension: 68700 });
+    });
+
+    test('2027 (gældende lov; ASK-loftet på 500.000 kr. og skatteaftalen er ikke vedtaget)', () => {
+        const r = calc.TAX_RULES[2027];
+        assert.deepEqual([r.askDepositLimit, r.taxLimit27, r.capitalIncomeLimit, r.rentefradrag.thresholdPerAdult],
+            [179300, 89600, 56600, 50000]);
+        assert.deepEqual(r.pensionLimits, { aldersopsparing: 10200, aldersopsparingNearPension: 66000, ratepension: 70700 });
+    });
+
+    test('satserne er de samme begge år; kun grænserne følger året', () => {
+        for(const year of [2026, 2027]){
+            const r = calc.TAX_RULES[year];
+            assert.deepEqual([r.askTax, r.aktTaxLow, r.aktTaxHigh, r.palSkat], [0.17, 0.27, 0.42, 0.153], String(year));
+            assert.deepEqual(r.boerneopsparing, { perYear: 6000, total: 72000 });
+        }
+    });
+
+    test('hvert år har de samme felter', () => {
+        const fields = r => Object.keys(r).sort().map(k => typeof r[k] === 'object' ? `${k}:${Object.keys(r[k]).sort()}` : k);
+        for(const r of Object.values(calc.TAX_RULES)) assert.deepEqual(fields(r), fields(calc.TAX_RULES[2026]));
+    });
+
+    test('året skifter ved midnat nytårsnat (lokal tid)', () => {
+        assert.equal(calc.taxYearFor(new Date(2026, 11, 31, 23, 59, 59, 999)), 2026);
+        assert.equal(calc.taxYearFor(new Date(2027, 0, 1, 0, 0, 0)), 2027);
+        assert.equal(calc.taxRulesFor(new Date(2026, 11, 31, 23, 59)).askDepositLimit, 174200);
+        assert.equal(calc.taxRulesFor(new Date(2027, 0, 1, 0, 1)).askDepositLimit, 179300);
+    });
+
+    test('før tabellen: det første år; efter tabellen: det nyeste år', () => {
+        assert.equal(calc.taxYearFor(new Date(2025, 5, 1)), 2026);
+        const last = Math.max(...Object.keys(calc.TAX_RULES).map(Number));
+        assert.equal(calc.taxYearFor(new Date(last + 3, 5, 1)), last);
+    });
+});
+
+describe('satserne, når calc.js indlæses på en bestemt dato', () => {
+    test('nytårsaften kl. 23.59 gælder 2026', () => {
+        const c = loadCalcAt(new Date(2026, 11, 31, 23, 59, 59));
+        assert.equal(c.TAX_YEAR, 2026);
+        assert.deepEqual([c.ASK_DEPOSIT_LIMIT, c.TAX_LIMIT_27, c.CAPITAL_INCOME_LIMIT], [174200, 79400, 55000]);
+        assert.equal(c.PENSION_LIMITS.ratepension, 68700);
+        assert.equal(c.RENTEFRADRAG.thresholdPerAdult, 50000);
+    });
+
+    test('nytårsdag kl. 00.00 gælder 2027 – uden en ny udgivelse', () => {
+        const c = loadCalcAt(new Date(2027, 0, 1, 0, 0, 0));
+        assert.equal(c.TAX_YEAR, 2027);
+        assert.deepEqual([c.ASK_DEPOSIT_LIMIT, c.TAX_LIMIT_27, c.CAPITAL_INCOME_LIMIT], [179300, 89600, 56600]);
+        assert.deepEqual(c.PENSION_LIMITS, { aldersopsparing: 10200, aldersopsparingNearPension: 66000, ratepension: 70700 });
+        assert.equal(c.RENTEFRADRAG.thresholdPerAdult, 50000);
+        // Beregningerne bruger også det nye års grænse.
+        assert.equal(c.taxLimitStatus({realizedGains: 85000}).above, 0);
+        c.setDoubleDeduction(true);
+        assert.equal(c.effectiveTaxLimit(), 179200);
     });
 });
 
@@ -93,15 +181,20 @@ describe('aktiedepot (engangsindskud)', () => {
     test('gevinst over grænsen beskattes progressivt med 42%', () => {
         const expectedTax = TAX_LIMIT_27 * AKT_TAX_LOW + (1000000 - TAX_LIMIT_27) * AKT_TAX_HIGH;
         approx(computeAktFinalValueForStartYear(1, 2.0, 1000000, false, 1), 2000000 - expectedTax);
-        assert.equal(computeAktFinalValueForStartYear(1, 2.0, 1000000, false, 1), 1591910);
+        // Kendte tal: grænsen 79.400 kr. i 2026 og 89.600 kr. i 2027.
+        assert.equal(calc2026.computeAktFinalValueForStartYear(1, 2.0, 1000000, false, 1), 1591910);
+        assert.equal(calc2027.computeAktFinalValueForStartYear(1, 2.0, 1000000, false, 1), 1593440);
     });
 
     test('dobbelt fradrag giver lavere skat på samme gevinst', () => {
-        const single = computeAktFinalValueForStartYear(1, 2.0, 1000000, false, 1);
-        setDoubleDeduction(true);
-        const double = computeAktFinalValueForStartYear(1, 2.0, 1000000, false, 1);
-        assert.equal(double, 1603820);
-        assert.ok(double > single);
+        for(const [c, expected] of [[calc2026, 1603820], [calc2027, 1606880]]){
+            const single = c.computeAktFinalValueForStartYear(1, 2.0, 1000000, false, 1);
+            c.setDoubleDeduction(true);
+            const double = c.computeAktFinalValueForStartYear(1, 2.0, 1000000, false, 1);
+            c.setDoubleDeduction(false);
+            assert.equal(double, expected);
+            assert.ok(double > single);
+        }
     });
 
     test('den optimale realiseringsstrategi er aldrig dårligere end at vente', () => {
@@ -114,11 +207,12 @@ describe('aktiedepot (engangsindskud)', () => {
         }
     });
 
-    test('25 år, 100.000 kr., 8%: kendt strategi og slutværdi', () => {
-        const best = findBestHarvestStartYear(25, 1.08, 100000, false);
+    test('25 år, 100.000 kr., 8%: kendt strategi og slutværdi (grænsen i 2026)', () => {
+        const c = calc2026;
+        const best = c.findBestHarvestStartYear(25, 1.08, 100000, false);
         assert.equal(best, 19);
-        const withHarvest = computeAktFinalValueForStartYear(25, 1.08, 100000, false, best);
-        const noHarvest = computeAktFinalValueForStartYear(25, 1.08, 100000, false, 25);
+        const withHarvest = c.computeAktFinalValueForStartYear(25, 1.08, 100000, false, best);
+        const noHarvest = c.computeAktFinalValueForStartYear(25, 1.08, 100000, false, 25);
         assert.equal(Math.round(withHarvest), 496847);
         assert.equal(Math.round(withHarvest - noHarvest), 45726);
     });
@@ -496,10 +590,6 @@ describe('gældsafvikling', () => {
 });
 
 describe('pension', () => {
-    test('satser 2026', () => {
-        assert.equal(PAL_SKAT, 0.153);
-        assert.deepEqual(PENSION_LIMITS, { aldersopsparing: 9900, aldersopsparingNearPension: 64200, ratepension: 68700 });
-    });
 
     test('folkepensionsalder: 67-70 er vedtaget, derover skøn', () => {
         assert.deepEqual(folkepensionAge(1960), { age: 67, legislated: true });

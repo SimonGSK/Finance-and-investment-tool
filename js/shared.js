@@ -259,10 +259,15 @@ function pctNumber(fraction){
     return (Math.round(fraction * 10000) / 100).toLocaleString('da-DK', {maximumFractionDigits:2});
 }
 
+// Året, siden blev åbnet i. Normalt det samme som TAX_YEAR (året for satserne i calc.js);
+// Skattegrænsen gemmer årets tal under det, så et nyt år starter tomt.
+const PAGE_YEAR = new Date().getFullYear();
+
 // Tekster på siden, der gentager årets satser, hentes fra blokken øverst i calc.js.
 // Elementet skriver kun selve tallet; "kr." og "%" står i HTML'en.
 const RULE_TEXT = {
     TAX_YEAR: () => String(TAX_YEAR),
+    THIS_YEAR: () => String(PAGE_YEAR),
     ASK_DEPOSIT_LIMIT: () => DK.format(ASK_DEPOSIT_LIMIT),
     CAPITAL_INCOME_LIMIT: () => DK.format(CAPITAL_INCOME_LIMIT),
     TAX_LIMIT_27: () => DK.format(TAX_LIMIT_27),

@@ -401,10 +401,72 @@ test('hjælp åbner med årets satser og kilder, og Esc lukker', async ({ page }
     await page.getByRole('button', { name: 'Hjælp og spørgsmål' }).click();
     const dialog = page.getByRole('dialog', { name: 'Hjælp og spørgsmål' });
     await dialog.getByText('Hvorfor beskattes en aktiesparekonto hvert år?').click();
-    await expect(dialog).toContainText('174.200 kr.');
+    // Årets loft: 174.200 kr. i 2026, 179.300 kr. fra 2027 (se også testen om nytår nedenfor).
+    await expect(dialog).toContainText(await page.evaluate(() => DK.format(ASK_DEPOSIT_LIMIT) + ' kr.'));
     await expect(dialog.locator('a[href^="https://skat.dk"]')).toHaveCount(5);
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+});
+
+test('satserne skifter selv til 2027 ved nytår: Lær, værktøjerne og Skattegrænse følger med uden ny udgivelse', async ({ page }) => {
+    const errors = collectErrors(page);
+    // Nytårsaften kl. 23.59 med årets tal i Skattegrænse.
+    await page.clock.install({ time: new Date('2026-12-31T23:59:00') });
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('taxTracker', JSON.stringify({married: false, years: {2026: {realizedGains: 60000, dividends: 4000}}}));
+    });
+    await page.reload();
+
+    const accounts = page.locator('#guideAccounts');
+    const disclaimer = page.locator('#learn1 .guide-disclaimer');
+    const pensionRules = page.locator('#tool5 .panel', { hasText: 'Regler og antagelser' });
+    const askHint = page.locator('#tool1 .limit-hint', { hasText: 'ASK-grænsen' });
+    const tracker = page.locator('#tool7');
+
+    // 2026: Lær › Tips & viden, Pension, ASK vs. aktiedepot og Skattegrænse.
+    await page.evaluate(() => showLearnTool(1));
+    await accounts.locator('summary').click();
+    await expect(accounts).toContainText('Højst 174.200 kr. i indskud');
+    await expect(accounts).toContainText('Loft på 68.700 kr. om året');
+    await expect(disclaimer).toContainText('Tal og regler er for 2026');
+    await expect(pensionRules).toContainText('Loft for indbetalinger 2026: ratepension 68.700 kr.');
+    await expect(pensionRules).toContainText('aldersopsparing 9.900 kr. om året, eller 64.200 kr.');
+    await expect(askHint).toHaveText('▲ ASK-grænsen er 174.200 kr.');
+    await page.evaluate(() => showTool(7));
+    await expect(tracker).toContainText('Status for 2026');
+    await expect(page.locator('#taxIncomeValue')).toHaveText('64.000 af 79.400 kr.');
+
+    // Appen står åben hen over midnat. Når telefonen vækker den, tilbyder den at genindlæse.
+    await page.clock.runFor('02:00');
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    const toast = page.locator('.toast', { hasText: 'Det er et nyt år' });
+    await expect(toast).toContainText('Genindlæs for at få satserne for 2027.');
+    await expect(page.locator('#taxIncomeValue')).toHaveText('64.000 af 79.400 kr.');   // først efter genindlæsning
+    await Promise.all([page.waitForEvent('load'), toast.getByRole('button', { name: 'Genindlæs' }).click()]);
+
+    // Nytårsdag: 2027-tallene overalt.
+    expect(await page.evaluate(() => [TAX_YEAR, new Date().getFullYear()])).toEqual([2027, 2027]);
+    await page.evaluate(() => showLearnTool(1));
+    await accounts.locator('summary').click();
+    await expect(accounts).toContainText('Højst 179.300 kr. i indskud');
+    await expect(accounts).toContainText('Loft på 70.700 kr. om året');
+    await expect(disclaimer).toContainText('Tal og regler er for 2027');
+    await expect(pensionRules).toContainText('Loft for indbetalinger 2027: ratepension 70.700 kr.');
+    await expect(pensionRules).toContainText('aldersopsparing 10.200 kr. om året, eller 66.000 kr.');
+    await expect(askHint).toHaveText('▲ ASK-grænsen er 179.300 kr.');
+
+    // Skattegrænse starter et nyt, tomt år med den nye grænse; 2026-tallene bliver liggende.
+    await page.evaluate(() => showTool(7));
+    await expect(tracker).toContainText('Status for 2027');
+    await expect(page.locator('#taxRealizedGains')).toHaveValue('');
+    await expect(page.locator('#taxIncomeValue')).toHaveText('0 af 89.600 kr.');
+    await page.locator('#taxRealizedGains').fill('10000');
+    await expect(page.locator('#taxIncomeValue')).toHaveText('10.000 af 89.600 kr.');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('taxTracker')).years);
+    expect(saved).toEqual({2026: {realizedGains: 60000, dividends: 4000}, 2027: {realizedGains: 10000}});
+    expect(errors).toEqual([]);
 });
 
 test('formue: mål oprettes i en dialog, og hele alderstabellen fremhæver din alder', async ({ page }) => {

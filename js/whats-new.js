@@ -10,6 +10,7 @@
 const WHATS_NEW = [
     {date: '2026-12-05', items: [
         'Bruger du Økonomis i Safari på iPhone eller iPad, viser Oversigt nu, hvordan du lægger appen på hjemmeskærmen – Safari kan selv slette dine tal efter 7 dage uden brug, men ikke i appen. I Safari minder siden dig også om backup efter 7 dage i stedet for 30.',
+        'Klar til 2027: den 1. januar skifter satserne og grænserne af sig selv – fx ASK-loftet til 179.300 kr. og grænsen for aktieindkomst til 89.600 kr. Skattegrænse starter et nyt år, og dine tal for 2026 bliver gemt.',
         'Faste udgifter tæller med af sig selv: sæt flueben ved husleje, abonnementer og andre faste regninger i Budget, så skal du kun skrive det, der svinger, ind. "Denne måned" står nu også på Oversigt.',
         'Lær kan nu prøves, ikke kun læses: træk i skyderne og se, hvad Eksempel A/S – eller dit eget selskab – er værd i en simpel model, regn P/E og direkte afkast ud under Nøgletal, og tag "Test dig selv" nederst på hver side.'
     ]},
