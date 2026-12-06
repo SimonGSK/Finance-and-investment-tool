@@ -1733,6 +1733,148 @@ test('i den installerede app står ikonvalget der stadig, med en forklaring på,
     await expect(dialog.locator('#appIconHint')).toContainText('Åbn siden i Safari');
 });
 
+// ---- Safari på iPhone og iPad: Safari sletter selv data fra sider, man ikke har brugt i 7 dage ----
+
+/** Tal, der ville gå tabt, og en backup taget for `backupDaysAgo` dage siden. Kun Safari- og backup-skridt er tilbage i Næste skridt. */
+async function seedUserData(page, backupDaysAgo){
+    await page.evaluate(days => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('netWorthHistory', JSON.stringify([{date: '2026-09-30', value: 100000, liquid: 100000, netCatKontanter: 100000, netCatAktier: 0, netCatPension: 0, netCatFrivaerdi: 0, netCatAndet: 0, debt: 0}]));
+        localStorage.setItem('budgetItems', JSON.stringify({catBolig: [{label: 'Husleje', amount: 5000}]}));
+        localStorage.setItem('netWorthGoals', JSON.stringify([{id: 'g', name: 'Mål', metric: 'value', target: 200000, deadline: null}]));
+        localStorage.setItem('monthlyReminderOff', '1');
+        localStorage.setItem('firstDataAt', String(Date.now() - 90 * 86400000));
+        localStorage.setItem('lastBackupAt', String(Date.now() - days * 86400000));
+    }, backupDaysAgo);
+    await page.reload();
+}
+
+const isIOSProject = testInfo => ['iphone', 'ipad'].includes(testInfo.project.name);
+
+test('Safari på iPhone og iPad: Næste skridt viser, hvordan tallene kommer over i appen, og kan skjules i 30 dage @mobil', async ({ page }, testInfo) => {
+    const errors = collectErrors(page);
+    await page.goto('/index.html');
+    await seedUserData(page, 0);
+    const steps = page.locator('#ovNext li');
+    if(!isIOSProject(testInfo)){
+        // Computer og Android: intet Safari-skridt (og med en frisk backup heller ikke andet).
+        await expect(page.locator('#ovNext')).not.toContainText('Safari');
+        await expect(page.locator('#ovNextPanel')).toBeHidden();
+        expect(errors).toEqual([]);
+        return;
+    }
+    await expect(steps).toHaveCount(1);
+    await expect(steps.nth(0)).toContainText('Du bruger Økonomis i Safari. Safari sletter selv data fra sider, du ikke har brugt i 7 dage');
+
+    await steps.nth(0).getByRole('button', { name: 'Sådan gør du' }).click();
+    const device = testInfo.project.name === 'ipad' ? 'iPad' : 'iPhone';
+    const dialog = page.getByRole('dialog', { name: `Behold dine tal på ${device}` });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('.keep-steps > li strong')).toHaveText(['Gem dine tal i en fil', 'Læg appen på hjemmeskærmen', 'Hent tallene ind i appen']);
+    await expect(dialog.getByRole('button', { name: 'Gem mine data' })).toBeVisible();
+    await expect(dialog).toContainText('Føj til hjemmeskærm');
+    await expect(dialog).toContainText('Hent data fra fil');
+    // Dialogen passer i bredden på telefonen.
+    const box = await dialog.boundingBox();
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize().width);
+    await dialog.getByRole('button', { name: 'Færdig' }).click();
+    await expect(dialog).toBeHidden();
+
+    // × skjuler skridtet i 30 dage, og det huskes.
+    await steps.nth(0).getByRole('button', { name: /^Skjul: Du bruger Økonomis i Safari/ }).click();
+    await expect(page.locator('#ovNextPanel')).toBeHidden();
+    const until = await page.evaluate(() => JSON.parse(localStorage.getItem('nextStepsHidden')).safari - Date.now());
+    expect(Math.round(until / 86400000)).toBe(30);
+    await page.reload();
+    await expect(page.locator('#ovNextPanel')).toBeHidden();
+    expect(errors).toEqual([]);
+});
+
+test('Safari på iPhone og iPad: uden tal er der intet Safari-skridt, og Installér som app i indstillingerne viser kun, hvordan appen lægges på @mobil', async ({ page }, testInfo) => {
+    test.skip(!isIOSProject(testInfo), 'kun iPhone og iPad');
+    await page.goto('/index.html');
+    await expect(page.locator('#ovNext')).not.toContainText('Safari');
+    await page.evaluate(() => toggleSettings(true, 'look'));   // på telefonen ligger indstillingerne under Mere
+    await page.getByRole('dialog', { name: 'Indstillinger' }).getByRole('button', { name: 'Installér som app' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Læg appen på hjemmeskærmen' });
+    await expect(dialog.locator('.keep-steps > li strong')).toHaveText(['Læg appen på hjemmeskærmen']);
+    await expect(dialog).toContainText('Tilpas');   // tippet om ikonfarver
+});
+
+test('backup-påmindelsen kommer efter 7 dage i Safari på iPhone og iPad, ellers efter 30 @mobil', async ({ page }, testInfo) => {
+    await page.goto('/index.html');
+    await seedUserData(page, 8);
+    const banner = page.locator('#backupBanner');
+    if(isIOSProject(testInfo)){
+        await expect(banner).toBeVisible();
+        await expect(banner).toContainText('Det er 8 dage siden, du sidst tog en backup. I Safari kan dine tal blive slettet efter 7 dage uden brug');
+        await expect(page.locator('#ovNext')).toContainText('Tag en backup');
+        // Udsættelsen er stadig en uge.
+        await banner.getByRole('button', { name: 'Påmind mig om en uge' }).click();
+        await expect(banner).toBeHidden();
+    } else {
+        await expect(banner).toBeHidden();
+        await expect(page.locator('#ovNext')).not.toContainText('Tag en backup');
+        await seedUserData(page, 31);
+        await expect(banner).toContainText('Det er 31 dage siden');
+        await expect(banner).not.toContainText('Safari');
+    }
+});
+
+test('i appen på hjemmeskærmen: intet Safari-skridt, backup efter 30 dage, og browseren bedes passe på dataene @mobil', async ({ page }, testInfo) => {
+    test.skip(!isIOSProject(testInfo), 'kun iPhone og iPad');
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator, 'standalone', { value: true });
+        window.__persistCalls = 0;
+        Object.defineProperty(navigator, 'storage', { configurable: true, value: {
+            persisted: async () => false,
+            persist: async () => { window.__persistCalls++; return true; }
+        }});
+    });
+    await page.goto('/index.html');
+    await seedUserData(page, 8);
+    await expect(page.locator('#ovNext')).not.toContainText('Safari');
+    await expect(page.locator('#ovNext')).not.toContainText('Tag en backup');
+    await expect(page.locator('#backupBanner')).toBeHidden();
+    // Næste gang noget gemmes, spørges der - i appen siger Safari typisk ja. (Opsætningen ovenfor
+    // gemte også tal og fik et svar; det glemmes her, så denne side selv spørger.)
+    await page.evaluate(() => localStorage.removeItem('storagePersist'));
+    await page.evaluate(() => localStorage.setItem('netWorthGoals', '[]'));
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('storagePersist')))).toMatchObject({ granted: true, installed: true });
+    expect(await page.evaluate(() => window.__persistCalls)).toBe(1);
+});
+
+test('varig lagerplads: der spørges først, når der er tal at miste, kun én gang, og svaret huskes', async ({ page }) => {
+    await page.addInitScript(() => {
+        window.__persistCalls = 0;
+        Object.defineProperty(navigator, 'storage', { configurable: true, value: {
+            persisted: async () => false,
+            persist: async () => { window.__persistCalls++; return false; }
+        }});
+    });
+    await page.goto('/index.html');
+    const calls = () => page.evaluate(() => window.__persistCalls);
+    // Ingen tal endnu: et skift af tema gemmes, men der spørges ikke.
+    await page.evaluate(() => localStorage.setItem('theme', 'light'));
+    await page.waitForTimeout(100);
+    expect(await calls()).toBe(0);
+    expect(await page.evaluate(() => localStorage.getItem('storagePersist'))).toBeNull();
+
+    // Første gang der gemmes tal, spørges der - og svaret huskes.
+    await page.evaluate(() => localStorage.setItem('netWorthGoals', JSON.stringify([{id: 'g', name: 'Mål', metric: 'value', target: 200000, deadline: null}])));
+    await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('storagePersist')))).toMatchObject({ granted: false, installed: false });
+    await page.evaluate(() => localStorage.setItem('monthlyReminderOff', '1'));
+    await page.waitForTimeout(100);
+    expect(await calls()).toBe(1);
+
+    // Efter genindlæsning spørges der ikke igen i en browserfane.
+    await page.reload();
+    await page.evaluate(() => localStorage.setItem('netWorthGoals', '[]'));
+    await page.waitForTimeout(100);
+    expect(await calls()).toBe(0);
+});
+
 test('Oversigt: de fire nøgletal kan vælges, et valgt kort bytter plads, og valget huskes', async ({ page }) => {
     await page.goto('/index.html');
     await page.evaluate(() => {

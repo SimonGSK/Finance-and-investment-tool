@@ -409,15 +409,19 @@ function calendarSteps({figures, hasPortfolio, engaged, today = todayIso()}){
 /**
  * "Næste skridt": højst fire konkrete ting at gøre nu, vigtigste først. Skridt forsvinder af
  * sig selv, når de er gjort, og kan skjules med ×. Hvor længe afhænger af skridtet: månedens
- * status kommer igen næste måned, backup efter 30 dage, nødopsparingen efter 90 dage, og
- * "kom i gang"-skridtene (formue, budget, mål) bliver væk. Kalenderpåmindelserne (frister for
- * skat og pension) står efter månedens status og skjules resten af året.
- * Er der intet tilbage, skjules kortet.
+ * status kommer igen næste måned, backup efter 30 dage (7 i Safari på iPhone og iPad),
+ * Safari-skridtet efter 30 dage, nødopsparingen efter 90 dage, og "kom i gang"-skridtene
+ * (formue, budget, mål) bliver væk. Kalenderpåmindelserne (frister for skat og pension) står
+ * efter månedens status og skjules resten af året. Er der intet tilbage, skjules kortet.
  */
 function renderOverviewNext(state){
     const {hasNetWorth, budgetSum, months, figures, hasPortfolio} = state;
     const steps = [];
     const add = (key, hideFor, text, label, action) => steps.push({key, hideFor, text, label, action});
+    const safari = isSafariTab();
+    // Safari kan slette tallene efter 7 dage uden brug; appen på hjemmeskærmen er undtaget (pwa.js).
+    // Kommer igen 30 dage efter ×, for risikoen er der stadig.
+    if(safari && hasUserData()) add('safari', 30, 'Du bruger Økonomis i Safari. Safari sletter selv data fra sider, du ikke har brugt i 7 dage – læg appen på hjemmeskærmen, så sker det ikke.', 'Sådan gør du', () => openKeepDataDialog());
     if(typeof monthlyReminderState !== 'undefined' && (monthlyReminderState?.due || monthlyReminderState?.snoozed)){
         const month = new Date(monthlyReminderState.month + '-15').toLocaleDateString('da-DK', {month:'long'});
         // Skjules for denne måned: nøglen indeholder måneden, så næste måned er et nyt skridt.
@@ -431,7 +435,8 @@ function renderOverviewNext(state){
     if(months !== null && months < 3) add('buffer', 90, 'Din nødopsparing dækker under 3 måneders udgifter.', 'Se nødopsparing', () => showSection('formue'));
     if(!loadGoals().length && hasNetWorth) add('goal', 'forever', 'Sæt et mål for din formue eller dine aktier.', 'Sæt mål', () => { showSection('formue'); openGoalDialog(); });
     const lastBackup = parseInt(localStorage.getItem('lastBackupAt'), 10);
-    if(hasUserData() && (isNaN(lastBackup) || Date.now() - lastBackup > 30 * DAY_MS)) add('backup', 30, 'Tag en backup i indstillingerne, så dine tal ikke går tabt.', 'Åbn indstillinger', () => toggleSettings(true, 'data'));
+    const backupDays = backupRemindDays(safari);
+    if(hasUserData() && (isNaN(lastBackup) || Date.now() - lastBackup > backupDays * DAY_MS)) add('backup', backupDays, 'Tag en backup i indstillingerne, så dine tal ikke går tabt.', 'Åbn indstillinger', () => toggleSettings(true, 'data'));
 
     const hidden = readHiddenSteps();
     const visible = steps.filter(step => !(hidden[step.key] > Date.now())).slice(0, 4);

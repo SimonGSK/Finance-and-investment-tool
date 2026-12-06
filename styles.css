@@ -1120,6 +1120,18 @@ table.data-table td.is-negative{ color:var(--ask); }
 /* ---- App-installation ---- */
 #installAppRow[hidden]{ display:none; }
 .install-steps{ margin:0 0 var(--s4); padding-left:1.4em; line-height:1.8; }
+/* "Behold dine tal" (pwa.js): nummererede trin, så man kan følge med fra Safari over i appen. */
+.keep-steps{ list-style:none; margin:var(--s4) 0; padding:0; display:flex; flex-direction:column; gap:var(--s4); }
+.keep-steps li{ display:flex; gap:var(--s3); align-items:flex-start; }
+.keep-num{
+    flex:0 0 auto; width:26px; height:26px; margin-top:1px; border-radius:var(--r-pill);
+    display:grid; place-items:center; background:var(--akt-soft); color:var(--akt);
+    font-size:13.5px; font-weight:700; font-variant-numeric:tabular-nums;
+}
+.keep-step{ display:flex; flex-direction:column; align-items:flex-start; gap:4px; min-width:0; font-size:14.5px; line-height:1.5; color:var(--muted); }
+.keep-step strong{ color:var(--text); font-size:15px; }
+.keep-step b{ color:var(--text); font-weight:600; }
+.keep-step .btn{ margin:6px 0 0; }
 
 /* hidden skal altid skjule - også elementer, hvis klasse sætter display (fx .btn). */
 [hidden]{ display:none !important; }
