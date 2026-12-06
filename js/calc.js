@@ -1906,6 +1906,63 @@ function monthlyReminderIcs({today, now, url}){
         'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
 }
 
+// ==== Kalenderpåmindelser i "Næste skridt" ====
+// Datoerne for årsopgørelsen og forskudsopgørelsen skifter fra år til år, og Skattestyrelsen
+// melder dem ud på skat.dk ("Relevante datoer for årsopgørelsen"). Står et år ikke i
+// TAX_DATES, bruges de sædvanlige datoer; de er sat lidt sent, så appen hellere siger det
+// et par dage efter end før. Nøglen er det år, datoerne ligger i.
+const TAX_DATES_USUAL = { annualReady: '03-25', annualDeadline: '05-01', preliminaryReady: '11-24' };
+const TAX_DATES = {
+    // Årsopgørelsen for 2025 kom 23. marts 2026, og fristen blev rykket fra 1. maj til 20. maj.
+    // Forskudsopgørelsen for 2027 åbnede 24. november 2026.
+    2026: { annualReady: '03-23', annualDeadline: '05-20', preliminaryReady: '11-24' }
+};
+// Så mange dage før fristen skifter "Årsopgørelsen er klar" til en påmindelse om fristen.
+const ANNUAL_DEADLINE_WARN_DAYS = 14;
+
+/**
+ * Et års datoer for årsopgørelsen og forskudsopgørelsen som ISO-datoer.
+ * @param {number} year det år, datoerne ligger i (årsopgørelsen for året før, forskud for året efter)
+ * @returns {{annualReady:string, annualDeadline:string, preliminaryReady:string}}
+ */
+function taxDates(year){
+    const days = {...TAX_DATES_USUAL, ...(TAX_DATES[year] || {})};
+    return Object.fromEntries(Object.entries(days).map(([k, md]) => [k, `${year}-${md}`]));
+}
+
+/**
+ * De påmindelser om skat og pension, der er aktuelle på en dato, i den rækkefølge de vises.
+ * Hver har en nøgle med året, så × skjuler den resten af året, og den kommer igen næste år.
+ * - realize (december): grænsen for aktieindkomst til lav sats. Kun med aktier, kun når satserne
+ *   er årets (taxYear), og ikke når Skattegrænse viser, at der ingen plads er tilbage.
+ * - pension (december): private indbetalinger tæller i det år, de bogføres. Kun med pension.
+ * - preliminary: forskudsopgørelsen for næste år, fra den åbner til nytår.
+ * - newRules (januar): årets nye grænser - kun når satserne i calc.js er for det nye år.
+ * - annual: årsopgørelsen for sidste år, fra den er klar til to uger før fristen.
+ * - annualDeadline: de sidste to uger til og med fristen.
+ * De tre om skat.dk gælder alle, men kun når man er i gang med appen (engaged).
+ * @param {{today:string, taxYear:number, stocks?:boolean, pension?:boolean, engaged?:boolean, taxRoom?:number|null}} s
+ *   today = ISO-dato; taxYear = året for satserne i calc.js (TAX_YEAR); taxRoom = plads til lav
+ *   sats ifølge Skattegrænse, null = ingen tal
+ * @returns {{id:string, key:string, year:number, forYear?:number, deadline?:string, daysLeft?:number}[]}
+ */
+function calendarReminders({today, taxYear, stocks = false, pension = false, engaged = false, taxRoom = null}){
+    const year = Number(today.slice(0, 4));
+    const dates = taxDates(year);
+    const list = [];
+    const add = (id, extra = {}) => list.push({id, key: `cal:${id}:${year}`, year, ...extra});
+    const december = today >= `${year}-12-01`;
+    if(december && stocks && taxYear === year && taxRoom !== 0) add('realize');
+    if(december && pension) add('pension');
+    if(engaged && today >= dates.preliminaryReady) add('preliminary', {forYear: year + 1});
+    if(today <= `${year}-01-31` && taxYear === year && (stocks || pension)) add('newRules');
+    const deadline = dates.annualDeadline;
+    const daysLeft = Math.round((Date.parse(deadline + 'T00:00:00Z') - Date.parse(today + 'T00:00:00Z')) / DAY_MS);
+    if(engaged && today >= dates.annualReady && daysLeft > ANNUAL_DEADLINE_WARN_DAYS) add('annual', {forYear: year - 1, deadline});
+    else if(engaged && daysLeft >= 0 && daysLeft <= ANNUAL_DEADLINE_WARN_DAYS) add('annualDeadline', {forYear: year - 1, deadline, daysLeft});
+    return list;
+}
+
 /**
  * Hvor mange måneders udgifter kontanterne dækker.
  * @param {number} cash
@@ -2538,6 +2595,7 @@ if(typeof module !== 'undefined' && module.exports){
         planSync, applySync,
         CAPITAL_INCOME_LIMIT,
         monthlyStatusReminder, monthlyReminderIcs,
+        calendarReminders, taxDates, TAX_DATES,
         pickNetWorthFigures,
         compareDebtStrategies,
         csvNumber, budgetExportRows,
