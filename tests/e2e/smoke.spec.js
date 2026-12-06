@@ -1753,6 +1753,8 @@ const isIOSProject = testInfo => ['iphone', 'ipad'].includes(testInfo.project.na
 
 test('Safari på iPhone og iPad: Næste skridt viser, hvordan tallene kommer over i appen, og kan skjules i 30 dage @mobil', async ({ page }, testInfo) => {
     const errors = collectErrors(page);
+    // En dato uden kalenderpåmindelser (frister for skat og pension), så kun Safari-skridtet står der.
+    await page.clock.setFixedTime(new Date('2026-10-15T12:00:00'));
     await page.goto('/index.html');
     await seedUserData(page, 0);
     const steps = page.locator('#ovNext li');
