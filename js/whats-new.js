@@ -12,6 +12,7 @@ const WHATS_NEW = [
         'Budget ligger nu under Trackers sammen med Formue, Portefølje og Månedsoverblik – det er jo dér, du skriver dine udgifter ind. På en computer følger tastaturgenvejene menuen, så 8 åbner Budget.'
     ]},
     {date: '2026-12-05', items: [
+        'Næste skridt på Oversigt minder dig om årets frister for skat og pension – fx grænsen for aktieindkomst og pensionsindbetalinger før nytår, forskudsopgørelsen i november og årsopgørelsen i marts. Hver påmindelse kan skjules resten af året.',
         'Bruger du Økonomis i Safari på iPhone eller iPad, viser Oversigt nu, hvordan du lægger appen på hjemmeskærmen – Safari kan selv slette dine tal efter 7 dage uden brug, men ikke i appen. I Safari minder siden dig også om backup efter 7 dage i stedet for 30.',
         'Klar til 2027: den 1. januar skifter satserne og grænserne af sig selv – fx ASK-loftet til 179.300 kr. og grænsen for aktieindkomst til 89.600 kr. Skattegrænse starter et nyt år, og dine tal for 2026 bliver gemt.',
         'Faste udgifter tæller med af sig selv: sæt flueben ved husleje, abonnementer og andre faste regninger i Budget, så skal du kun skrive det, der svinger, ind. "Denne måned" står nu også på Oversigt.',
