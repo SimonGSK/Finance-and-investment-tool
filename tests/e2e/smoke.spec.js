@@ -1178,11 +1178,10 @@ test('Lær: et skjult Tips & viden fra før flytningen er stadig skjult', async 
     const dialog = page.getByRole('dialog', { name: 'Indstillinger' });
     await openSettings(page, 'Værktøjer');
     await expect(dialog.getByLabel('Tips & viden')).not.toBeChecked();
-    await expect(dialog.locator('#settingsToolsState')).toHaveText('11 af 12');
-    // Grupperne står i menuens rækkefølge: Budget (uden overskrift) før Lær.
+    await expect(dialog.locator('#settingsToolsState')).toHaveText('10 af 11');
+    // Grupperne står i menuens rækkefølge (Budget er en tracker og står ikke her).
     await expect(dialog.locator('.tool-choice legend')).toHaveText(['Investering', 'Bolig & lån', 'Lær']);
-    expect(await dialog.locator('.tool-choice').evaluateAll(sets => sets.map(f => f.querySelector('legend')?.textContent || f.textContent.trim())))
-        .toEqual(['Investering', 'Bolig & lån', 'Budget', 'Lær']);
+    await expect(dialog.locator('.tool-choice')).toHaveCount(3);
 });
 
 test('Lær: Prøv selv regner værdien ud, mens man trækker, og kan regne baglæns – også på dine egne tal', async ({ page }) => {
@@ -1991,11 +1990,11 @@ test('Oversigt: hvert kort i vælgeren kan vises uden fejl, også uden data', as
     expect(errors).toEqual([]);
 });
 
-test('menuen: Oversigt øverst, så Værktøjer, Trackers og Hjælp, og Portefølje har sin egen side', async ({ page }) => {
+test('menuen: Oversigt øverst, så Værktøjer, Trackers (med Budget) og Hjælp, og Portefølje har sin egen side', async ({ page }) => {
     await page.goto('/index.html');
     const items = await page.locator('.side-nav > .nav-label, .side-nav > .nav-item:not([hidden])').evaluateAll(nodes =>
         nodes.map(n => n.classList.contains('nav-label') ? '# ' + n.textContent.trim() : [...n.childNodes].filter(c => c.nodeType === 3).map(c => c.textContent).join('').trim()));
-    expect(items).toEqual(['Oversigt', '# Værktøjer', 'Investering', 'Bolig & lån', 'Budget', 'Lær', '# Trackers', 'Formue', 'Månedsoverblik', 'Portefølje',
+    expect(items).toEqual(['Oversigt', '# Værktøjer', 'Investering', 'Bolig & lån', 'Lær', '# Trackers', 'Formue', 'Månedsoverblik', 'Portefølje', 'Budget',
         '# Hjælp', 'Indstillinger', 'Hjælp og spørgsmål', 'Nyt i Økonomis', 'Giv feedback', 'Privatliv']);
     await expect(page.locator('#navSubTools .nav-subitem')).toHaveText(['ASK vs. Aktiedepot', 'Aktiedepot: fast + månedligt', 'FIRE-beregner (4%-reglen)', 'Pension', 'Skattegrænse']);
     await expect(page.locator('#navSubLearn .nav-subitem')).toHaveText(['Tips & viden', 'Fundamental analyse', 'Teknisk analyse']);
@@ -2447,12 +2446,12 @@ test('bundmenu på telefoner: Oversigt, Trackers, + Status, Værktøjer og Mere 
     await expect(page.locator('.app-header .monthly-status-btn')).toBeHidden();
     await expect(tab('Oversigt')).toHaveAttribute('aria-current', 'page');
 
-    // Værktøjer: et ark med alle værktøjer i de fire grupper; et valg åbner værktøjet og lukker arket.
+    // Værktøjer: et ark med alle værktøjer i de tre grupper; et valg åbner værktøjet og lukker arket.
     await tab('Værktøjer').click();
     const sheet = page.getByRole('dialog', { name: 'Værktøjer' });
     await expect(sheet).toBeVisible();
-    await expect(sheet.locator('.nav-sheet-label')).toHaveText(['Investering', 'Bolig & lån', 'Budget', 'Lær']);
-    await expect(sheet.locator('.nav-sheet-item')).toHaveCount(12);
+    await expect(sheet.locator('.nav-sheet-label')).toHaveText(['Investering', 'Bolig & lån', 'Lær']);
+    await expect(sheet.locator('.nav-sheet-item')).toHaveCount(11);
     await sheet.getByRole('button', { name: 'Skattegrænse' }).click();
     await expect(sheet).toBeHidden();
     await expect(page.locator('#pageTitle')).toHaveText('Skattegrænse');
@@ -2462,10 +2461,10 @@ test('bundmenu på telefoner: Oversigt, Trackers, + Status, Værktøjer og Mere 
     await page.keyboard.press('Escape');
     await expect(sheet).toBeHidden();
 
-    // Trackers: et ark med de tre trackers.
+    // Trackers: et ark med de fire trackers, Budget sidst.
     await tab('Trackers').click();
     const trackers = page.getByRole('dialog', { name: 'Trackers' });
-    await expect(trackers.locator('.nav-sheet-item')).toHaveText(['Formuetracker', 'Porteføljetracker', 'Månedsoverblik']);
+    await expect(trackers.locator('.nav-sheet-item')).toHaveText(['Formuetracker', 'Porteføljetracker', 'Månedsoverblik', 'Budget']);
     await trackers.getByRole('button', { name: 'Porteføljetracker' }).click();
     await expect(trackers).toBeHidden();
     await expect(page.locator('#pageTitle')).toHaveText('Porteføljetracker');
@@ -2474,6 +2473,12 @@ test('bundmenu på telefoner: Oversigt, Trackers, + Status, Værktøjer og Mere 
     await expect(trackers.getByRole('button', { name: 'Porteføljetracker' })).toHaveAttribute('aria-current', 'page');
     await trackers.getByRole('button', { name: 'Månedsoverblik' }).click();
     await expect(page.locator('#pageTitle')).toHaveText('Måned for måned');
+    await tab('Trackers').click();
+    await trackers.getByRole('button', { name: 'Budget' }).click();
+    await expect(trackers).toBeHidden();
+    await expect(page.locator('#pageTitle')).toHaveText('Dit budget');
+    await expect(tab('Trackers')).toHaveAttribute('aria-current', 'page');
+    await expect(tab('Værktøjer')).not.toHaveAttribute('aria-current', 'page');
 
     // Mere: indstillinger, hjælp (og feedback, når den er sat op).
     await tab('Mere').click();
@@ -2708,13 +2713,13 @@ test('tastaturgenveje: 1-8 skifter side, N, B og ?, men aldrig når man skriver 
     const title = page.locator('#pageTitle');
     const section = () => page.evaluate(() => document.body.dataset.section);
 
-    for(const [key, expected] of [['6', 'formue'], ['2', 'tools'], ['3', 'housing'], ['4', 'budget'], ['5', 'learn'], ['7', 'month'], ['8', 'portfolio'], ['1', 'overview']]){
+    for(const [key, expected] of [['5', 'formue'], ['2', 'tools'], ['3', 'housing'], ['4', 'learn'], ['6', 'month'], ['7', 'portfolio'], ['8', 'budget'], ['1', 'overview']]){
         await page.keyboard.press(key);
         expect(await section(), `tast ${key}`).toBe(expected);
     }
 
     // Et tal i et felt bliver skrevet i feltet - siden skifter ikke.
-    await page.keyboard.press('6');
+    await page.keyboard.press('5');
     const field = page.getByLabel('Kontanter & opsparingskonti', { exact: true });
     await field.fill('');
     await field.pressSequentially('1234');
@@ -2752,8 +2757,9 @@ test('tastaturgenveje: 1-8 skifter side, N, B og ?, men aldrig når man skriver 
     await page.keyboard.press('Escape');
 
     // Menupunkterne fortæller skærmlæsere om genvejen.
-    await expect(page.getByRole('button', { name: 'Formue', exact: true })).toHaveAttribute('aria-keyshortcuts', '6');
-    await expect(page.locator('#sidebar .nav-group[data-section="learn"]')).toHaveAttribute('aria-keyshortcuts', '5');
+    await expect(page.getByRole('button', { name: 'Formue', exact: true })).toHaveAttribute('aria-keyshortcuts', '5');
+    await expect(page.locator('#sidebar .nav-group[data-section="learn"]')).toHaveAttribute('aria-keyshortcuts', '4');
+    await expect(page.locator('#sidebar .nav-item[data-section="budget"]')).toHaveAttribute('aria-keyshortcuts', '8');
 });
 
 test('månedsstatus: en kort opsummering efter gem - stigning, placering i året, fald, måneder i træk og "Se måneden"', async ({ page }) => {
@@ -3583,7 +3589,7 @@ test('vælg dine værktøjer: skjulte værktøjer forsvinder fra menuen, Oversig
     await expect(dialog.locator('#settingsToolsState')).toHaveText('Alle');
     await dialog.getByLabel('ASK vs. Aktiedepot').uncheck();
     for(const name of ['Hvor meget kan jeg låne?', 'Køb eller leje?', 'Gældsafvikling']) await dialog.getByLabel(name).uncheck();
-    await expect(dialog.locator('#settingsToolsState')).toHaveText('8 af 12');
+    await expect(dialog.locator('#settingsToolsState')).toHaveText('7 af 11');
     await page.keyboard.press('Escape');
 
     // Menuen: Bolig & lån er væk, og Investering står på det første synlige værktøj.
@@ -3617,6 +3623,31 @@ test('vælg dine værktøjer: arket Værktøjer i bundmenuen viser kun de valgte
     const sheet = page.locator('#navSheet');
     await expect(sheet.locator('.nav-sheet-label')).toHaveText(['Bolig & lån']);
     await expect(sheet.locator('.nav-sheet-item')).toHaveText(['Hvor meget kan jeg låne?', 'Køb eller leje?', 'Gældsafvikling']);
+    // 'budget' fra dengang Budget var et værktøj glemmes: Budget står under Trackers.
+    await page.keyboard.press('Escape');
+    await page.getByRole('navigation', { name: 'Bundmenu' }).getByRole('button', { name: 'Trackers' }).click();
+    await expect(sheet.locator('.nav-sheet-item')).toHaveText(['Formuetracker', 'Porteføljetracker', 'Månedsoverblik', 'Budget']);
+});
+
+test('vælg dine værktøjer: Budget er en tracker og kan ikke skjules - et gammelt valg om at skjule det glemmes', async ({ page }) => {
+    await page.goto('/index.html');
+    // Gemt, dengang Budget lå under Værktøjer: Budget og ASK vs. Aktiedepot er skjult.
+    await page.evaluate(() => localStorage.setItem('hiddenTools', JSON.stringify(['budget', 'tabBtn1'])));
+    await page.reload();
+    await expect(page.locator('#tabBtn1')).toBeHidden();
+    expect(await page.locator('#sidebar .nav-item[data-section="budget"]').evaluate(n => n.hidden)).toBe(false);
+    await page.keyboard.press('8');
+    expect(await page.evaluate(() => document.body.dataset.section)).toBe('budget');
+
+    const dialog = page.getByRole('dialog', { name: 'Indstillinger' });
+    await openSettings(page, 'Værktøjer');
+    await expect(dialog.locator('#settingsToolsState')).toHaveText('10 af 11');
+    await expect(dialog.locator('#toolSettings legend')).toHaveText(['Investering', 'Bolig & lån', 'Lær']);
+    await expect(dialog.locator('#toolSettings').getByLabel('Budget')).toHaveCount(0);
+    // Næste valg gemmes uden 'budget'.
+    await dialog.getByLabel('ASK vs. Aktiedepot').check();
+    await expect(dialog.locator('#settingsToolsState')).toHaveText('Alle');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('hiddenTools')))).toEqual([]);
 });
 
 test('Slet alle data: en tydelig bekræftelse, og bagefter er alt væk undtagen temaet', async ({ page }) => {

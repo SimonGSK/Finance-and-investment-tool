@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0A0B14">
     <!-- Sidens version (sættes af npm run stamp). Den åbne side tjekker, om der er en nyere (js/update-check.js). -->
-    <meta name="app-version" content="579dd0d1">
+    <meta name="app-version" content="d539ca75">
     <meta name="description" content="Budget, formue, investering og lån – danske økonomiværktøjer, hvor dine tal bliver på din egen enhed.">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -127,7 +127,6 @@
                 <button class="tab-btn nav-subitem" id="housingTabBtn2" type="button" onclick="showHousingTool(2)">Køb eller leje?</button>
                 <button class="tab-btn nav-subitem" id="housingTabBtn3" type="button" onclick="showHousingTool(3)">Gældsafvikling</button>
                 </div>
-                <button class="top-tab-btn nav-item" data-section="budget" type="button" onclick="showSection('budget')"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg>Budget</button>
                 <button class="top-tab-btn nav-item nav-group" data-section="learn" type="button" onclick="toggleNavGroup(this)" aria-expanded="false" aria-controls="navSubLearn"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 9.5 12 5l9.5 4.5L12 14z"/><path d="M6.5 11.5V16c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-4.5"/><path d="M21.5 9.5V15"/></svg>Lær<span class="nav-count" aria-hidden="true">3</span></button>
                 <div class="nav-sub" id="navSubLearn">
                 <button class="tab-btn nav-subitem active" id="learnTabBtn1" type="button" onclick="showLearnTool(1)">Tips &amp; viden</button>
@@ -139,6 +138,7 @@
                 <button class="top-tab-btn nav-item" data-section="formue" type="button" onclick="showSection('formue')"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 17V10M9.5 17V10M14.5 17V10M19 17V10"/><path d="M3 8l9-5 9 5"/></svg>Formue</button>
                 <button class="top-tab-btn nav-item" data-section="month" type="button" onclick="showSection('month')"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4M16 3v4"/><path d="M8 15l3-2 2 1.5 3-3"/></svg>Månedsoverblik</button>
                 <button class="top-tab-btn nav-item" data-section="portfolio" type="button" onclick="showSection('portfolio')"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v9l7.5 4.5"/></svg>Portefølje</button>
+                <button class="top-tab-btn nav-item" data-section="budget" type="button" onclick="showSection('budget')"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 15h2"/></svg>Budget</button>
 
                 <div class="nav-label">Hjælp</div>
                 <button class="nav-item" id="settingsBtn" type="button" onclick="toggleSettings()" aria-haspopup="dialog"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Indstillinger</button>
@@ -2431,7 +2431,7 @@
             <details>
                 <summary>Genveje</summary>
                 <p><strong>Enter</strong> gemmer i en dialog, <strong>Esc</strong> lukker dialoger og indstillinger, og piletasterne i et talfelt ændrer beløbet i passende trin (fx 1.000 kr.).</p>
-                <p>På en computer: <strong>1</strong>–<strong>8</strong> åbner punkterne i menuen (Oversigt, Investering, Bolig &amp; lån, Budget, Lær, Formue, Månedsoverblik, Portefølje), <strong>N</strong> åbner en ny månedsstatus, <strong>B</strong> skjuler eller viser beløbene, og <strong>?</strong> viser alle genvejene. De virker kun, når du ikke skriver i et felt.</p>
+                <p>På en computer: <strong>1</strong>–<strong>8</strong> åbner punkterne i menuen (Oversigt, Investering, Bolig &amp; lån, Lær, Formue, Månedsoverblik, Portefølje, Budget), <strong>N</strong> åbner en ny månedsstatus, <strong>B</strong> skjuler eller viser beløbene, og <strong>?</strong> viser alle genvejene. De virker kun, når du ikke skriver i et felt.</p>
             </details>
         </div>
     </template>
@@ -2457,13 +2457,13 @@
     <script src="js/buy-vs-rent.js?v=75764a5e"></script>
     <script src="js/debt-payoff.js?v=d92e8193"></script>
     <script src="js/navigation.js?v=dc5f70a1"></script>
-    <script src="js/menu-tools.js?v=2f40ab3e"></script>
-    <script src="js/bottom-nav.js?v=eaf14d62"></script>
-    <script src="js/shortcuts.js?v=b1f732e7"></script>
+    <script src="js/menu-tools.js?v=51769334"></script>
+    <script src="js/bottom-nav.js?v=b0e6b0a7"></script>
+    <script src="js/shortcuts.js?v=8ac6586d"></script>
     <script src="js/app-lock.js?v=83667aad"></script>
     <script src="js/feedback.js?v=1b47a367"></script>
     <script src="js/update-check.js?v=fd5ae5be"></script>
-    <script src="js/whats-new.js?v=1e8e3151"></script>
+    <script src="js/whats-new.js?v=b320c2e6"></script>
     <script src="js/pwa.js?v=bb6e0a7a"></script>
     <script src="js/report.js?v=d2fb079b"></script>
     <script src="js/overview-cards.js?v=f0969602"></script>

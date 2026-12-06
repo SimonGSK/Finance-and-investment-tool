@@ -8,7 +8,7 @@ All data stays in your browser's `localStorage`. There are no accounts, no serve
 
 ## The tools
 
-The menu has **Oversigt** at the top, then three groups: **Værktøjer** (Investering, Bolig & lån, Budget), **Trackers** (Formue, Månedsoverblik, Portefølje) and **Hjælp** (Indstillinger, Hjælp og spørgsmål, Giv feedback).
+The menu has **Oversigt** at the top, then three groups: **Værktøjer** (Investering, Bolig & lån, Lær), **Trackers** (Formue, Månedsoverblik, Portefølje, Budget) and **Hjælp** (Indstillinger, Hjælp og spørgsmål, Giv feedback).
 
 ### Oversigt
 
