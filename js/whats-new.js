@@ -8,6 +8,9 @@
  */
 
 const WHATS_NEW = [
+    {date: '2026-12-06', items: [
+        'Budget ligger nu under Trackers sammen med Formue, Portefølje og Månedsoverblik – det er jo dér, du skriver dine udgifter ind. På en computer følger tastaturgenvejene menuen, så 8 åbner Budget.'
+    ]},
     {date: '2026-12-05', items: [
         'Næste skridt på Oversigt minder dig om årets frister for skat og pension – fx grænsen for aktieindkomst og pensionsindbetalinger før nytår, forskudsopgørelsen i november og årsopgørelsen i marts. Hver påmindelse kan skjules resten af året.',
         'Bruger du Økonomis i Safari på iPhone eller iPad, viser Oversigt nu, hvordan du lægger appen på hjemmeskærmen – Safari kan selv slette dine tal efter 7 dage uden brug, men ikke i appen. I Safari minder siden dig også om backup efter 7 dage i stedet for 30.',

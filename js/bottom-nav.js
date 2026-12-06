@@ -8,10 +8,11 @@
  * et tryk udenfor, Esc, eller ved at trække det ned.
  */
 
-// Trackerne i den rækkefølge og med de navne, de har i arket.
-const TRACKERS = [['formue', 'Formuetracker'], ['portfolio', 'Porteføljetracker'], ['month', 'Månedsoverblik']];
+// Trackerne i den rækkefølge og med de navne, de har i arket. Budget er en tracker, fordi man
+// skriver sine udgifter ind dér (det lå før under Værktøjer).
+const TRACKERS = [['formue', 'Formuetracker'], ['portfolio', 'Porteføljetracker'], ['month', 'Månedsoverblik'], ['budget', 'Budget']];
 const TRACKER_SECTIONS = TRACKERS.map(([section]) => section);
-const TOOL_SECTIONS = ['tools', 'housing', 'budget', 'learn'];
+const TOOL_SECTIONS = ['tools', 'housing', 'learn'];
 
 /**
  * Markerer fanen for den viste side i bundmenuen. Kaldes fra showSection.
@@ -55,7 +56,7 @@ function navSheetIcon(source){
     return (card || source.querySelector('svg'))?.cloneNode(true) || null;
 }
 
-/** @returns {HTMLElement[]} arket "Værktøjer": grupperne fra menukortet (Investering, Bolig & lån, Budget og Lær) */
+/** @returns {HTMLElement[]} arket "Værktøjer": grupperne fra menukortet (Investering, Bolig & lån og Lær) */
 function toolsSheetContent(){
     const current = document.body.dataset.section;
     // Værktøjer, man har skjult (Indstillinger › Værktøjer), er heller ikke med her.
@@ -74,7 +75,7 @@ function toolsSheetContent(){
     return groups.length ? groups : [el('p', {className: 'nav-sheet-empty', textContent: 'Alle værktøjer er skjult. Vis dem igen under Indstillinger › Værktøjer.'})];
 }
 
-/** @returns {HTMLElement[]} arket "Trackers": Formue, Portefølje og Månedsoverblik */
+/** @returns {HTMLElement[]} arket "Trackers": Formue, Portefølje, Månedsoverblik og Budget */
 function trackersSheetContent(){
     const current = document.body.dataset.section;
     return TRACKERS.map(([section, label]) => {

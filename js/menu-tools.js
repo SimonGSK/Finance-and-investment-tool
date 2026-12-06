@@ -3,7 +3,8 @@
  * ikke bruger. De forsvinder fra menuen, fra arket "Værktøjer" i bundmenuen og fra kortet
  * Værktøjer på Oversigt - men virker stadig, fx fra et delt link. Skjules alle værktøjer i en
  * gruppe (Investering, Bolig & lån eller Lær), skjules gruppen også. Valget huskes i localStorage
- * ('hiddenTools') som knappernes id i menuen ('tabBtn3', 'housingTabBtn2', 'learnTabBtn1', 'budget').
+ * ('hiddenTools') som knappernes id i menuen ('tabBtn3', 'housingTabBtn2', 'learnTabBtn1').
+ * Trackerne (Formue, Månedsoverblik, Portefølje og Budget) kan ikke skjules.
  */
 
 const HIDDEN_TOOLS_KEY = 'hiddenTools';
@@ -12,6 +13,9 @@ const HIDDEN_TOOLS_KEY = 'hiddenTools';
 const TOOL_GROUPS = [['tools', 'navSubTools', 'showTool'], ['housing', 'navSubHousing', 'showHousingTool'], ['learn', 'navSubLearn', 'showLearnTool']];
 // Værktøjer, der har skiftet id: Tips & viden lå under Investering ('tabBtn6') og ligger nu under Lær.
 const MOVED_TOOLS = {tabBtn6: 'learnTabBtn1'};
+// Id'er, der ikke længere er værktøjer: Budget ('budget') er flyttet til Trackers. Havde man skjult
+// det, glemmes valget, så Budget står i menuen igen.
+const FORMER_TOOLS = ['budget'];
 
 /** Grupperne og deres værktøjer, som de står i menuen. */
 function menuToolGroups(){
@@ -20,13 +24,6 @@ function menuToolGroups(){
         const group = document.querySelector(`#sidebar .nav-group[data-section="${section}"]`);
         return {section, title: label(group), group, show,
             tools: [...document.getElementById(subId).querySelectorAll('.nav-subitem')].map(btn => ({id: btn.id, label: btn.textContent.trim(), btn}))};
-    }).concat([(() => {
-        const btn = document.querySelector('#sidebar .nav-item[data-section="budget"]');
-        return {section: 'budget', title: label(btn), group: null, show: null, tools: [{id: 'budget', label: label(btn), btn}]};
-    })()]).sort((a, b) => {
-        // I menuens rækkefølge: Budget (uden overskrift) står mellem Bolig & lån og Lær.
-        const node = g => g.group || g.tools[0].btn;
-        return node(a).compareDocumentPosition(node(b)) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
     });
 }
 
@@ -34,7 +31,7 @@ function menuToolGroups(){
 function readHiddenTools(){
     try{
         const ids = JSON.parse(localStorage.getItem(HIDDEN_TOOLS_KEY) || '[]');
-        return Array.isArray(ids) ? ids.filter(id => typeof id === 'string').map(id => MOVED_TOOLS[id] || id) : [];
+        return Array.isArray(ids) ? ids.filter(id => typeof id === 'string' && !FORMER_TOOLS.includes(id)).map(id => MOVED_TOOLS[id] || id) : [];
     } catch(e){ return []; }
 }
 
@@ -48,16 +45,15 @@ function applyHiddenTools(){
     menuToolGroups().forEach(({group, tools, show}) => {
         tools.forEach(t => { t.btn.hidden = hidden.includes(t.id); });
         const shown = tools.filter(t => !t.btn.hidden);
-        if(group) group.hidden = !shown.length;
+        group.hidden = !shown.length;
         if(shown.length) anyShown = true;
         // Står gruppen på et skjult værktøj, skiftes der til det første synlige (uden at skifte side).
-        if(group && shown.length && tools.find(t => t.btn.classList.contains('active'))?.btn.hidden){
+        if(shown.length && tools.find(t => t.btn.classList.contains('active'))?.btn.hidden){
             window[show](toolNumber(shown[0].btn), true);
         }
         // Kortene på Oversigt åbner de samme værktøjer (onclick="showTool(3)" osv.).
         tools.forEach(t => {
-            const call = show ? `${show}(${toolNumber(t.btn)})` : null;
-            if(call) document.querySelectorAll(`.ov-tool[onclick="${call}"]`).forEach(card => { card.hidden = t.btn.hidden; });
+            document.querySelectorAll(`.ov-tool[onclick="${show}(${toolNumber(t.btn)})"]`).forEach(card => { card.hidden = t.btn.hidden; });
         });
     });
     const label = [...document.querySelectorAll('#sidebar .nav-label')].find(n => n.textContent.trim() === 'Værktøjer');
@@ -74,8 +70,8 @@ function renderToolSettings(){
         applyHiddenTools();
         renderSettingsSummaries();
     };
-    box.replaceChildren(...groups.map(({title, tools, section}) => el('fieldset', {className: 'tool-choice'}, [
-        section === 'budget' ? '' : el('legend', {textContent: title}),
+    box.replaceChildren(...groups.map(({title, tools}) => el('fieldset', {className: 'tool-choice'}, [
+        el('legend', {textContent: title}),
         ...tools.map(t => el('label', {className: 'toggle-row'}, [
             el('input', {type: 'checkbox', checked: !hidden.includes(t.id), onchange: e => {
                 const now = readHiddenTools().filter(id => id !== t.id);
