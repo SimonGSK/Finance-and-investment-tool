@@ -504,7 +504,7 @@ function budgetExportRows({categories, groups, items, frequencies, total = 0}){
     categories.forEach(cat => (items[cat.id] || []).forEach(item => {
         const monthly = monthlyAmount(item);
         rows.push([groupLabel(cat.group), cat.label, (item.label || '').trim() || '(uden navn)',
-            csvNumber(parseFloat(item.amount) || 0), freqLabel(parseFloat(item.freq) || 1), csvNumber(monthly), csvNumber(monthly * 12), item.fixed ? 'ja' : '']);
+            csvNumber(parseFloat(item.amount) || 0), freqLabel(parseFloat(item.freq) || 1), csvNumber(monthly), csvNumber(monthly * 12), item.fixed && !item.fixedUntil ? 'ja' : '']);
     }));
 
     const {sum, groupSums} = budgetSummary(categories, items);
@@ -519,6 +519,16 @@ function budgetExportRows({categories, groups, items, frequencies, total = 0}){
         rows.push(['Penge tilbage', '', '', '', '', csvNumber(total - sum), csvNumber((total - sum) * 12), '', '']);
     }
     return rows;
+}
+
+/**
+ * Et kategorinavn, som det sammenlignes: små bogstaver, og "&", "og", "/" og "-" er det samme som et
+ * mellemrum - så "Studie/skole", "studie og skole" og "Studie & skole" er samme navn.
+ * @param {string} label
+ * @returns {string}
+ */
+function categoryNameKey(label){
+    return String(label || '').toLowerCase().replace(/&|\/|-|,|\bog\b/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 // ==== Budget: udgifter i måneden ====
@@ -590,38 +600,39 @@ function budgetUse(spent, budget){
 }
 
 /**
- * Månedens forbrug i budgettet: én række pr. kategori med udgifter, man selv har skrevet ind, i
- * måneden (i kategoriernes rækkefølge), og til sidst udgifter i kategorier, der ikke findes her
- * (fx en slettet egen kategori), med unknown = true. En kategori med kun faste udgifter får ingen
- * række - de står samlet under "Faste udgifter" - medmindre den er over budget. Budgettet er hele
- * budgettet pr. måned. Faste udgifter, der er sprunget over, tæller ikke med.
+ * Månedens forbrug i budgettet: én række pr. kategori med udgifter i måneden - også de faste - i
+ * kategoriernes rækkefølge, og til sidst udgifter i kategorier, der ikke findes her (fx en slettet
+ * egen kategori), med unknown = true. Budgettet er hele budgettet pr. måned. En fast udgift, der er
+ * fjernet i måneden (skipped), tæller ikke med - men kategorien beholder sin række (med count 0), så
+ * den kan medregnes igen, så længe posten stadig er fast i måneden.
  * @param {object} p
  * @param {{id:string}[]} p.categories i visningsrækkefølge
- * @param {Object<string, {amount:number|string, freq?:number}[]>} p.items budgetposterne
+ * @param {Object<string, {amount:number|string, freq?:number, id?:string, fixed?:boolean, fixedFrom?:string, fixedUntil?:string}[]>} p.items budgetposterne
  * @param {{date:string, cat:string, amount:number|string, fixed?:string, skipped?:boolean}[]} p.expenses
  * @param {string} p.month 'YYYY-MM'
  * @returns {{rows:(ReturnType<typeof budgetUse> & {catId:string, count:number, fixed:number, unknown?:boolean})[],
  *   spent:number, budget:number, over:number, count:number, fixed:{spent:number, count:number, skipped:number}}}
  *   over = antal kategorier over budget eller uden budget; row.fixed = den del af row.spent, der er faste udgifter;
- *   fixed = månedens faste udgifter (skipped = antal sprunget over)
+ *   fixed = månedens faste udgifter (skipped = antal fjernet i måneden)
  */
 function monthSpending({categories, items, expenses, month}){
     const inMonth = expenses.filter(e => monthOf(e.date) === month);
     const counted = inMonth.filter(e => !e.skipped);
     const spent = spentByCategory(counted, month);
-    const counts = {}, typed = {}, fixedSums = {};
+    const counts = {}, fixedSums = {};
     counted.forEach(e => {
         counts[e.cat] = (counts[e.cat] || 0) + 1;
         if(e.fixed) fixedSums[e.cat] = (fixedSums[e.cat] || 0) + (parseFloat(e.amount) || 0);
-        else typed[e.cat] = (typed[e.cat] || 0) + 1;
     });
+    // Kategorier, hvor en fast udgift kun er fjernet i denne måned: de kan medregnes igen.
+    const restorable = new Set(inMonth.filter(e => e.skipped && e.fixed && fixedActiveIn(findFixedItem(items, e.fixed)?.item, month)).map(e => e.cat));
+    const shown = id => counts[id] || restorable.has(id);
     const known = new Set(categories.map(c => c.id));
-    const row = (id, budget, extra) => ({catId: id, count: counts[id], fixed: fixedSums[id] || 0, ...extra, ...budgetUse(spent[id], budget)});
+    const row = (id, budget, extra) => ({catId: id, count: counts[id] || 0, fixed: fixedSums[id] || 0, ...extra, ...budgetUse(spent[id] || 0, budget)});
     const isOver = r => r.state === 'over' || r.state === 'nobudget';
-    const rows = categories.filter(c => counts[c.id])
+    const rows = categories.filter(c => shown(c.id))
         .map(c => row(c.id, categoryTotal(items, c.id), {}))
-        .concat(Object.keys(counts).filter(id => !known.has(id)).map(id => row(id, 0, {unknown: true})))
-        .filter(r => typed[r.catId] || isOver(r));
+        .concat(Object.keys(counts).filter(id => !known.has(id)).map(id => row(id, 0, {unknown: true})));
     const fixed = counted.filter(e => e.fixed);
     return {
         rows,
@@ -639,22 +650,50 @@ function monthSpending({categories, items, expenses, month}){
 
 /**
  * Kategorien, der er tættest på sin grænse - eller dem, der er over. Til "Denne måned" på Oversigt.
+ * En kategori med kun faste udgifter (fx Bolig med huslejen) er ikke "tættest på grænsen" - den er
+ * bare betalt - men den kan godt være over budget.
  * @param {ReturnType<typeof monthSpending>['rows']} rows
  * @returns {{over:ReturnType<typeof monthSpending>['rows']}|{closest:ReturnType<typeof monthSpending>['rows'][number]}|null}
  */
 function spendWatch(rows){
     const over = rows.filter(r => r.state === 'over' || r.state === 'nobudget');
     if(over.length) return {over};
-    const closest = rows.filter(r => !r.unknown && r.budget > 0 && r.spent > 0).sort((a, b) => b.share - a.share)[0];
+    const typed = r => Math.round(r.spent) > Math.round(r.fixed || 0);
+    const closest = rows.filter(r => !r.unknown && r.budget > 0 && typed(r)).sort((a, b) => b.share - a.share)[0];
     return closest ? {closest} : null;
+}
+
+/**
+ * Hvad en kategori koster i snit pr. måned: summen af udgifterne i kategorien (de faste med, de
+ * fjernede ikke) delt med antallet af måneder. Kun hele måneder før `month` tæller - en måned, der
+ * ikke er omme, ville trække snittet ned (de løbende udgifter mangler) eller op (de faste er talt med
+ * den 1.) - og kun måneder, hvor man selv har skrevet mindst én udgift ind, så måneder med kun de
+ * faste udgifter (fx før man begyndte at skrive ind) ikke ser ud som måneder uden forbrug.
+ * @param {object} p
+ * @param {{date:string, cat:string, amount:number|string, fixed?:string, skipped?:boolean}[]} p.expenses
+ * @param {string} p.catId
+ * @param {string} p.month den måned, der er i gang, 'YYYY-MM'
+ * @param {number} [p.maxMonths] højst så mange af de seneste måneder
+ * @returns {{average:number, total:number, months:string[]}|null} null, hvis der ingen hele måneder er endnu
+ */
+function categoryAverage({expenses, catId, month, maxMonths = 12}){
+    const months = [...new Set(expenses.filter(e => e && !e.fixed && monthOf(e.date) < month).map(e => monthOf(e.date)))]
+        .sort().slice(-maxMonths);
+    if(!months.length) return null;
+    const counted = new Set(months);
+    const total = expenses.filter(e => e && e.cat === catId && !e.skipped && counted.has(monthOf(e.date)))
+        .reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
+    return {average: total / months.length, total, months};
 }
 
 // ==== Budget: faste udgifter ====
 // En budgetpost kan være "fast" (husleje, abonnementer, forsikring ...): så tæller den med som brugt
 // den 1. i hver måned, uden at man skriver den ind. Den gemmes som en almindelig udgift med et id,
 // der er det samme på alle enheder ('fast-2026-12-<postens id>'), så den ikke tælles dobbelt, når
-// to backupfiler flettes. Posten får {id, fixed:true, fixedFrom:'YYYY-MM'}; udgiften
-// {fixed:<postens id>}, og edited/skipped, når beløbet er rettet eller sprunget over i måneden.
+// to backupfiler flettes. Posten får {id, fixed:true, fixedFrom:'YYYY-MM'} og fixedUntil:'YYYY-MM' (den
+// sidste måned, den tæller med), når den er stoppet "fra nu af"; udgiften {fixed:<postens id>}, og
+// edited, når beløbet er rettet i måneden, eller skipped, når den er fjernet i måneden. En fjernet
+// udgift bliver liggende (med skipped), så den ikke kommer igen, når en backupfil flettes ind.
 
 /** Højst så mange måneder tilbage fyldes ind, hvis appen ikke har været åbnet længe. */
 const FIXED_FILL_MONTHS = 24;
@@ -679,9 +718,35 @@ function fixedMonthlyAmount(item){
 }
 
 /**
+ * Tæller en budgetpost med som fast udgift i en måned? Fra fixedFrom (mangler den, fra nu) og til og
+ * med fixedUntil, hvis posten er stoppet.
+ * @param {{fixed?:boolean, fixedFrom?:string, fixedUntil?:string}|null|undefined} item
+ * @param {string} month 'YYYY-MM'
+ * @returns {boolean}
+ */
+function fixedActiveIn(item, month){
+    if(!item || !item.fixed) return false;
+    if(/^\d{4}-\d{2}$/.test(item.fixedFrom || '') && month < item.fixedFrom) return false;
+    return !(/^\d{4}-\d{2}$/.test(item.fixedUntil || '') && month > item.fixedUntil);
+}
+
+/**
+ * Er posten fast nu (i denne måned eller senere)? Det er det, fluebenet "Fast udgift" viser.
+ * @param {{fixed?:boolean, fixedUntil?:string}} item
+ * @param {string} month denne måned, 'YYYY-MM'
+ * @returns {boolean}
+ */
+function fixedNow(item, month){
+    return !!(item && item.fixed) && !(/^\d{4}-\d{2}$/.test(item.fixedUntil || '') && item.fixedUntil < month);
+}
+
+/**
  * Sætter eller fjerner "fast" på en budgetpost. En post, der bliver fast, får et id (det beholder
- * den, også hvis den bliver almindelig igen) og tæller med fra denne måned.
- * @param {{label?:string, amount:number|string, freq?:number, id?:string, fixed?:boolean, fixedFrom?:string}} item
+ * den, også hvis den bliver almindelig igen) og tæller med fra denne måned. En post, der er stoppet
+ * tidligere, starter forfra fra denne måned; tidligere måneder står, som de var. At slå "fast" fra på
+ * en post, der allerede er stoppet, ændrer intet - så kan den stadig fylde sine måneder ind på en
+ * anden enhed.
+ * @param {{label?:string, amount:number|string, freq?:number, id?:string, fixed?:boolean, fixedFrom?:string, fixedUntil?:string}} item
  * @param {boolean} on
  * @param {string} month denne måned, 'YYYY-MM'
  * @param {() => string} newId laver et nyt id
@@ -689,26 +754,101 @@ function fixedMonthlyAmount(item){
  */
 function setItemFixed(item, on, month, newId){
     const next = {...item};
+    const now = fixedNow(item, month);
     if(on){
         if(!next.id) next.id = newId();
-        if(!next.fixed){ next.fixed = true; next.fixedFrom = month; }
-    } else {
+        if(!now){ next.fixed = true; next.fixedFrom = month; delete next.fixedUntil; }
+        else if(next.fixedUntil) delete next.fixedUntil;
+    } else if(now){
         delete next.fixed;
         delete next.fixedFrom;
+        delete next.fixedUntil;
     }
     return next;
 }
 
 /**
+ * Finder en budgetpost på id og giver en ændret kopi af alle posterne.
+ * @returns {{items:object, catId:string, index:number}|null}
+ */
+function withItem(items, itemId, change){
+    for(const [catId, list] of Object.entries(items || {})){
+        const index = (Array.isArray(list) ? list : []).findIndex(i => i && i.id === itemId);
+        if(index >= 0){
+            const next = {...items, [catId]: list.slice()};
+            next[catId][index] = change({...list[index]});
+            return {items: next, catId, index};
+        }
+    }
+    return null;
+}
+
+/**
+ * "Denne og alle kommende måneder" på en fast udgift: posten stopper som fast fra `month` (den
+ * tæller med til og med måneden før), og udgifterne fra `month` og frem fjernes (skipped). Tidligere
+ * måneder står, som de var, og posten bliver i budgettet. Er den stoppet, før den nåede at begynde,
+ * er den bare ikke fast længere.
+ * @param {object} p
+ * @param {Object<string, object[]>} p.items
+ * @param {{id:string, date:string, fixed?:string, skipped?:boolean}[]} p.expenses
+ * @param {string} p.itemId
+ * @param {string} p.month den første måned, den ikke tæller med, 'YYYY-MM'
+ * @returns {{items:object, expenses:object[]}|null} null, hvis posten ikke findes
+ */
+function stopFixedFrom({items, expenses, itemId, month}){
+    const until = shiftMonth(month, -1);
+    const found = withItem(items, itemId, item => {
+        const from = /^\d{4}-\d{2}$/.test(item.fixedFrom || '') ? item.fixedFrom : month;
+        if(until < from){
+            delete item.fixed;
+            delete item.fixedFrom;
+            delete item.fixedUntil;
+        } else if(!item.fixedUntil || until < item.fixedUntil) item.fixedUntil = until;
+        return item;
+    });
+    if(!found) return null;
+    return {items: found.items, expenses: expenses.map(e => e && e.fixed === itemId && monthOf(e.date) >= month && !e.skipped ? {...e, skipped: true} : e)};
+}
+
+/**
+ * "Denne og alle kommende måneder" på et rettet beløb: posten i budgettet får det nye beløb pr.
+ * måned (en årlig post: beløbet × 12), og udgifterne fra `month` og frem følger den igen. En udgift,
+ * der er fjernet i en af månederne, forbliver fjernet.
+ * @param {object} p
+ * @param {Object<string, object[]>} p.items
+ * @param {{id:string, date:string, amount:number, fixed?:string, edited?:boolean, skipped?:boolean}[]} p.expenses
+ * @param {string} p.itemId
+ * @param {string} p.month 'YYYY-MM'
+ * @param {number} p.amount det nye beløb pr. måned
+ * @returns {{items:object, expenses:object[]}|null} null, hvis posten ikke findes
+ */
+function changeFixedFrom({items, expenses, itemId, month, amount}){
+    const found = withItem(items, itemId, item => {
+        item.amount = Math.round(amount * (parseFloat(item.freq) || 1) * 100) / 100;
+        return item;
+    });
+    if(!found) return null;
+    const monthly = fixedMonthlyAmount(found.items[found.catId][found.index]);
+    return {items: found.items, expenses: expenses.map(e => {
+        if(!e || e.fixed !== itemId || monthOf(e.date) < month) return e;
+        const next = {...e, amount: monthly};
+        delete next.edited;
+        return next;
+    })};
+}
+
+/**
  * Bringer de faste udgifter i orden. Kaldes, hver gang "Denne måned" tegnes:
- *  - hver fast post får en udgift den 1. i hver måned fra den blev fast og til nu (højst
- *    FIXED_FILL_MONTHS måneder tilbage), også i måneder, appen ikke var åben
+ *  - hver fast post får en udgift den 1. i hver måned fra den blev fast og til nu - eller til den
+ *    blev stoppet (fixedUntil) - højst FIXED_FILL_MONTHS måneder tilbage, også i måneder, appen
+ *    ikke var åben
  *  - i denne måned følger udgiften posten (beløb, navn og kategori), til man selv retter den; er
- *    posten slettet eller ikke længere fast, forsvinder udgiften (en rettet bliver stående)
+ *    posten slettet eller ikke længere fast, forsvinder udgiften (en rettet eller fjernet bliver
+ *    stående - en fjernet skal blive ved med at være fjernet, når en backupfil flettes ind)
  *  - tidligere måneder røres ikke - de viser, hvad der blev brugt dengang
  * En post med beløbet 0 tæller ikke.
  * @param {object} p
- * @param {Object<string, {label?:string, amount:number|string, freq?:number, id?:string, fixed?:boolean, fixedFrom?:string}[]>} p.items
+ * @param {Object<string, {label?:string, amount:number|string, freq?:number, id?:string, fixed?:boolean, fixedFrom?:string, fixedUntil?:string}[]>} p.items
  * @param {{id:string, date:string, cat:string, amount:number, note?:string, fixed?:string, edited?:boolean, skipped?:boolean}[]} p.expenses
  * @param {string} p.month denne måned, 'YYYY-MM'
  * @returns {object[]|null} den nye liste, eller null, hvis intet er ændret
@@ -723,8 +863,8 @@ function syncFixedExpenses({items, expenses, month}){
     expenses.forEach(e => {
         if(!e || !e.fixed || monthOf(e.date) !== month){ result.push(e); return; }
         const found = fixedItems.get(e.fixed);
-        if(!found){
-            if(e.edited) result.push(e); else changed = true;
+        if(!found || !fixedActiveIn(found.item, month)){
+            if(e.edited || e.skipped) result.push(e); else changed = true;
             return;
         }
         const next = {...e, cat: found.catId};
@@ -738,7 +878,8 @@ function syncFixedExpenses({items, expenses, month}){
     const earliest = shiftMonth(month, -(FIXED_FILL_MONTHS - 1));
     fixedItems.forEach(({item, catId}) => {
         const from = /^\d{4}-\d{2}$/.test(item.fixedFrom || '') ? item.fixedFrom : month;
-        for(let m = from < earliest ? earliest : from; m <= month; m = shiftMonth(m, 1)){
+        const until = /^\d{4}-\d{2}$/.test(item.fixedUntil || '') && item.fixedUntil < month ? item.fixedUntil : month;
+        for(let m = from < earliest ? earliest : from; m <= until; m = shiftMonth(m, 1)){
             const id = fixedExpenseId(m, item.id);
             if(ids.has(id)) continue;
             const entry = {id, date: m + '-01', cat: catId, amount: fixedMonthlyAmount(item)};
@@ -2664,6 +2805,7 @@ if(typeof module !== 'undefined' && module.exports){
         monthlyAmount, categoryTotal, budgetSummary,
         monthOf, shiftMonth, expensesInMonth, spentByCategory, budgetUse, monthSpending, spendWatch,
         FIXED_FILL_MONTHS, fixedExpenseId, fixedMonthlyAmount, setItemFixed, syncFixedExpenses, findFixedItem,
+        fixedActiveIn, fixedNow, stopFixedFrom, changeFixedFrom, categoryAverage, categoryNameKey,
         upsertByDate, mergeByDate, changedFields, normalizeDate,
         CEPOS_WEALTH_TABLE, CEPOS_PENSION_TAX, CEPOS_SOURCE, findWealthRow, comparableNetWorth, estimatePercentile,
         parseDanishAmount, findHeaderRowIndex, parseCSV,
