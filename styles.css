@@ -1503,6 +1503,11 @@ table.data-table td.empty-cell{ text-align:left; color:var(--muted); white-space
 .ratio-say{ display:block; margin-top:2px; font-size:12.5px; line-height:1.4; color:var(--muted); }
 .ratio-tile.is-warn{ border-color:var(--ask); }
 .ratio-tile.is-warn .ratio-say{ color:var(--ask); }
+/* Regn selv om ÅOP: farveprikkerne er grafens forklaring (fond A og B) */
+.learn-slider + .learn-fields{ margin:var(--s4) 0 0; }
+.cost-key{ display:inline-block; width:10px; height:10px; margin-right:7px; border-radius:50%; background:var(--akt); }
+.cost-key.is-b{ background:var(--ask); }
+.cost-chart{ position:relative; height:190px; margin:var(--s4) 0 var(--s5); }
 
 /* Lær: Test dig selv */
 .guide-num.is-quiz{ border-color:var(--ask); color:var(--ask); }

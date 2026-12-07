@@ -1,7 +1,7 @@
 // Lær: værdimodellen, nøgletallene og spørgsmålene til "Test dig selv".
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { gordonValue, impliedGrowth, valuationModel, priceRatios, quizScore } = require('../js/calc.js');
+const { gordonValue, impliedGrowth, valuationModel, priceRatios, quizScore, savingsPath, compareFundCosts } = require('../js/calc.js');
 const { LEARN_QUIZ } = require('../js/learn-quiz.js');
 
 const near = (actual, expected, eps = 1e-9) => assert.ok(Math.abs(actual - expected) < eps, `${actual} ≠ ${expected}`);
@@ -79,6 +79,70 @@ describe('P/E og direkte afkast', () => {
     test('intet udbytte (tomt felt) er 0 %, og uden kurs regnes intet', () => {
         assert.deepEqual(priceRatios(100, 5, null), {pe: 20, earningsYield: 0.05, dividendYield: 0, payout: 0});
         assert.deepEqual(priceRatios(null, 5, 1), {pe: null, earningsYield: null, dividendYield: null, payout: 0.2});
+    });
+});
+
+describe('Hvad koster ÅOP over mange år?', () => {
+    const defaults = {monthly: 3000, years: 30, grossReturn: 0.07, aopA: 0.002, aopB: 0.015};
+
+    test('3.000 kr. om måneden i 30 år med 7 %: ÅOP 0,2 % mod 1,5 % giver ca. 3,38 mod 2,67 mio. kr. – 709.000 kr. eller 21 %', () => {
+        const r = compareFundCosts(defaults);
+        assert.equal(r.deposited, 1080000);
+        assert.equal(r.cheaper, 'a');
+        near(r.a.netReturn, 0.068);
+        near(r.b.netReturn, 0.055);
+        assert.equal(Math.round(r.a.end / 1e4) / 100, 3.38);
+        assert.equal(Math.round(r.b.end / 1e4) / 100, 2.67);
+        assert.equal(Math.round(r.difference / 1000) * 1000, 709000);
+        assert.equal(Math.round(r.share * 100), 21);
+        near(r.difference, r.a.end - r.b.end);
+        near(r.share, r.difference / r.a.end);
+    });
+
+    test('opsparingen: indskud sidst i hver måned, månedsrente så tolv måneder giver årets afkast', () => {
+        // Uden afkast er det bare indskuddene.
+        assert.deepEqual(savingsPath(1000, 2, 0), [0, 12000, 24000]);
+        // Ét år med 12 %: hvert indskud forrentes i de måneder, der er tilbage af året.
+        const f = Math.pow(1.12, 1 / 12);
+        const expected = Array.from({length: 12}, (_, k) => 1000 * Math.pow(f, 11 - k)).reduce((s, v) => s + v, 0);
+        near(savingsPath(1000, 1, 0.12)[1], expected, 1e-6);
+        // Et indskud, der står et helt år, vokser med præcis årets afkast.
+        const two = savingsPath(1000, 2, 0.12);
+        near(two[2] - savingsPath(1000, 1, 0.12)[1] * 1.12, expected, 1e-6);
+        assert.equal(savingsPath(3000, 30, 0.068).length, 31);
+    });
+
+    test('det er ligegyldigt, om den billigste fond står som A eller B', () => {
+        const r = compareFundCosts({...defaults, aopA: 0.015, aopB: 0.002});
+        const forward = compareFundCosts(defaults);
+        assert.equal(r.cheaper, 'b');
+        near(r.difference, forward.difference);
+        near(r.share, forward.share);
+    });
+
+    test('samme ÅOP giver ingen forskel', () => {
+        const r = compareFundCosts({...defaults, aopB: 0.002});
+        assert.equal(r.cheaper, null);
+        assert.equal(r.difference, 0);
+        assert.equal(r.share, 0);
+    });
+
+    test('forskellen vokser med årene, og en ÅOP over afkastet giver negativt afkast', () => {
+        const short = compareFundCosts({...defaults, years: 10});
+        assert.ok(short.share < compareFundCosts(defaults).share);
+        assert.ok(short.difference < compareFundCosts(defaults).difference);
+        const r = compareFundCosts({...defaults, grossReturn: 0.02, aopB: 0.03});
+        near(r.b.netReturn, -0.01);
+        assert.ok(r.b.end < r.deposited);
+    });
+
+    test('tomme eller umulige tal giver en fejl i stedet for et tal', () => {
+        assert.deepEqual(compareFundCosts({...defaults, monthly: null}), {error: 'missing'});
+        assert.deepEqual(compareFundCosts({...defaults, aopB: NaN}), {error: 'missing'});
+        assert.deepEqual(compareFundCosts({...defaults, monthly: 0}), {error: 'monthly'});
+        assert.deepEqual(compareFundCosts({...defaults, aopA: -0.001}), {error: 'aop'});
+        assert.deepEqual(compareFundCosts({...defaults, aopB: 0.11}), {error: 'aop'});
+        assert.deepEqual(compareFundCosts({...defaults, years: 0}), {error: 'years'});
     });
 });
 

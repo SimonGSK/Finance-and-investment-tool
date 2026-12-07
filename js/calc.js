@@ -2587,6 +2587,60 @@ function quizScore(answers, correct){
     return {answered, right, total: correct.length, done: answered === correct.length};
 }
 
+/**
+ * En fast månedlig opsparing med samme afkast hvert år. Indskuddet sættes ind sidst i hver
+ * måned, og afkastet lægges til måned for måned med monthlyReturnFactor, så tolv måneder giver
+ * præcis årets afkast.
+ * @param {number} monthly indskud pr. måned i kr.
+ * @param {number} years antal hele år
+ * @param {number} yearlyReturn afkast om året, fx 0.068
+ * @returns {number[]} værdien ved start (0) og efter hvert år: years + 1 tal
+ */
+function savingsPath(monthly, years, yearlyReturn){
+    const factor = monthlyReturnFactor(1 + yearlyReturn);
+    const path = [0];
+    let balance = 0;
+    for(let m = 1; m <= years * 12; m++){
+        balance = balance * factor + monthly;
+        if(m % 12 === 0) path.push(balance);
+    }
+    return path;
+}
+
+/**
+ * "Regn selv" om ÅOP: den samme månedlige opsparing i to fonde med samme afkast før
+ * omkostninger, men forskellig ÅOP. Afkastet efter omkostninger er afkast − ÅOP. Før skat, og
+ * bankens kurtage og depotgebyr er ikke med.
+ * Med 3.000 kr. om måneden i 30 år, 7 % og ÅOP 0,2 % mod 1,5 %: ca. 3,38 mio. mod 2,67 mio. kr.,
+ * en forskel på ca. 709.000 kr. eller 21 % af den billigste fonds slutbeløb.
+ * @param {{monthly:number|null, years:number, grossReturn:number, aopA:number|null, aopB:number|null}} input
+ *   afkast og ÅOP som brøker, fx 0.07 og 0.002
+ * @returns {{error:string}|{deposited:number, a:object, b:object, cheaper:'a'|'b'|null, difference:number, share:number}}
+ *   Hver fond: {aop, netReturn, end, path}, hvor path er værdien efter hvert år (som savingsPath).
+ *   cheaper er fonden med den laveste ÅOP (null ved samme ÅOP). difference er den billigste fonds
+ *   slutbeløb minus den dyreste fonds (0 ved samme ÅOP), og share er difference ÷ den billigste
+ *   fonds slutbeløb.
+ *   error: 'missing' (et felt er tomt), 'monthly' (indskuddet skal være over 0), 'aop' (ÅOP skal
+ *   være mellem 0 og 10 %), 'years' (et helt antal år, mindst 1).
+ */
+function compareFundCosts({monthly, years, grossReturn, aopA, aopB}){
+    if([monthly, aopA, aopB].some(v => v === null || v === undefined || Number.isNaN(v))) return {error: 'missing'};
+    if(!(monthly > 0)) return {error: 'monthly'};
+    if(!(aopA >= 0 && aopA <= 0.1 && aopB >= 0 && aopB <= 0.1)) return {error: 'aop'};
+    if(!(Number.isInteger(years) && years >= 1)) return {error: 'years'};
+    const fund = aop => {
+        const netReturn = grossReturn - aop;
+        const path = savingsPath(monthly, years, netReturn);
+        return {aop, netReturn, end: path[years], path};
+    };
+    const a = fund(aopA);
+    const b = fund(aopB);
+    const cheaper = aopA < aopB ? 'a' : aopB < aopA ? 'b' : null;
+    const best = cheaper === 'b' ? b : a;
+    const difference = Math.abs(a.end - b.end);
+    return {deposited: monthly * 12 * years, a, b, cheaper, difference: cheaper ? difference : 0, share: cheaper ? difference / best.end : 0};
+}
+
 // Node-eksport, så tests kan importere funktionerne. Ignoreres i browseren.
 if(typeof module !== 'undefined' && module.exports){
     module.exports = {
@@ -2620,6 +2674,6 @@ if(typeof module !== 'undefined' && module.exports){
         backupReminderDue, fileCoversLocalData, emergencyFundMonths, xirr, portfolioCashFlows,
         BACKUP_REMIND_SAFARI_DAYS, isIOSDevice, isIOSSafariTab, backupRemindDays, shouldRequestPersist,
         monthlyTrend, goalProgress,
-        gordonValue, impliedGrowth, valuationModel, priceRatios, quizScore
+        gordonValue, impliedGrowth, valuationModel, priceRatios, quizScore, savingsPath, compareFundCosts
     };
 }

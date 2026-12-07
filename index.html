@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0A0B14">
     <!-- Sidens version (sættes af npm run stamp). Den åbne side tjekker, om der er en nyere (js/update-check.js). -->
-    <meta name="app-version" content="e8e95166">
+    <meta name="app-version" content="c810bff5">
     <meta name="description" content="Budget, formue, investering og lån – danske økonomiværktøjer, hvor dine tal bliver på din egen enhed.">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -39,7 +39,7 @@
     <script>document.documentElement.classList.add('booting');</script>
     <!-- Skjul beløb: sløres med det samme, før siden tegnes (se js/hide-amounts.js). -->
     <script>try{ if(localStorage.getItem('hideAmounts')) document.documentElement.classList.add('amounts-hidden'); }catch(e){}</script>
-    <link rel="stylesheet" href="styles.css?v=b3d5e946">
+    <link rel="stylesheet" href="styles.css?v=baa2dffd">
 </head>
 <body>
 
@@ -1192,7 +1192,7 @@
                         <li><strong>Dyr gæld før investering.</strong> At betale et forbrugslån eller kreditkort med 15–25 % i rente af svarer til et sikkert afkast på 15–25 %. Det slår aktiemarkedet. Se <button type="button" class="link-btn" onclick="showSection('housing'); showHousingTool(3)">Gældsafvikling</button>.</li>
                         <li><strong>Tænk i år, ikke måneder.</strong> Aktier kan falde 30–50 % og være flere år om at komme tilbage. Penge, du skal bruge inden for 3–5 år, hører typisk ikke hjemme i aktier.</li>
                         <li><strong>Spred risikoen.</strong> Ejer du mange selskaber i mange lande og brancher – fx gennem en bred indeksfond – betyder det mindre, hvis ét af dem går dårligt.</li>
-                        <li><strong>Omkostninger tæller mere, end man tror.</strong> 100.000 kr. i 30 år med 7 % om året bliver til ca. 761.000 kr.; med 6 % – fordi 1 procentpoint går til omkostninger – kun ca. 574.000 kr. Tjek fondens ÅOP.</li>
+                        <li><strong>Omkostninger tæller mere, end man tror.</strong> 100.000 kr. i 30 år med 7 % om året bliver til ca. 761.000 kr.; med 6 % – fordi 1 procentpoint går til omkostninger – kun ca. 574.000 kr. Tjek fondens ÅOP – og <button type="button" class="link-btn" onclick="showLearnSection(1, 'costTry')">regn selv på, hvad den koster</button>.</li>
                         <li><strong>Tid i markedet slår timing.</strong> Ingen ved, hvornår markedet topper eller bunder. Faste månedlige køb spreder dine købskurser, så du ikke skal ramme det rigtige tidspunkt.</li>
                         <li><strong>Invester kun penge, du kan undvære</strong> – og vælg noget, du kan holde fast i, når det falder.</li>
                     </ul>
@@ -1344,6 +1344,40 @@
                         <dt>Volatilitet</dt><dd>Hvor meget kursen svinger op og ned. Høj volatilitet betyder store udsving – begge veje.</dd>
                         <dt>ÅOP</dt><dd>Årlige omkostninger i procent: hvad det koster om året at eje fonden – forvaltning, fondens egne handelsomkostninger og købs- og salgsomkostninger fordelt over syv år. Din banks kurtage og depotgebyr kommer oveni. Jo lavere, jo mere af afkastet beholder du.</dd>
                     </dl>
+                    <div class="learn-try" id="costTry" role="group" aria-labelledby="costTryTitle">
+                        <p class="learn-try-eyebrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Regn selv</p>
+                        <h3 class="learn-try-title" id="costTryTitle">Hvad koster ÅOP over mange år?</h3>
+                        <div class="learn-fields">
+                            <div class="learn-field"><label for="costMonthly">Indskud pr. måned<span class="visually-hidden"> i kr.</span></label><div class="learn-input"><input type="number" id="costMonthly" value="3000" min="0" step="100"><span aria-hidden="true">kr.</span></div></div>
+                        </div>
+                        <div class="learn-slider">
+                            <div class="learn-slider-top"><label for="costYears">Antal år</label><output id="costYearsOut" for="costYears">30 år</output></div>
+                            <input type="range" id="costYears" min="1" max="40" step="1" value="30">
+                            <div class="learn-slider-ends" aria-hidden="true"><span>1 år</span><span>40 år</span></div>
+                        </div>
+                        <div class="learn-slider">
+                            <div class="learn-slider-top"><label for="costReturn">Afkast før omkostninger</label><output id="costReturnOut" for="costReturn">7&nbsp;%</output></div>
+                            <input type="range" id="costReturn" min="2" max="10" step="0.5" value="7">
+                            <div class="learn-slider-ends" aria-hidden="true"><span>2&nbsp;%</span><span>10&nbsp;% om året</span></div>
+                        </div>
+                        <div class="learn-fields">
+                            <div class="learn-field"><label for="costAopA"><i class="cost-key" aria-hidden="true"></i>ÅOP i fond A<small>fx en indeksfond<span class="visually-hidden">, i procent</span></small></label><div class="learn-input"><input type="number" id="costAopA" value="0.2" min="0" max="10" step="0.1"><span aria-hidden="true">%</span></div></div>
+                            <div class="learn-field"><label for="costAopB"><i class="cost-key is-b" aria-hidden="true"></i>ÅOP i fond B<small>fx en aktivt forvaltet fond<span class="visually-hidden">, i procent</span></small></label><div class="learn-input"><input type="number" id="costAopB" value="1.5" min="0" max="10" step="0.1"><span aria-hidden="true">%</span></div></div>
+                        </div>
+                        <div class="learn-result">
+                            <p class="learn-result-label" id="costResultLabel">Forskel efter 30 år</p>
+                            <p class="learn-result-value" id="costResult">709.000&nbsp;kr.</p>
+                            <p class="learn-result-sub" id="costResultSub">Fond B ender med 21&nbsp;% mindre end fond&nbsp;A.</p>
+                            <div id="costDetails">
+                                <div class="cost-chart"><canvas id="costChart" role="img" aria-label="Graf: fond A og fond B år for år. Tallene står under grafen."></canvas></div>
+                                <p class="learn-workings-title">Sådan er det regnet</p>
+                                <ol class="learn-workings" id="costWorkings"></ol>
+                            </div>
+                        </div>
+                        <p class="learn-implied" id="costWhy"></p>
+                        <p class="learn-hint">Før skat. Bankens kurtage og depotgebyr kommer oveni ÅOP. Her er afkastet det samme hvert år, og indskuddet sættes ind sidst i hver måned – i virkeligheden svinger afkastet. Tallene gemmes ikke.</p>
+                        <p class="visually-hidden" role="status" id="costStatus"></p>
+                    </div>
                 </div>
             </details>
 
@@ -2435,7 +2469,7 @@
             </details>
         </div>
     </template>
-    <script src="js/calc.js?v=c2bcb1e7"></script>
+    <script src="js/calc.js?v=6a3cad70"></script>
     <script src="js/sync.js?v=95d2032e"></script>
     <script src="js/shared.js?v=81edb5c2"></script>
     <script src="js/ui.js?v=aa264e1d"></script>
@@ -2452,18 +2486,18 @@
     <script src="js/pension.js?v=1b60de3a"></script>
     <script src="js/etf-tax.js?v=3b183bd8"></script>
     <script src="js/learn-quiz.js?v=dc1d3722"></script>
-    <script src="js/learn.js?v=4d9c4e53"></script>
+    <script src="js/learn.js?v=11cdf924"></script>
     <script src="js/loan-capacity.js?v=b4f645bb"></script>
     <script src="js/buy-vs-rent.js?v=75764a5e"></script>
     <script src="js/debt-payoff.js?v=d92e8193"></script>
-    <script src="js/navigation.js?v=dc5f70a1"></script>
+    <script src="js/navigation.js?v=5c1e9338"></script>
     <script src="js/menu-tools.js?v=51769334"></script>
     <script src="js/bottom-nav.js?v=b0e6b0a7"></script>
     <script src="js/shortcuts.js?v=8ac6586d"></script>
     <script src="js/app-lock.js?v=83667aad"></script>
     <script src="js/feedback.js?v=1b47a367"></script>
     <script src="js/update-check.js?v=fd5ae5be"></script>
-    <script src="js/whats-new.js?v=3898bbd1"></script>
+    <script src="js/whats-new.js?v=ed5637ab"></script>
     <script src="js/pwa.js?v=bb6e0a7a"></script>
     <script src="js/report.js?v=d2fb079b"></script>
     <script src="js/overview-cards.js?v=f0969602"></script>

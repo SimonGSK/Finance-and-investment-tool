@@ -4,6 +4,8 @@
  *    for krævet afkast og vækst, på Eksempel A/S eller dine egne tal (valuationModel i calc.js).
  *  - "Regn selv" i Tips & viden › Nøgletal: P/E, indtjeningsafkast, direkte afkast og
  *    udbyttegrad ud fra kurs, EPS og udbytte (priceRatios i calc.js).
+ *  - "Regn selv" i Tips & viden › Ordbog, under ÅOP: den samme månedlige opsparing i to fonde
+ *    med forskellig ÅOP, med slutbeløb, forskel og en graf (compareFundCosts i calc.js).
  *  - "Test dig selv" nederst på hver Lær-side: spørgsmålene står i js/learn-quiz.js. Svarene
  *    gemmes kun på enheden, i localStorage ('learnQuiz'), og kommer ikke med i backuppen.
  * Det er generel viden: teksterne sammenligner kun tal og siger aldrig køb eller sælg.
@@ -175,6 +177,112 @@
             render();
             fields[0].focus();
         });
+        render();
+    }
+
+    // ---------- Regn selv: hvad koster ÅOP over mange år? ----------
+
+    const costBox = document.getElementById('costTry');
+    if(costBox){
+        const $ = id => document.getElementById(id);
+        const MESSAGES = {
+            missing: 'Skriv indskuddet og begge fondes ÅOP, så regner vi forskellen ud.',
+            monthly: 'Indskuddet skal være mere end 0 kr.',
+            aop: `ÅOP skal være mellem 0 og 10${NBSP}%.`,
+            years: 'Vælg mindst 1 år.'
+        };
+        const fields = {monthly: $('costMonthly'), aopA: $('costAopA'), aopB: $('costAopB')};
+        const sliders = [
+            [$('costYears'), $('costYearsOut'), v => v + ' år'],
+            [$('costReturn'), $('costReturnOut'), v => num(v, 1) + NBSP + '%']
+        ];
+        const say = announcer($('costStatus'));
+        let chart = null;
+
+        /** Et beløb afrundet, så det kan læses: mio. med to decimaler, ellers til nærmeste 1.000, 100 eller krone. */
+        function amount(n){
+            const step = Math.abs(n) >= 1e5 ? 1000 : Math.abs(n) >= 1e4 ? 100 : 1;
+            const rounded = Math.round(n / step) * step;
+            return Math.abs(rounded) >= 1e6 ? num(n / 1e6, 2, 2) + NBSP + 'mio.' + NBSP + 'kr.' : kr(rounded);
+        }
+        const share = s => pct(s, s >= 0.1 ? 0 : s >= 0.01 ? 1 : 2);
+        const key = b => el('i', {className: b ? 'cost-key is-b' : 'cost-key', attrs: {'aria-hidden': 'true'}});
+
+        function drawChart(res, years){
+            const top = Math.max(res.a.end, res.b.end);
+            const every = years <= 5 ? 1 : years <= 10 ? 2 : years <= 20 ? 5 : 10;
+            if(!chart){
+                const options = lineChartOptions(c => `${c.dataset.label}: ${amount(c.raw)}`);
+                options.animation = false;   // følger skyderne uden at halte bagefter
+                options.plugins.tooltip.callbacks.title = items => items[0].label === '0' ? 'Start' : `Efter ${items[0].label} år`;
+                options.scales.x.ticks.autoSkip = false;
+                options.scales.x.ticks.maxRotation = 0;
+                options.scales.y.ticks.maxTicksLimit = 5;
+                chart = new Chart($('costChart'), {
+                    type: 'line',
+                    data: {labels: [], datasets: [
+                        {label: 'Fond A', data: [], borderColor: CHART_COLOR('--akt'), backgroundColor: CHART_COLOR('--akt'), themeVar: '--akt', tension: 0.15, pointRadius: 0, borderWidth: 2.5},
+                        {label: 'Fond B', data: [], borderColor: CHART_COLOR('--ask'), backgroundColor: CHART_COLOR('--ask'), themeVar: '--ask', tension: 0.15, pointRadius: 0, borderWidth: 2.5}
+                    ]},
+                    options
+                });
+            }
+            chart.options.scales.x.ticks.callback = (v, i) => i % every === 0 ? i + ' år' : '';
+            chart.options.scales.y.ticks.callback = v => v === 0 ? '0' : top >= 1e6 ? num(v / 1e6, 2) + ' mio.' : DK.format(v);
+            chart.data.labels = res.a.path.map((_, i) => String(i));
+            chart.data.datasets[0].data = res.a.path;
+            chart.data.datasets[1].data = res.b.path;
+            chart.update('none');
+        }
+
+        function render(){
+            sliders.forEach(([range, out, text]) => {
+                const v = Number(range.value);
+                range.style.setProperty('--p', (v - range.min) / (range.max - range.min) * 100 + '%');
+                out.textContent = text(v);
+                range.setAttribute('aria-valuetext', text(v).replace(NBSP, ' '));
+            });
+            const years = Number(sliders[0][0].value);
+            const grossReturn = Number(sliders[1][0].value) / 100;
+            const [monthly, aopA, aopB] = Object.values(fields).map(readField);
+            const toFraction = v => v === null ? null : v / 100;
+            const res = compareFundCosts({monthly, years, grossReturn, aopA: toFraction(aopA), aopB: toFraction(aopB)});
+            $('costResultLabel').textContent = `Forskel efter ${years} år`;
+            const ok = !res.error;
+            $('costDetails').hidden = !ok;
+            $('costWhy').hidden = !ok || !res.cheaper;
+            if(!ok){
+                $('costResult').textContent = '–';
+                $('costResultSub').textContent = MESSAGES[res.error];
+                say(MESSAGES[res.error]);
+                return;
+            }
+
+            const [cheap, dear] = res.cheaper === 'b' ? ['B', 'A'] : ['A', 'B'];
+            const sub = res.cheaper
+                ? `Fond ${dear} ender med ${share(res.share)} mindre end fond${NBSP}${cheap}.`
+                : 'Samme ÅOP giver samme slutbeløb.';
+            $('costResult').textContent = amount(res.difference);
+            $('costResultSub').textContent = sub;
+
+            const fundRow = (name, fund, isB) => el('li', {}, [
+                el('span', {}, [key(isB), 'Fond ' + name, el('br'), `${pct(grossReturn)} − ${pct(fund.aop, 2)} = ${pct(fund.netReturn, 2)}`]),
+                el('strong', {textContent: amount(fund.end)})
+            ]);
+            $('costWorkings').replaceChildren(
+                fundRow('A', res.a, false),
+                fundRow('B', res.b, true),
+                el('li', {}, [el('span', {}, ['Indbetalt i alt', el('br'), `${kr(monthly)} × 12 × ${years} år`]), el('strong', {textContent: amount(res.deposited)})])
+            );
+            const points = num(Math.abs(res.a.aop - res.b.aop) * 100, 2);
+            $('costWhy').replaceChildren(el('strong', {textContent: 'Hvorfor så meget?'}),
+                ` ${points} procentpoint om året lyder ikke af meget. Men omkostningen trækkes af hele opsparingen hvert år, og de penge giver så heller ikke afkast i årene efter. Jo flere år, jo større forskel.`);
+            drawChart(res, years);
+            say(`Forskel efter ${years} år: ${amount(res.difference)}. ${sub} Fond A ${amount(res.a.end)}, fond B ${amount(res.b.end)}.`.replaceAll(NBSP, ' '));
+        }
+
+        sliders.forEach(([range]) => range.addEventListener('input', render));
+        Object.values(fields).forEach(field => onFieldChange(field, render));
         render();
     }
 
