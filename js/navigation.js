@@ -96,13 +96,15 @@ function showLearnTool(n, stay){
  * Åbner et afsnit på en af Lær-siderne (fx fra et link på en anden side): viser siden,
  * folder afsnittet ud og ruller hen til det.
  * @param {number} n siden, som i showLearnTool
- * @param {string} id afsnittets id, fx 'guideMetrics'
+ * @param {string} id afsnittets id, fx 'guideMetrics', eller id på noget inde i et afsnit, fx 'costTry'
  */
 function showLearnSection(n, id){
     showLearnTool(n);
     const section = document.getElementById(id);
     if(!section) return;
-    section.open = true;
+    // Også et sted inde i et afsnit (fx en Regn selv-boks): afsnittet omkring det foldes ud.
+    const details = section.closest('details');
+    if(details) details.open = true;
     section.scrollIntoView({block: 'start'});
 }
 

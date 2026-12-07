@@ -1266,6 +1266,58 @@ test('Lær: Regn selv giver P/E og direkte afkast med forklaring, også ved unde
     await expect(box.getByRole('button', { name: 'Sæt Eksempel A/S ind igen' })).toBeHidden();
 });
 
+test('Lær: Regn selv viser, hvad ÅOP koster over mange år, med graf – og linket i Før du starter fører derned', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/index.html');
+    await page.evaluate(() => { showSection('learn'); showLearnTool(1); });
+    await page.locator('#guideStart').getByRole('button', { name: 'regn selv på, hvad den koster' }).click();
+    const box = page.locator('#costTry');
+    await expect(box).toBeInViewport();
+    // 3.000 kr. om måneden i 30 år med 7 %, ÅOP 0,2 % mod 1,5 %.
+    await expect(box.locator('#costResultLabel')).toHaveText('Forskel efter 30 år');
+    await expect(box.locator('#costResult')).toHaveText('709.000 kr.');
+    await expect(box.locator('#costResultSub')).toHaveText('Fond B ender med 21 % mindre end fond A.');
+    await expect(box.locator('#costWorkings li')).toHaveText([
+        'Fond A7 % − 0,2 % = 6,8 %3,38 mio. kr.',
+        'Fond B7 % − 1,5 % = 5,5 %2,67 mio. kr.',
+        'Indbetalt i alt3.000 kr. × 12 × 30 år1,08 mio. kr.'
+    ]);
+    await expect(box.locator('#costWhy')).toContainText('1,3 procentpoint om året');
+    await expect(box).toContainText('Før skat. Bankens kurtage og depotgebyr kommer oveni ÅOP.');
+    // Grafen har en linje pr. fond, med en værdi for hvert år fra start.
+    const chart = await page.evaluate(() => {
+        const c = Chart.getChart(document.getElementById('costChart'));
+        return { width: c.width, lines: c.data.datasets.map(d => d.data.length) };
+    });
+    expect(chart.width).toBeGreaterThan(100);
+    expect(chart.lines).toEqual([31, 31]);
+
+    // Skyderne kan bruges med tastaturet.
+    await box.getByLabel('Antal år').focus();
+    for(let i = 0; i < 20; i++) await page.keyboard.press('ArrowLeft');
+    await expect(box.locator('#costYearsOut')).toHaveText('10 år');
+    await expect(box.getByLabel('Antal år')).toHaveAttribute('aria-valuetext', '10 år');
+    await expect(box.locator('#costResultLabel')).toHaveText('Forskel efter 10 år');
+    await expect(box.locator('#costResultSub')).toContainText('6,5 % mindre');
+    expect(await page.evaluate(() => Chart.getChart(document.getElementById('costChart')).data.datasets[0].data.length)).toBe(11);
+
+    // Den billigste fond kan stå som B, og et dansk tal med komma regnes med.
+    await box.getByLabel(/ÅOP i fond A/).fill('2');
+    await box.getByLabel(/ÅOP i fond B/).fill('0,5');
+    await expect(box.locator('#costResultSub')).toHaveText('Fond A ender med 7,4 % mindre end fond B.');
+    // Samme ÅOP: ingen forskel, og forklaringen forsvinder.
+    await box.getByLabel(/ÅOP i fond A/).fill('0.5');
+    await expect(box.locator('#costResult')).toHaveText('0 kr.');
+    await expect(box.locator('#costResultSub')).toHaveText('Samme ÅOP giver samme slutbeløb.');
+    await expect(box.locator('#costWhy')).toBeHidden();
+    // Et tomt felt: der står, hvad der mangler, i stedet for et tal.
+    await box.getByLabel(/Indskud pr. måned/).fill('');
+    await expect(box.locator('#costResult')).toHaveText('–');
+    await expect(box.locator('#costResultSub')).toContainText('Skriv indskuddet');
+    await expect(box.locator('#costDetails')).toBeHidden();
+    expect(errors).toEqual([]);
+});
+
 test('Lær: Test dig selv giver forklaring efter hvert svar, husker svarene og kan tages igen', async ({ page }) => {
     const errors = collectErrors(page);
     await page.goto('/index.html');
