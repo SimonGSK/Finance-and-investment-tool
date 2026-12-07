@@ -973,6 +973,38 @@ test('synkronisering: en ny, tom enhed foreslår filens tal frem for sine egne s
     await expect(b.getByLabel('Aktier & værdipapirer', { exact: true })).toHaveValue('300000');
 });
 
+test('synkronisering: backuppen tager Oversigtens kort og opstilling og de skjulte værktøjer med', async ({ browser }) => {
+    const layout = {
+        overviewCards: JSON.stringify(['fire', 'netWorth', 'budget', 'growth']),
+        overviewLayout: JSON.stringify({hidden: ['split'], order: null}),
+        hiddenTools: JSON.stringify(['tabBtn3'])
+    };
+    const a = await (await browser.newContext()).newPage();
+    await a.goto('/index.html');
+    await a.evaluate(layout => {
+        localStorage.setItem('budgetItems', JSON.stringify({catBolig:[{label:'Husleje', amount:9500}]}));
+        Object.entries(layout).forEach(([key, value]) => localStorage.setItem(key, value));
+    }, layout);
+    await a.reload();
+    await openSettings(a, 'Data og backup');
+    const [download] = await Promise.all([a.waitForEvent('download'), a.getByRole('button', { name: 'Gem mine data' }).click()]);
+    const filePath = await download.path();
+    const file = JSON.parse(require('fs').readFileSync(filePath, 'utf8'));
+    expect(file.settings).toMatchObject(layout);
+
+    // En ny, tom enhed henter filen og får samme kort, opstilling og menu.
+    const b = await (await browser.newContext()).newPage();
+    await b.goto('/index.html');
+    await b.locator('#settingsBtn').click();
+    await b.locator('#allDataUpload').setInputFiles(filePath);
+    await b.getByRole('dialog', { name: 'Hent data fra fil' }).getByRole('button', { name: 'Hent og flet' }).click();
+    await expect(b.locator('.toast')).toContainText('hentet og flettet');
+    const after = await b.evaluate(keys => Object.fromEntries(keys.map(k => [k, localStorage.getItem(k)])), Object.keys(layout));
+    expect(after).toEqual(layout);
+    await expect(b.locator('#ovKpis [data-card]').first()).toHaveAttribute('data-card', 'fire');
+    await expect(b.locator('#tabBtn3')).toBeHidden();
+});
+
 test('Slet i historikken og på lån spørger først, og Annullér beholder data', async ({ page }) => {
     await page.goto('/index.html');
     await page.evaluate(() => localStorage.setItem('portfolioHistory', JSON.stringify([
