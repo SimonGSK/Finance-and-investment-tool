@@ -9,7 +9,8 @@
 
 const WHATS_NEW = [
     {date: '2026-12-07', items: [
-        'Regn selv på ÅOP under Lær › Tips & viden: se, hvad forskellen på to fondes årlige omkostninger betyder for din opsparing over mange år – med en graf, hvor de to fonde glider fra hinanden.'
+        'Regn selv på ÅOP under Lær › Tips & viden: se, hvad forskellen på to fondes årlige omkostninger betyder for din opsparing over mange år – med en graf, hvor de to fonde glider fra hinanden.',
+        'Din backup tager nu også din opstilling af Oversigt og dine skjulte værktøjer med, så en ny telefon ser ud som den gamle, når du henter filen ind.'
     ]},
     {date: '2026-12-06', items: [
         'Budget ligger nu under Trackers sammen med Formue, Portefølje og Månedsoverblik – det er jo dér, du skriver dine udgifter ind. På en computer følger tastaturgenvejene menuen, så 8 åbner Budget.'
