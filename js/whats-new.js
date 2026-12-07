@@ -8,6 +8,9 @@
  */
 
 const WHATS_NEW = [
+    {date: '2026-12-08', items: [
+        'I Budget står det nu lige under "Samlet beløb", hvor mange penge der er tilbage – så du kan se det, mens du skriver.'
+    ]},
     {date: '2026-12-07', items: [
         'Regn selv på ÅOP under Lær › Tips & viden: se, hvad forskellen på to fondes årlige omkostninger betyder for din opsparing over mange år – med en graf, hvor de to fonde glider fra hinanden.',
         'Din backup tager nu også din opstilling af Oversigt og dine skjulte værktøjer med, så en ny telefon ser ud som den gamle, når du henter filen ind.'
