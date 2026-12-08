@@ -447,6 +447,39 @@ test('Oversigt: Denne måned viser forbruget med de faste udgifter, den kategori
     await expect(page.locator('#budgetSpendPanel')).toBeInViewport();
 });
 
+test('på telefonen: Oversigt springer "Tættest på grænsen" over, men ikke "Over budget", og Kategorier har luft over sig i Budget @mobil', async ({ page }) => {
+    const phone = page.viewportSize().width <= 640;
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('budgetItems', JSON.stringify({catBolig: [{label: 'Husleje', amount: 8000, freq: 1}], catToej: [{label: 'Tøj', amount: 500, freq: 1}]}));
+        localStorage.setItem('budgetExpenses', JSON.stringify([{id: 'a1', date: todayIso(), cat: 'catToej', amount: 450}]));
+    });
+    await page.reload();
+    const watch = page.locator('#ovSpend .ov-spend-watch');
+    await expect(watch).toHaveText('Tættest på grænsen: Tøj & sko, 50 kr. tilbage');
+    if(phone) await expect(watch).toBeHidden(); else await expect(watch).toBeVisible();
+
+    await page.evaluate(() => {
+        localStorage.setItem('budgetExpenses', JSON.stringify([{id: 'a1', date: todayIso(), cat: 'catToej', amount: 550}]));
+    });
+    await page.reload();
+    await expect(watch).toHaveText('Over budget: Tøj & sko, 50 kr. over');
+    await expect(watch).toBeVisible();
+
+    // Samme afstand mellem alle kortene i Budget - også mellem Årlig opsparing og Kategorier.
+    await page.evaluate(() => showSection('budget'));
+    const gap = await page.evaluate(() => {
+        const above = document.getElementById('budgetYearlySavings').closest('.stat').getBoundingClientRect().bottom;
+        const below = document.getElementById('budgetCategoriesPanel').getBoundingClientRect().top;
+        const spend = document.getElementById('budgetSpendPanel').getBoundingClientRect().top;
+        const cats = document.getElementById('budgetCategoriesPanel').getBoundingClientRect().bottom;
+        return {stats: Math.round(below - above), panels: Math.round(spend - cats)};
+    });
+    expect(gap.stats).toBeGreaterThan(0);
+    if(phone) expect(gap.stats).toBe(gap.panels);
+});
+
 test('budget: udgifter med øre vises med øre, brugt og tilbage giver budgettet, og en slettet kategori siges ligeud @mobil', async ({ page }) => {
     await page.goto('/index.html');
     await page.evaluate(() => {

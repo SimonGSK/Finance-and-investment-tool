@@ -819,7 +819,7 @@ function renderOverviewSpend(){
             : ['Over budget: ', label(row), `, ${DK.format(Math.round(row.spent) - Math.round(row.budget))} kr. over`])])];
     } else if(watch?.closest){
         const row = watch.closest;
-        watchLine = [el('p', {className:'ov-spend-watch'}, [el('span', {}, ['Tættest på grænsen: ', label(row),
+        watchLine = [el('p', {className:'ov-spend-watch is-closest'}, [el('span', {}, ['Tættest på grænsen: ', label(row),
             row.state === 'full' ? ', hele budgettet er brugt' : `, ${DK.format(Math.round(row.budget) - Math.round(row.spent))} kr. tilbage`])])];
     }
 
