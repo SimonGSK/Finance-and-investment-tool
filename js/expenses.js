@@ -4,14 +4,16 @@
  * viser månedens udgifter i den; hver kan rettes eller slettes (med fortryd).
  *
  * Faste udgifter (husleje, abonnementer, forsikring ...) skrives ikke ind: en budgetpost, der er
- * sat til "fast", tæller med som brugt den 1. i hver måned. De står samlet under "Faste udgifter",
- * hvor beløbet kan rettes for én måned, eller udgiften springes over.
+ * sat til "fast", tæller med som brugt den 1. i hver måned og står i sin kategori sammen med de
+ * andre udgifter. Beløbet kan rettes, og udgiften kan fjernes (✕) - kun i måneden eller fra måneden
+ * og frem. Et tryk på en kategori viser også, hvad den koster i snit pr. måned.
  *
  * Udgifterne gemmes i localStorage under 'budgetExpenses' som en liste af
  * {id, date:'YYYY-MM-DD', cat, amount, note}. En fast udgift har desuden {fixed:<postens id>} og
- * evt. edited/skipped. De kommer med i backupfilen og flettes på id, når en fil hentes (sync.js).
- * Kategorierne er budgettets egne (budget.js), og beregningerne ligger i calc.js (monthSpending,
- * syncFixedExpenses, expensesInMonth, budgetUse). Indlæses efter budget.js.
+ * evt. edited (beløbet er rettet i måneden) eller skipped (fjernet i måneden). De kommer med i
+ * backupfilen og flettes på id, når en fil hentes (sync.js). Kategorierne er budgettets egne
+ * (budget.js), og beregningerne ligger i calc.js (monthSpending, syncFixedExpenses, stopFixedFrom,
+ * changeFixedFrom, categoryAverage, expensesInMonth, budgetUse). Indlæses efter budget.js.
  */
 
 const EXPENSES_KEY = 'budgetExpenses';
@@ -121,7 +123,7 @@ function fixedTag(){
  * Bjælken og teksten under den for én kategori i en måned: "680 kr. tilbage · 82 %",
  * "340 kr. over budget" eller "Intet budget i kategorien". Over budget har et ikon og en tekst,
  * ikke kun en farve. Den del, der er faste udgifter (use.fixed), står i en dæmpet farve først i
- * bjælken - og uden måned står der også "heraf 600 kr. fast" i teksten.
+ * bjælken - og uden måned står der også "heraf 600 kr. fast" (eller "alt er fast") i teksten.
  * @param {ReturnType<typeof budgetUse> & {fixed?:number}} use
  * @param {string} [month] med måneden i teksten ("680 kr. tilbage i december")
  * @returns {{bar:HTMLElement, note:HTMLElement, isOver:boolean}}
@@ -144,7 +146,7 @@ function budgetUseParts(use, month, unknown = use.unknown){
         : use.state === 'full' ? ['Hele budgettet er brugt']
         : use.budget > 0 ? [`${DK.format(left)} kr. tilbage${inMonth} · ${Math.round(use.share * 100)} %`]
         : ['Intet budget i kategorien']);
-    if(use.fixed > 0 && !month) note.append(` · heraf ${DK.format(use.fixed)} kr. fast`);
+    if(use.fixed > 0 && !month) note.append(Math.round(use.fixed) === Math.round(use.spent) ? ' · alt er fast' : ` · heraf ${DK.format(use.fixed)} kr. fast`);
     return {bar, note, isOver};
 }
 
@@ -204,8 +206,7 @@ function spentOfText(use){
 }
 
 /**
- * Tegner "Denne måned": månedens forbrug, én række pr. kategori med udgifter, man har skrevet ind,
- * og de faste udgifter samlet i én række nederst.
+ * Tegner "Denne måned": månedens forbrug og én række pr. kategori med udgifter - de faste med.
  */
 function renderSpending(){
     const current = monthOf(todayIso());
@@ -258,19 +259,6 @@ function renderSpending(){
         ]);
     }));
 
-    // De faste udgifter samlet i én række: alle månedens, også dem i kategorierne ovenfor.
-    const fixedCount = m.fixed.count + m.fixed.skipped;
-    document.getElementById('spendFixed').replaceChildren(...(fixedCount ? [
-        el('button', {className:'spend-fixed', type:'button', onclick: () => openFixedMonthDialog(spendMonth), attrs:{'aria-haspopup':'dialog'}}, [
-            el('span', {className:'spend-fixed-icon'}, [repeatIcon()]),
-            el('span', {className:'spend-fixed-name', textContent:'Faste udgifter'}),
-            el('span', {className:'spend-fixed-sum'}, [
-                el('span', {textContent: DK.format(m.fixed.spent) + ' kr.'}),
-                el('span', {className:'spend-fixed-go', textContent:'›', attrs:{'aria-hidden':'true'}})
-            ]),
-            el('span', {className:'spend-fixed-sub', textContent: `${m.fixed.count} talt med` + (m.fixed.skipped ? ` · ${m.fixed.skipped} sprunget over` : '')})
-        ])
-    ] : []));
     if(typeof renderOverviewSpend === 'function' && document.body.dataset.section === 'overview') renderOverviewSpend();
 }
 
@@ -417,20 +405,50 @@ function deleteExpense(id, onChange){
 }
 
 /**
- * Dialogen for én kategori i en måned: brugt i forhold til budgettet og alle udgifterne, nyeste
- * først. Et tryk på en udgift retter den; × sletter den (med fortryd).
+ * "Snit pr. måned" i en kategoris dialog: hvad kategorien har kostet i snit i de hele måneder, man
+ * har skrevet udgifter ind (categoryAverage i calc.js) - eller at snittet kommer, når måneden er omme.
+ * @param {string} catId
+ * @returns {HTMLElement}
+ */
+function categoryAverageBox(catId){
+    const current = monthOf(todayIso());
+    const avg = categoryAverage({expenses: loadExpenses(), catId, month: current});
+    if(!avg) return el('p', {className:'cat-avg is-empty', textContent:`Snittet pr. måned kommer, når ${monthName(current)} er omme.`});
+    const first = avg.months[0], last = avg.months[avg.months.length - 1];
+    const span = first === last ? monthName(first) : `${monthName(first)}–${monthName(last)}`;
+    const count = avg.months.length;
+    return el('div', {className:'cat-avg'}, [
+        el('span', {className:'cat-avg-label', textContent:'Snit pr. måned'}),
+        el('strong', {textContent: DK.format(Math.round(avg.average)) + ' kr.'}),
+        el('span', {className:'cat-avg-sub', textContent:`Snit af ${count} ${count === 1 ? 'måned' : 'måneder'} (${span}), faste udgifter med. ${capitalize(monthName(current))} kommer med, når den er omme.`})
+    ]);
+}
+
+/** Den faste post bag en udgift, hvis den stadig er fast i udgiftens måned - ellers null. */
+function activeFixedItem(expense){
+    const found = findFixedItem(loadBudgetItems(), expense.fixed);
+    return found && fixedActiveIn(found.item, monthOf(expense.date)) ? found : null;
+}
+
+/**
+ * Dialogen for én kategori i en måned: brugt i forhold til budgettet, snittet pr. måned og alle
+ * udgifterne, nyeste først - de faste med et "Fast"-mærke. Et tryk på en udgift retter den; ✕
+ * sletter den (med fortryd) - en fast spørger først, om den kun skal væk i måneden eller fra nu af.
+ * En fast udgift, der kun er fjernet i måneden, kan medregnes igen nederst.
  * @param {string} catId
  * @param {string} month 'YYYY-MM'
  */
 function openCategoryMonthDialog(catId, month){
     const cat = expenseCategory(catId);
     const body = el('div', {className:'cat-month'});
+    const mn = monthName(month);
 
     function render(){
-        const list = expensesInMonth(loadExpenses(), month, catId);
-        const counted = list.filter(e => !e.skipped);
+        const all = expensesInMonth(loadExpenses(), month, catId);
+        const list = all.filter(e => !e.skipped);
+        const removed = all.filter(e => e.skipped && e.fixed && activeFixedItem(e));
         const sum = rows => rows.reduce((total, e) => total + (parseFloat(e.amount) || 0), 0);
-        const use = {...budgetUse(sum(counted), cat.unknown ? 0 : categoryTotal(loadBudgetItems(), catId)), fixed: sum(counted.filter(e => e.fixed))};
+        const use = {...budgetUse(sum(list), cat.unknown ? 0 : categoryTotal(loadBudgetItems(), catId)), fixed: sum(list.filter(e => e.fixed))};
         const {bar, note, isOver} = budgetUseParts(use, month, cat.unknown);
         body.classList.toggle('is-over', isOver);
         body.replaceChildren(
@@ -439,31 +457,32 @@ function openCategoryMonthDialog(catId, month){
                 use.budget > 0 ? el('span', {textContent:`af ${DK.format(use.budget)} kr.`}) : ''
             ]),
             bar, note,
+            categoryAverageBox(catId),
             list.length
-                ? el('ul', {className:'expense-list'}, list.map(e => e.fixed
-                    // En fast udgift: ingen ✕ (den kommer fra budgettet), men et tryk retter den eller springer den over.
-                    ? el('li', {className:'expense-item' + (e.skipped ? ' is-skipped' : '')}, [
-                        el('button', {className:'expense-edit', type:'button', attrs:{'aria-haspopup':'dialog',
-                            'aria-label':`Ret fast udgift: ${e.note || 'uden navn'}, ${e.skipped ? 'sprunget over' : expenseKr(e.amount) + ' kr.'}`},
-                            onclick: () => openFixedExpenseDialog(e, render)}, [
+                ? el('ul', {className:'expense-list'}, list.map(e => {
+                    const name = e.note || (e.fixed ? 'Uden navn' : 'Uden note');
+                    return el('li', {className:'expense-item'}, [
+                        el('button', {className:'expense-edit', type:'button', attrs: e.fixed
+                            ? {'aria-haspopup':'dialog', 'aria-label':`Ret fast udgift: ${name}, ${expenseKr(e.amount)} kr.`}
+                            : {'aria-label':`Ret udgift: ${formatDanishDate(e.date)}, ${name}, ${expenseKr(e.amount)} kr.`},
+                            onclick: () => e.fixed ? openFixedExpenseDialog(e, render) : openExpenseDialog({expense:e, onChange: render})}, [
                             el('span', {className:'expense-date', textContent: expenseDay(e.date)}),
-                            el('span', {className:'expense-text'}, [el('span', {className:'expense-text-name', textContent: e.note || 'Uden navn'}), fixedTag()]),
-                            el('span', {className:'expense-sum', textContent: e.skipped ? 'Sprunget over' : expenseKr(e.amount) + ' kr.'})
+                            e.fixed
+                                ? el('span', {className:'expense-text'}, [el('span', {className:'expense-text-name', textContent: name}), fixedTag()])
+                                : el('span', {className:'expense-text' + (e.note ? '' : ' is-empty'), textContent: name}),
+                            el('span', {className:'expense-sum', textContent: expenseKr(e.amount) + ' kr.'})
                         ]),
-                        el('span', {className:'icon-remove is-placeholder', attrs:{'aria-hidden':'true'}})
-                    ])
-                    : el('li', {className:'expense-item'}, [
-                    el('button', {className:'expense-edit', type:'button', attrs:{'aria-label':`Ret udgift: ${formatDanishDate(e.date)}, ${e.note || 'uden note'}, ${expenseKr(e.amount)} kr.`},
-                        onclick: () => openExpenseDialog({expense:e, onChange: render})}, [
-                        el('span', {className:'expense-date', textContent: expenseDay(e.date)}),
-                        el('span', {className:'expense-text' + (e.note ? '' : ' is-empty'), textContent: e.note || 'Uden note'}),
-                        el('span', {className:'expense-sum', textContent: expenseKr(e.amount) + ' kr.'})
-                    ]),
-                    el('button', {className:'icon-remove', type:'button', textContent:'✕',
-                        attrs:{'aria-label':`Slet udgift: ${formatDanishDate(e.date)}, ${e.note || 'uden note'}`},
-                        onclick: () => deleteExpense(e.id, render)})
-                ])))
+                        el('button', {className:'icon-remove', type:'button', textContent:'✕',
+                            attrs:{'aria-label': e.fixed ? `Fjern fast udgift: ${name}` : `Slet udgift: ${formatDanishDate(e.date)}, ${name}`},
+                            onclick: () => e.fixed ? removeFixedExpense(e, render) : deleteExpense(e.id, render)})
+                    ]);
+                }))
                 : el('p', {className:'empty-note expense-none', textContent:`Ingen udgifter i ${monthLabel(month)}.`}),
+            ...removed.map(e => el('p', {className:'expense-removed'}, [
+                `Fjernet i ${mn}: `, el('b', {textContent: e.note || 'Uden navn'}),
+                el('button', {className:'link-btn', type:'button', textContent:'Medregn igen', attrs:{'aria-label':`Medregn ${e.note || 'den faste udgift'} i ${mn} igen`},
+                    onclick: () => { setFixedSkipped(e.id, false); render(); }})
+            ])),
             cat.unknown ? '' : el('button', {className:'btn btn-secondary', type:'button', textContent:'+ Tilføj udgift',
                 onclick: () => openExpenseDialog({catId, date: defaultDateIn(month), onChange: render})})
         );
@@ -471,7 +490,7 @@ function openCategoryMonthDialog(catId, month){
 
     render();
     openDialog({
-        title: `${cat.label} · ${monthName(month)}`,
+        title: `${cat.label} · ${mn}`,
         content: body,
         actions: [{label:'Færdig', variant:'primary'}]
     });
@@ -507,7 +526,8 @@ function freqLabel(months){
 }
 
 /**
- * Springer en fast udgift over i dens måned - eller medregner den igen.
+ * Fjerner en fast udgift i dens måned - eller medregner den igen. Den fjernede bliver liggende med
+ * skipped, så den ikke kommer igen af sig selv eller fra en backupfil.
  * @param {string} id
  * @param {boolean} skipped
  */
@@ -522,112 +542,141 @@ function setFixedSkipped(id, skipped){
     renderSpending();
 }
 
-/**
- * "Faste udgifter · december": månedens faste udgifter, grupperet efter kategori. Et tryk på en
- * retter beløbet for måneden eller springer den over; en, der er sprunget over, kan medregnes igen.
- * @param {string} month 'YYYY-MM'
- */
-function openFixedMonthDialog(month){
-    const body = el('div', {className:'fixed-month'});
-    const mn = monthName(month);
-
-    /** Én fast udgift: navn, evt. en linje under ("1.200 kr. pr. år", "Rettet i december"), og beløbet. */
-    function line(e, items){
-        const name = e.note || 'Uden navn';
-        if(e.skipped) return el('div', {className:'fixed-line is-skipped'}, [
-            el('span', {className:'fixed-line-text'}, [
-                el('span', {className:'fixed-line-name', textContent: name}),
-                el('span', {className:'fixed-line-sub', textContent:`Sprunget over i ${mn}`})
-            ]),
-            el('button', {className:'btn btn-secondary btn-sm', type:'button', textContent:'Medregn', attrs:{'aria-label':`Medregn ${name} i ${mn}`},
-                onclick: () => { setFixedSkipped(e.id, false); render(); }})
-        ]);
-        const found = findFixedItem(items, e.fixed);
-        const freq = found ? parseFloat(found.item.freq) || 1 : 1;
-        const sub = e.edited
-            ? (found ? `Rettet i ${mn} · budget ${DK.format(fixedMonthlyAmount(found.item))} kr.` : `Rettet i ${mn}`)
-            : freq > 1 ? `${DK.format(parseFloat(found.item.amount) || 0)} kr. ${freqLabel(freq)}` : '';
-        return el('button', {className:'fixed-line', type:'button', attrs:{'aria-haspopup':'dialog'}, onclick: () => openFixedExpenseDialog(e, render)}, [
-            el('span', {className:'fixed-line-text'}, [
-                el('span', {className:'fixed-line-name', textContent: name}),
-                ...(sub ? [el('span', {className:'fixed-line-sub' + (e.edited ? ' is-changed' : ''), textContent: sub})] : [])
-            ]),
-            el('span', {className:'fixed-line-sum', textContent: expenseKr(e.amount) + ' kr.'}),
-            el('span', {className:'fixed-line-go', textContent:'›', attrs:{'aria-hidden':'true'}})
-        ]);
-    }
-
-    function render(){
-        const items = loadBudgetItems();
-        const cats = getBudgetCategories();
-        const list = loadExpenses().filter(e => e.fixed && monthOf(e.date) === month);
-        if(!list.length){
-            body.replaceChildren(el('p', {className:'empty-note', textContent:`Ingen faste udgifter i ${monthLabel(month)}.`}));
-            return;
-        }
-        const counted = list.filter(e => !e.skipped);
-        // Kategorierne i budgettets rækkefølge, og i hver kategori posterne i budgettets rækkefølge.
-        const catPlace = id => { const i = cats.findIndex(c => c.id === id); return i < 0 ? cats.length : i; };
-        const itemPlace = e => { const i = (items[e.cat] || []).findIndex(item => item.id === e.fixed); return i < 0 ? Infinity : i; };
-        const groups = [...new Set(list.map(e => e.cat))].sort((a, b) => catPlace(a) - catPlace(b));
-        body.replaceChildren(
-            el('div', {className:'fixed-head'}, [
-                el('strong', {textContent: DK.format(counted.reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0)) + ' kr.'}),
-                el('span', {textContent:`${counted.length} af ${list.length} talt med`})
-            ]),
-            el('p', {className:'fixed-intro', textContent:`Talt med som brugt den 1. ${mn}. Tryk på en, hvis beløbet er anderledes i ${mn} – fx en højere elregning – eller hvis den skal springes over.`}),
-            ...groups.map(catId => {
-                const cat = expenseCategory(catId);
-                return el('section', {className:'fixed-group', attrs:{'aria-label': cat.label}}, [
-                    el('div', {className:'fixed-group-label', attrs:{'aria-hidden':'true'}}, [el('i', {attrs:{style:`background:${cat.color}`}}), cat.label]),
-                    el('ul', {className:'fixed-list'}, list.filter(e => e.cat === catId).sort((a, b) => itemPlace(a) - itemPlace(b))
-                        .map(e => el('li', {}, [line(e, items)])))
-                ]);
-            })
-        );
-    }
-
-    render();
-    const {result} = openDialog({
-        title: `Faste udgifter · ${mn}`,
-        content: body,
-        actions: [{label:'Vælg faste udgifter', variant:'secondary', value:'choose'}, {label:'Færdig', variant:'primary'}]
-    });
-    result.then(value => { if(value === 'choose') openFixedChooser(); });
+/** "januar" efter december - månedens navn uden årstal. */
+function bareMonthName(month){
+    return monthLabel(month).split(' ')[0];
 }
 
 /**
- * Retter en fast udgift for én måned: et andet beløb (fx en højere elregning), eller spring den
- * over. Budgettet ændres ikke - næste måned tæller budgettets beløb igen. Gemmes budgettets eget
- * beløb, følger udgiften budgettet igen.
+ * Gemmer en ændring af en fast post og dens udgifter (fra stopFixedFrom eller changeFixedFrom i
+ * calc.js) og giver en funktion, der fortryder den: posten og de udgifter, der blev ændret, får
+ * deres gamle udgave igen - resten af budgettet røres ikke.
+ * @param {{items:object, expenses:object[]}} result
+ * @param {string} itemId
+ * @returns {() => void} fortryd
+ */
+function saveFixedChange(result, itemId){
+    const beforeItem = findItemById(loadBudgetItems(), itemId);
+    const beforeList = loadExpenses();
+    const changed = beforeList.filter((e, i) => JSON.stringify(e) !== JSON.stringify(result.expenses[i]));
+    saveBudgetItems(result.items);
+    saveExpenses(result.expenses);
+    updateBudget();
+    return () => {
+        if(beforeItem){
+            const items = loadBudgetItems();
+            const list = items[beforeItem.catId] || [];
+            const index = list.findIndex(i => i && i.id === itemId);
+            if(index >= 0) list[index] = beforeItem.item; else (items[beforeItem.catId] = list).push(beforeItem.item);
+            saveBudgetItems(items);
+        }
+        const old = new Map(changed.map(e => [e.id, e]));
+        saveExpenses(loadExpenses().map(e => old.get(e?.id) || e));
+        updateBudget();
+    };
+}
+
+/** Budgetposten med et id, uanset om den er fast. @returns {{item:object, catId:string}|null} */
+function findItemById(items, itemId){
+    for(const [catId, list] of Object.entries(items || {})){
+        const item = (Array.isArray(list) ? list : []).find(i => i && i.id === itemId);
+        if(item) return {item: {...item}, catId};
+    }
+    return null;
+}
+
+/**
+ * ✕ på en fast udgift: skal den kun væk i dens måned, eller i den og alle kommende måneder? "Kun
+ * denne måned" fjerner udgiften i måneden; posten i budgettet er uændret. "Denne og alle kommende"
+ * stopper posten som fast fra måneden (tidligere måneder står, som de var), men den bliver i
+ * budgettet. Begge med fortryd. En udgift, hvis post ikke længere er fast, fjernes bare i måneden.
+ * @param {{id:string, date:string, cat:string, amount:number, note?:string, fixed:string}} expense
+ * @param {() => void} [onChange] kaldes efter ændringen og efter en fortrydelse
+ */
+function removeFixedExpense(expense, onChange){
+    const month = monthOf(expense.date);
+    const mn = monthName(month);
+    const name = expense.note || 'Den faste udgift';
+    const onlyThisMonth = () => {
+        setFixedSkipped(expense.id, true);
+        onChange?.();
+        notify(`${name} er fjernet i ${mn}.`, {actionLabel:'Fortryd', onAction: () => {
+            setFixedSkipped(expense.id, false);
+            onChange?.();
+        }});
+    };
+    const found = activeFixedItem(expense);
+    if(!found){ onlyThisMonth(); return; }
+
+    const isCurrent = month === monthOf(todayIso());
+    const choice = (title, sub, value) => el('button', {className:'scope-choice', type:'button', onclick: () => handle.close(value)}, [
+        el('strong', {textContent: title}), el('span', {textContent: sub})]);
+    const handle = openDialog({
+        title: `Fjern ${expense.note || 'den faste udgift'}?`,
+        content: el('div', {}, [
+            el('p', {className:'dialog-text', textContent:`${name} er en fast udgift på ${expenseKr(fixedMonthlyAmount(found.item))} kr. pr. måned i ${expenseCategory(expense.cat).label}.`}),
+            el('div', {className:'scope-choices'}, [
+                choice(isCurrent ? 'Kun denne måned' : `Kun ${mn}`, `${name} tæller med igen fra ${bareMonthName(shiftMonth(month, 1))}. Budgettet er uændret.`, 'month'),
+                choice(isCurrent ? 'Denne og alle kommende måneder' : `${capitalize(mn)} og alle kommende måneder`,
+                    `${name} tæller ikke længere med af sig selv. ${capitalize(bareMonthName(shiftMonth(month, -1)))} og før er uændret, og posten bliver i budgettet.`, 'on')
+            ])
+        ]),
+        actions: [{label:'Annullér', variant:'secondary'}]
+    });
+    handle.result.then(value => {
+        if(value === 'month') onlyThisMonth();
+        if(value !== 'on') return;
+        const result = stopFixedFrom({items: loadBudgetItems(), expenses: loadExpenses(), itemId: expense.fixed, month});
+        if(!result) return;
+        const undo = saveFixedChange(result, expense.fixed);
+        onChange?.();
+        notify(`${name} er fjernet fra ${mn} og frem.`, {actionLabel:'Fortryd', onAction: () => { undo(); onChange?.(); }});
+    });
+}
+
+/**
+ * Retter en fast udgift: et andet beløb kun i dens måned (fx en højere elregning) - eller i den og
+ * alle kommende måneder, så posten i budgettet får det nye beløb. Gemmes budgettets eget beløb for
+ * måneden, følger udgiften budgettet igen. "Fjern" stiller samme spørgsmål som ✕.
  * @param {{id:string, date:string, cat:string, amount:number, note?:string, fixed:string, edited?:boolean, skipped?:boolean}} expense
  * @param {() => void} [onChange] kaldes, når udgiften er ændret
  */
 function openFixedExpenseDialog(expense, onChange){
     const month = monthOf(expense.date);
     const mn = monthName(month);
-    const found = findFixedItem(loadBudgetItems(), expense.fixed);
+    const isCurrent = month === monthOf(todayIso());
+    const found = activeFixedItem(expense);
     const planned = found ? fixedMonthlyAmount(found.item) : null;
     const cat = expenseCategory(expense.cat);
     const name = expense.note || 'Fast udgift';
 
     const amount = el('input', {type:'number', className:'number-input expense-amount-input', id:'fixedAmount', min:0, step:1, placeholder:'0',
-        value: String(expense.skipped && planned !== null ? planned : expense.amount), attrs:{'data-amount':'', 'aria-describedby':'fixedAmountError'}});
+        value: String(expense.amount), attrs:{'data-amount':'', 'aria-describedby':'fixedAmountError'}});
     const amountError = el('div', {className:'field-error', id:'fixedAmountError', attrs:{role:'alert'}});
-    amount.addEventListener('input', () => { amountError.textContent = ''; amount.removeAttribute('aria-invalid'); });
-    // "... og det tæller med igen fra januar" - næste måned, uden årstal, også hen over nytår.
-    const again = month === monthOf(todayIso()) ? `, og det tæller med igen fra ${monthLabel(shiftMonth(month, 1)).split(' ')[0]}` : '';
+    let typed = Number(expense.amount) || 0;   // beløbet, også mens der står et regnestykke
+    const fromNowSub = el('span');
+    const refresh = () => {
+        const freq = found ? parseFloat(found.item.freq) || 1 : 1;
+        fromNowSub.textContent = freq > 1
+            ? `Posten i budgettet rettes til ${expenseKr(Math.round(typed * freq * 100) / 100)} kr. ${freqLabel(freq)} (${expenseKr(typed)} kr. pr. måned).`
+            : `Posten i budgettet rettes til ${expenseKr(typed)} kr. pr. måned.`;
+    };
+    const changed = () => { amountError.textContent = ''; amount.removeAttribute('aria-invalid'); refresh(); };
+    amount.addEventListener('input', () => { typed = parseFloat(amount.value) || 0; changed(); });
+    amount.addEventListener('calcpreview', e => { typed = e.detail.value; changed(); });
+    refresh();
 
-    function toggleSkip(){
-        const skip = !expense.skipped;
-        setFixedSkipped(expense.id, skip);
-        onChange?.();
-        handle.close();
-        if(skip) notify(`${name} er sprunget over i ${mn}.`, {actionLabel:'Fortryd', onAction: () => {
-            setFixedSkipped(expense.id, false);
-            onChange?.();
-        }});
-    }
+    const option = (value, title, sub, checked) => el('label', {className:'scope-option'}, [
+        el('input', {type:'radio', name:'fixedScope', value, checked}),
+        el('strong', {textContent: title}),
+        typeof sub === 'string' ? el('span', {textContent: sub}) : sub
+    ]);
+    const scope = found ? el('fieldset', {className:'scope-field'}, [
+        el('legend', {textContent:'Gælder'}),
+        option('month', isCurrent ? 'Kun denne måned' : `Kun ${mn}`,
+            `Budgettet siger ${expenseKr(planned)} kr. Fra ${bareMonthName(shiftMonth(month, 1))} tæller ${expenseKr(planned)} kr. igen.`, true),
+        option('on', isCurrent ? 'Denne og alle kommende måneder' : `${capitalize(mn)} og alle kommende måneder`, fromNowSub, false)
+    ]) : el('p', {className:'fixed-note', textContent:`Gælder kun ${mn}.`});
 
     const content = el('div', {}, [
         el('div', {className:'expense-amount'}, [
@@ -636,21 +685,27 @@ function openFixedExpenseDialog(expense, onChange){
             amountError
         ]),
         el('p', {className:'fixed-cat'}, [el('i', {attrs:{style:`background:${cat.color}`, 'aria-hidden':'true'}}), `${cat.label} · fast udgift`]),
-        el('p', {className:'fixed-note', textContent: expense.skipped
-            ? `Sprunget over i ${mn}. Gem eller tryk på Medregn for at tælle den med igen.`
-            : planned !== null ? `Gælder kun ${mn}. Budgettet siger ${DK.format(planned)} kr. pr. måned${again}.`
-            : `Gælder kun ${mn}.`}),
-        el('button', {className:'btn btn-secondary fixed-skip', type:'button', textContent: expense.skipped ? `Medregn i ${mn}` : `Spring over i ${mn}`, onclick: toggleSkip})
+        scope,
+        el('button', {className:'btn btn-secondary fixed-remove', type:'button', textContent:`Fjern ${expense.note || 'udgiften'} …`,
+            onclick: () => { handle.close(); removeFixedExpense(expense, onChange); }})
     ]);
 
     function save(){
         if(!commitNumberInput(amount)){ amount.focus(); return false; }   // et regnestykke, der ikke kan regnes ud
         const value = Math.round((parseFloat(amount.value) || 0) * 100) / 100;
         if(!(value > 0)){
-            amountError.textContent = `Skriv beløbet for ${mn} – eller spring udgiften over.`;
+            amountError.textContent = `Skriv beløbet for ${mn} – eller fjern udgiften.`;
             amount.setAttribute('aria-invalid', 'true');
             amount.focus();
             return false;
+        }
+        if(found && content.querySelector('input[name="fixedScope"]:checked')?.value === 'on'){
+            const result = changeFixedFrom({items: loadBudgetItems(), expenses: loadExpenses(), itemId: expense.fixed, month, amount: value});
+            if(!result) return;
+            const undo = saveFixedChange(result, expense.fixed);
+            onChange?.();
+            notify(`${name} er rettet til ${expenseKr(value)} kr. pr. måned fra ${mn}.`, {actionLabel:'Fortryd', onAction: () => { undo(); onChange?.(); }});
+            return;
         }
         const list = loadExpenses();
         const index = list.findIndex(e => e.id === expense.id);
@@ -692,7 +747,7 @@ function openFixedChooser(){
         return el('div', {className:'choose-group'}, [
             el('div', {className:'category-group-label', textContent: cat.label}),
             ...rows.map(({item, index}) => {
-                const box = el('input', {type:'checkbox', checked: firstTime ? SUGGESTED_FIXED_CATEGORIES.includes(cat.id) : !!item.fixed, onchange: refresh});
+                const box = el('input', {type:'checkbox', checked: firstTime ? SUGGESTED_FIXED_CATEGORIES.includes(cat.id) : fixedNow(item, monthOf(todayIso())), onchange: refresh});
                 choices.push({catId: cat.id, index, item, box});
                 const freq = parseFloat(item.freq) || 1;
                 return el('label', {className:'toggle-row choose-row'}, [

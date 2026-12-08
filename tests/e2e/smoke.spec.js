@@ -209,7 +209,8 @@ test('budget: en udgift lægges ind og vises som en bjælke i Denne måned, kan 
     await expect(row).toContainText('4.000 af 3.800 kr.');
 });
 
-test('budget: faste udgifter tæller med hver måned uden at blive skrevet ind, og kan rettes eller springes over for én måned @mobil', async ({ page }) => {
+test('budget: faste udgifter står i deres kategorier og kan rettes kun i måneden eller fra nu af @mobil', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-08T10:00:00'));
     await page.goto('/index.html');
     await page.evaluate(() => {
         localStorage.setItem('hasSeenIntroBanner', 'true');
@@ -218,11 +219,10 @@ test('budget: faste udgifter tæller med hver måned uden at blive skrevet ind, 
             catMad: [{label: 'Dagligvarer', amount: 3800, freq: 1}],
             catTelefoni: [{label: 'Internet', amount: 299, freq: 1}, {label: 'Mobilforsikring', amount: 1200, freq: 12}]
         }));
-        localStorage.setItem('budgetExpenses', JSON.stringify([{id: 'a1', date: todayIso(), cat: 'catMad', amount: 450, note: 'Netto'}]));
+        localStorage.setItem('budgetExpenses', JSON.stringify([{id: 'a1', date: '2026-12-03', cat: 'catMad', amount: 450, note: 'Netto'}]));
     });
     await page.reload();
     await page.evaluate(() => showSection('budget'));
-    const month = await page.evaluate(() => monthName(monthOf(todayIso())));
     const panel = page.locator('#budgetSpendPanel');
 
     // Et budget fra før virker som før - med et tip om faste udgifter.
@@ -236,48 +236,52 @@ test('budget: faste udgifter tæller med hver måned uden at blive skrevet ind, 
     await expect(dialog.locator('.choose-total')).toHaveText('3 faste udgifter8.899 kr. pr. måned');
     await dialog.getByRole('button', { name: 'Gem' }).click();
 
-    // De tæller med som brugt (forsikringen med 100 kr. af 1.200 kr. om året) og står samlet i én række.
+    // De tæller med som brugt (forsikringen med 100 kr. af 1.200 kr. om året) i deres egne kategorier -
+    // der er ingen samlet række for de faste.
     await expect(panel.locator('.spend-total')).toHaveText('9.349 kr.');
-    const fixedRow = panel.locator('.spend-fixed');
-    await expect(fixedRow).toContainText('8.899 kr.');
-    await expect(fixedRow).toContainText('3 talt med');
     await expect(panel.locator('.spend-tip')).toHaveCount(0);
-    await expect(panel.locator('.spend-row')).toHaveText([/Mad & dagligvarer/]);    // kun det, man selv har skrevet ind
+    await expect(panel.locator('.spend-row .spend-name')).toHaveText(['Bolig', 'Mad & dagligvarer', 'Telefoni og internet']);
+    await expect(panel.locator('.spend-row', { hasText: 'Bolig' })).toContainText('Hele budgettet er brugt · alt er fast');
+    await expect(panel.locator('.spend-split-legend')).toHaveText('Faste 8.899 kr.Skrevet ind 450 kr.');
 
-    // Internet koster mere denne måned, og forsikringen springes over - og medregnes igen.
-    await fixedRow.click();
-    dialog = page.getByRole('dialog', { name: `Faste udgifter · ${month}` });
-    await expect(dialog.locator('.fixed-head')).toHaveText('8.899 kr.3 af 3 talt med');
-    await dialog.getByRole('button', { name: /^Internet/ }).click();
-    let edit = page.getByRole('dialog', { name: `Internet · ${month}` });
-    await expect(edit).toContainText('Budgettet siger 299 kr. pr. måned');
-    await edit.getByLabel(`Beløb i ${month}`).fill('349');
-    await edit.getByRole('button', { name: 'Gem' }).click();
-    await expect(dialog.getByRole('button', { name: /^Internet/ })).toContainText(`Rettet i ${month} · budget 299 kr.`);
-    await dialog.getByRole('button', { name: /^Mobilforsikring/ }).click();
-    edit = page.getByRole('dialog', { name: `Mobilforsikring · ${month}` });
-    await edit.getByRole('button', { name: `Spring over i ${month}` }).click();
-    await expect(edit).toBeHidden();
-    await expect(dialog.locator('.fixed-head')).toHaveText('8.849 kr.2 af 3 talt med');
-    await dialog.getByRole('button', { name: `Medregn Mobilforsikring i ${month}` }).click();
-    await expect(dialog.locator('.fixed-head')).toHaveText('8.949 kr.3 af 3 talt med');
-    await dialog.getByRole('button', { name: 'Færdig' }).click();
-
-    // Telefoni er nu over budget (449 af 399 kr.) og får sin egen række; de faste står uden ✕.
-    const telefoni = panel.locator('.spend-row', { hasText: 'Telefoni og internet' });
-    await expect(telefoni).toContainText('50 kr. over budget · heraf 449 kr. fast');
-    await telefoni.click();
-    dialog = page.getByRole('dialog', { name: `Telefoni og internet · ${month}` });
+    // I kategorien står de faste med de andre udgifter, med "Fast" og ✕. Snittet kommer, når måneden er omme.
+    await panel.locator('.spend-row', { hasText: 'Telefoni og internet' }).click();
+    dialog = page.getByRole('dialog', { name: 'Telefoni og internet · december' });
     await expect(dialog.locator('.fixed-tag')).toHaveCount(2);
-    await expect(dialog.getByRole('button', { name: /^Slet udgift/ })).toHaveCount(0);
+    await expect(dialog.getByRole('button', { name: /^Fjern fast udgift/ })).toHaveCount(2);
+    await expect(dialog.locator('.cat-avg')).toHaveText('Snittet pr. måned kommer, når december er omme.');
+
+    // Internet koster mere i december: kun denne måned - budgettet er uændret.
+    await dialog.getByRole('button', { name: /^Ret fast udgift: Internet/ }).click();
+    let edit = page.getByRole('dialog', { name: 'Internet · december', exact: true });
+    await expect(edit.getByRole('radio', { name: /^Kun denne måned/ })).toBeChecked();
+    await edit.getByLabel('Beløb i december').fill('349');
+    await edit.getByRole('button', { name: 'Gem' }).click();
+    await expect(dialog.locator('.expense-item', { hasText: 'Internet' })).toContainText('349 kr.');
+    await expect(dialog.locator('.cat-month-head')).toHaveText('449 kr.af 399 kr.');
+    expect(await page.evaluate(() => loadBudgetItems().catTelefoni[0].amount)).toBe(299);
+
+    // Fra nu af: posten i budgettet får det nye beløb - med fortryd.
+    await dialog.getByRole('button', { name: /^Ret fast udgift: Internet/ }).click();
+    edit = page.getByRole('dialog', { name: 'Internet · december', exact: true });
+    await edit.getByLabel('Beløb i december').fill('319');
+    await edit.getByRole('radio', { name: /^Denne og alle kommende måneder/ }).check();
+    await expect(edit).toContainText('Posten i budgettet rettes til 319 kr. pr. måned.');
+    await edit.getByRole('button', { name: 'Gem' }).click();
+    await expect(dialog.locator('.cat-month-head')).toHaveText('419 kr.af 419 kr.');
+    expect(await page.evaluate(() => loadBudgetItems().catTelefoni[0].amount)).toBe(319);
+    await page.locator('.toast', { hasText: 'Internet er rettet til 319 kr. pr. måned fra december.' }).getByRole('button', { name: 'Fortryd' }).click();
+    await expect(dialog.locator('.cat-month-head')).toHaveText('449 kr.af 399 kr.');
+    expect(await page.evaluate(() => loadBudgetItems().catTelefoni[0].amount)).toBe(299);
     await dialog.getByRole('button', { name: 'Færdig' }).click();
+    await expect(panel.locator('.spend-row', { hasText: 'Telefoni og internet' })).toContainText('50 kr. over budget · alt er fast');
 
     // I budgettet kan "Fast udgift" slås fra igen - så er den væk fra måneden.
     await page.evaluate(() => openCategoryDialog('catBolig'));
     dialog = page.getByRole('dialog', { name: 'Bolig' });
     await dialog.getByRole('checkbox', { name: 'Fast udgift – tæller med hver måned' }).uncheck();
     await dialog.getByRole('button', { name: 'Færdig' }).click();
-    await expect(fixedRow).toContainText('2 talt med');
+    await expect(panel.locator('.spend-row .spend-name')).toHaveText(['Mad & dagligvarer', 'Telefoni og internet']);
     await expect(panel.locator('.spend-total')).toHaveText('899 kr.');
 
     // Med i backupfilen, og intet tælles dobbelt, når appen åbnes igen.
@@ -286,6 +290,132 @@ test('budget: faste udgifter tæller med hver måned uden at blive skrevet ind, 
     await page.evaluate(() => showSection('budget'));
     await expect(panel.locator('.spend-total')).toHaveText('899 kr.');
     expect(await page.evaluate(() => loadExpenses().filter(e => e.fixed).length)).toBe(2);
+});
+
+test('budget: ✕ på en fast udgift spørger, om den kun skal væk i måneden eller fra nu af - begge med fortryd @mobil', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-08T10:00:00'));
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('budgetItems', JSON.stringify({catAbonnementer: [
+            {label: 'Netflix', amount: 129, freq: 1, id: 'p-nf', fixed: true, fixedFrom: '2026-10'},
+            {label: 'Spotify', amount: 119, freq: 1, id: 'p-sp', fixed: true, fixedFrom: '2026-10'}
+        ]}));
+    });
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    const panel = page.locator('#budgetSpendPanel');
+    await expect(panel.locator('.spend-total')).toHaveText('248 kr.');
+    await panel.locator('.spend-row', { hasText: 'Abonnementer & streaming' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Abonnementer & streaming · december' });
+
+    // Kun denne måned: væk fra listen, kan fortrydes - og medregnes igen bagefter.
+    await dialog.getByRole('button', { name: 'Fjern fast udgift: Netflix' }).click();
+    let ask = page.getByRole('dialog', { name: 'Fjern Netflix?' });
+    await expect(ask).toContainText('Netflix er en fast udgift på 129 kr. pr. måned i Abonnementer & streaming.');
+    await ask.getByRole('button', { name: /^Kun denne måned/ }).click();
+    await expect(ask).toBeHidden();
+    await expect(dialog.locator('.expense-item')).toHaveText([/Spotify/]);
+    await expect(dialog.locator('.expense-removed')).toContainText('Fjernet i december: Netflix');
+    await expect(panel.locator('.spend-total')).toHaveText('119 kr.');
+    await page.locator('.toast', { hasText: 'Netflix er fjernet i december.' }).getByRole('button', { name: 'Fortryd' }).click();
+    await expect(dialog.locator('.expense-item')).toHaveCount(2);
+    await dialog.getByRole('button', { name: 'Fjern fast udgift: Netflix' }).click();
+    await page.getByRole('dialog', { name: 'Fjern Netflix?' }).getByRole('button', { name: /^Kun denne måned/ }).click();
+    await dialog.getByRole('button', { name: 'Medregn Netflix i december igen' }).click();
+    await expect(dialog.locator('.expense-item')).toHaveCount(2);
+    await expect(dialog.locator('.expense-removed')).toHaveCount(0);
+
+    // Denne og alle kommende: posten stopper fra december og bliver i budgettet - med fortryd.
+    const spotify = () => page.evaluate(() => loadBudgetItems().catAbonnementer[1]);
+    await dialog.getByRole('button', { name: 'Fjern fast udgift: Spotify' }).click();
+    ask = page.getByRole('dialog', { name: 'Fjern Spotify?' });
+    await expect(ask.getByRole('button', { name: /^Denne og alle kommende måneder/ })).toContainText('November og før er uændret, og posten bliver i budgettet.');
+    await ask.getByRole('button', { name: /^Denne og alle kommende måneder/ }).click();
+    await expect(dialog.locator('.expense-item')).toHaveText([/Netflix/]);
+    await expect(dialog.locator('.expense-removed')).toHaveCount(0);
+    expect(await spotify()).toEqual({label: 'Spotify', amount: 119, freq: 1, id: 'p-sp', fixed: true, fixedFrom: '2026-10', fixedUntil: '2026-11'});
+    await page.locator('.toast', { hasText: 'Spotify er fjernet fra december og frem.' }).getByRole('button', { name: 'Fortryd' }).click();
+    await expect(dialog.locator('.expense-item')).toHaveCount(2);
+    expect((await spotify()).fixedUntil).toBeUndefined();
+    await dialog.getByRole('button', { name: 'Fjern fast udgift: Spotify' }).click();
+    await page.getByRole('dialog', { name: 'Fjern Spotify?' }).getByRole('button', { name: /^Denne og alle kommende måneder/ }).click();
+    await dialog.getByRole('button', { name: 'Færdig' }).click();
+    await expect(panel.locator('.spend-total')).toHaveText('129 kr.');
+
+    // November er uændret.
+    await page.locator('#spendPrev').click();
+    await expect(page.locator('#spendTitle')).toHaveText('November 2026');
+    await expect(panel.locator('.spend-total')).toHaveText('248 kr.');
+
+    // I budgettet står posten stadig, men er ikke længere fast.
+    await page.evaluate(() => openCategoryDialog('catAbonnementer'));
+    const budget = page.getByRole('dialog', { name: 'Abonnementer & streaming' });
+    const boxes = budget.getByRole('checkbox', { name: 'Fast udgift – tæller med hver måned' });
+    await expect(boxes.nth(0)).toBeChecked();
+    await expect(boxes.nth(1)).not.toBeChecked();
+    await expect(budget.locator('.dialog-total strong')).toHaveText('248 kr.');
+    await budget.getByRole('button', { name: 'Færdig' }).click();
+
+    // Åbnes appen igen, kommer Spotify ikke tilbage i december.
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    await expect(panel.locator('.spend-total')).toHaveText('129 kr.');
+});
+
+test('budget: en kategori viser sit snit pr. måned - hele måneder, hvor der er skrevet udgifter ind, med de faste @mobil', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-08T10:00:00'));
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('budgetItems', JSON.stringify({
+            catTransport: [{label: 'Rejsekort', amount: 600, freq: 1, id: 'p-kort', fixed: true, fixedFrom: '2026-08'}, {label: 'Benzin', amount: 900, freq: 1}]
+        }));
+        localStorage.setItem('budgetExpenses', JSON.stringify([
+            {id: 'a1', date: '2026-10-14', cat: 'catTransport', amount: 515, note: 'Shell'},
+            {id: 'a2', date: '2026-11-14', cat: 'catTransport', amount: 455, note: 'Shell'},
+            {id: 'a3', date: '2026-11-20', cat: 'catMad', amount: 300},
+            {id: 'a4', date: '2026-12-05', cat: 'catTransport', amount: 420, note: 'Shell'}
+        ]));
+    });
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    await page.locator('#budgetSpendPanel .spend-row', { hasText: 'Transport' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Transport · december' });
+    // Oktober og november: (600 + 515 + 600 + 455) / 2. August og september har kun rejsekortet og tæller ikke,
+    // og december er ikke omme.
+    await expect(dialog.locator('.cat-avg')).toHaveText('Snit pr. måned1.085 kr.Snit af 2 måneder (oktober–november), faste udgifter med. December kommer med, når den er omme.');
+    await expect(dialog.locator('.expense-item')).toHaveText([/Shell\s*420 kr\./, /Rejsekort\s*Fast\s*600 kr\./]);
+});
+
+test('budget: Studie & skole er en kategori under Behov - men står ikke to gange, hvis man selv har lavet den', async ({ page }) => {
+    await page.goto('/index.html');
+    await page.evaluate(() => showSection('budget'));
+    const behov = await page.locator('#budgetCategoryList .category-group').first().locator('.cat-name').allTextContents();
+    expect(behov.indexOf('Studie & skole')).toBe(behov.indexOf('Børn') + 1);
+    await page.locator('.category-row', { hasText: 'Studie & skole' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Studie & skole' });
+    await expect(dialog).toContainText('Fx bøger, kurser, skolepenge, efterskole, studieture.');
+    await dialog.getByRole('button', { name: 'Færdig' }).click();
+    await page.locator('#budgetSpendPanel').getByRole('button', { name: '+ Tilføj udgift' }).click();
+    const add = page.getByRole('dialog', { name: 'Ny udgift' });
+    await expect(add.getByLabel('Kategori').locator('optgroup[label="Behov"] option', { hasText: 'Studie & skole' })).toHaveCount(1);
+    await add.getByRole('button', { name: 'Annullér' }).click();
+    // "Vælg faste udgifter" ligger ved kategorierne.
+    await page.locator('#budgetCategoriesPanel').getByRole('button', { name: 'Vælg faste udgifter' }).click();
+    await expect(page.getByRole('dialog', { name: 'Vælg faste udgifter' })).toBeVisible();
+    await page.keyboard.press('Escape');
+
+    // Har man selv lavet "Studie/skole" før, står kategorien kun én gang - ens egen, med dens poster.
+    await page.evaluate(() => {
+        localStorage.setItem('budgetCustomCategories', JSON.stringify([{id: 'custom-1', label: 'Studie/skole', group: 'behov', color: '#B98D5E'}]));
+        localStorage.setItem('budgetItems', JSON.stringify({'custom-1': [{label: 'Bøger', amount: 300, freq: 1}]}));
+    });
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    await expect(page.locator('.category-row', { hasText: /Studie/ })).toHaveCount(1);
+    await expect(page.locator('.category-row', { hasText: /Studie/ })).toContainText('Studie/skole');
+    await expect(page.locator('#budgetSumDisplay')).toHaveText('300 kr.');
 });
 
 test('Oversigt: Denne måned viser forbruget med de faste udgifter, den kategori, der er tættest på grænsen, og åbner Budget', async ({ page }) => {

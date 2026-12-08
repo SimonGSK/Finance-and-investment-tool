@@ -4,8 +4,8 @@
  * kategorier, og en doughnut over fordelingen. Posterne gemmes i localStorage
  * under 'budgetItems', egne kategorier under 'budgetCustomCategories' og det
  * samlede beløb under 'budgetData'. En post kan være en fast udgift ({id, fixed:true,
- * fixedFrom:'YYYY-MM'}): så tæller den med som brugt hver måned. Udgifterne i måneden
- * ("Denne måned") og de faste udgifter ligger i expenses.js.
+ * fixedFrom:'YYYY-MM'}, og fixedUntil:'YYYY-MM', når den er stoppet): så tæller den med som brugt
+ * hver måned. Udgifterne i måneden ("Denne måned") og de faste udgifter ligger i expenses.js.
  */
 
 const BUDGET_GROUPS = [
@@ -24,6 +24,7 @@ const BUILTIN_BUDGET_CATEGORIES = [
     {id:'catTelefoni', label:'Telefoni og internet', group:'behov', color:'#4E8FA8', hint:'Mobilabonnement, bredbånd'},
     {id:'catGaeld', label:'Gæld & afdrag', group:'behov', color:'#9E5A70', hint:'SU-lån, billån, forbrugslån, kreditkort (boliglån hører under Bolig)'},
     {id:'catBoern', label:'Børn', group:'behov', color:'#D8B85A', hint:'Institution, fritidsaktiviteter, tøj, lommepenge'},
+    {id:'catStudie', label:'Studie & skole', group:'behov', color:'#6F78C6', hint:'Bøger, kurser, skolepenge, efterskole, studieture'},
     {id:'catSundhed', label:'Sundhed & personlig pleje', group:'behov', color:'#71B3C4', hint:'Medicin, tandlæge, briller, frisør'},
     {id:'catAbonnementer', label:'Abonnementer & streaming', group:'onsker', color:'#D9895B', hint:'Netflix, Spotify, Viaplay, apps, cloud-lagring'},
     {id:'catToej', label:'Tøj & sko', group:'onsker', color:'#A58D6F', hint:'Tøj, sko, tasker'},
@@ -32,6 +33,10 @@ const BUILTIN_BUDGET_CATEGORIES = [
     {id:'catAndet', label:'Andet', group:'onsker', color:'#8A93A6', hint:'Det, der ikke passer andre steder'},
     {id:'catOpsparing', label:'Opsparing', group:'opsparing', color:'#C08CA8', hint:'Opsparingskonto, investering, ekstra pension'}
 ];
+
+// Indbyggede kategorier, der kom til senere: har man allerede lavet sin egen med samme navn (fx
+// "Studie/skole"), vises den indbyggede ikke - medmindre den har poster - så navnet ikke står to gange.
+const LATER_BUILTIN_CATEGORIES = ['catStudie'];
 
 const CUSTOM_CATEGORY_COLORS = ['#B98D5E', '#7C9BD0', '#C27BA0', '#5FA0A0', '#A8A35A', '#9B86C9', '#D1865F', '#6A9F6A'];
 
@@ -59,7 +64,12 @@ function saveCustomCategories(cats){
  * @returns {{id:string, label:string, group:string, color:string, hint?:string, custom?:boolean}[]}
  */
 function getBudgetCategories(){
-    const all = BUILTIN_BUDGET_CATEGORIES.concat(loadCustomCategories().map(c => ({...c, custom:true})));
+    const custom = loadCustomCategories().map(c => ({...c, custom:true}));
+    const names = new Set(custom.map(c => categoryNameKey(c.label)));
+    const items = names.size ? loadBudgetItems() : {};
+    const builtins = BUILTIN_BUDGET_CATEGORIES.filter(c => !(LATER_BUILTIN_CATEGORIES.includes(c.id)
+        && names.has(categoryNameKey(c.label)) && !(items[c.id] || []).length));
+    const all = builtins.concat(custom);
     return BUDGET_GROUPS.flatMap(g => all.filter(c => c.group === g.id));
 }
 
@@ -238,7 +248,7 @@ function openCategoryDialog(catId){
                     onclick: () => removeItem(i)}),
                 // En fast udgift tæller med som brugt hver måned i "Denne måned" (expenses.js).
                 el('label', {className:'toggle-row item-fixed'}, [
-                    el('input', {type:'checkbox', checked: !!item.fixed, onchange: e => setFixed(i, e.target.checked)}),
+                    el('input', {type:'checkbox', checked: fixedNow(item, monthOf(todayIso())), onchange: e => setFixed(i, e.target.checked)}),
                     el('span', {textContent:'Fast udgift – tæller med hver måned'})
                 ])
             ]))
