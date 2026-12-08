@@ -2382,8 +2382,10 @@ kbd{
     .panel{ padding:12px 14px; margin-bottom:var(--s2); }
     /* Kortene har selv 8 px luft under sig, så kolonnerne har ingen ekstra afstand. */
     .layout, .layout-net-worth, .full-width-below, .budget-page, .budget-top{ gap:0; }
-    .stats, .overview-kpis, .compact-stats{ margin-bottom:var(--s2); }
+    .stats, .overview-kpis, .compact-stats, .budget-top .budget-stats{ margin-bottom:var(--s2); }
     .overview-grid, .ov-side{ gap:var(--s2); margin-bottom:var(--s2); }
+    /* "Tættest på grænsen" på Oversigts Denne måned fylder for meget på en telefon; "Over budget" bliver. */
+    .ov-spend-watch.is-closest{ display:none; }
     .page-header h1{ font-size:20px; }
     .panel-title, .panel:not(.collapsible) > div.eyebrow:first-of-type:not(.eyebrow-section), .panel > .panel-head > .eyebrow{ font-size:16px; }
     .tool-intro{ font-size:14px; }
