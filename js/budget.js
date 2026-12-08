@@ -419,6 +419,25 @@ function openNewCategoryDialog(){
 }
 
 /**
+ * "Penge tilbage" øverst og linjen under feltet "Samlet beløb", så man ser svaret, mens man skriver.
+ * @param {number} total det samlede beløb (0: ikke udfyldt)
+ * @param {number} sum budgettets poster pr. måned
+ */
+function renderBudgetLeft(total, sum){
+    const remainingEl = document.getElementById('budgetRemaining');
+    const note = document.getElementById('budgetTotalLeft');
+    const left = Math.round(total) - Math.round(sum);
+    remainingEl.textContent = total > 0 ? DK.format(left) + ' kr.' : '–';
+    remainingEl.classList.toggle('negative', total > 0 && left < 0);
+    note.hidden = !(total > 0);
+    note.classList.toggle('hint-warning', total > 0 && left < 0);
+    note.textContent = !(total > 0) ? ''
+        : !(sum > 0) ? 'Tilføj poster i kategorierne nedenfor, så kan du se, hvad der er tilbage.'
+        : left >= 0 ? `${DK.format(left)} kr. tilbage, når budgettets ${DK.format(sum)} kr. er trukket fra.`
+        : `${DK.format(-left)} kr. over – budgettet er på ${DK.format(sum)} kr.`;
+}
+
+/**
  * Genberegner sum, penge tilbage, årlig opsparing, 50/30/20-procenterne,
  * kategorilisten og doughnut-grafen, og gemmer det samlede beløb.
  */
@@ -438,15 +457,7 @@ function updateBudget(){
         });
 
     document.getElementById('budgetSumDisplay').textContent = DK.format(sum) + ' kr.';
-    const total = parseFloat(document.getElementById('budgetTotalInput').value) || 0;
-    const remainingEl = document.getElementById('budgetRemaining');
-    if(total > 0){
-        remainingEl.textContent = DK.format(total - sum) + ' kr.';
-        remainingEl.classList.toggle('negative', total - sum < 0);
-    } else {
-        remainingEl.textContent = '–';
-        remainingEl.classList.remove('negative');
-    }
+    renderBudgetLeft(parseFloat(document.getElementById('budgetTotalInput').value) || 0, sum);
 
     budgetChart.data.labels = cats.map(c => c.label);
     budgetChart.data.datasets[0].data = values;
@@ -503,4 +514,9 @@ async function resetBudget(){
 
 loadBudgetFromStorage();
 document.getElementById('budgetTotalInput').addEventListener('input', () => { updateBudget(); markSaved('budgetSaveStatus'); });
+// Mens der står et dansk tal ("28.400") eller et regnestykke, venter feltet med 'input' til man er færdig
+// (number-fields.js). Svaret følger alligevel med, så "Penge tilbage" aldrig regner med et halvt skrevet tal.
+document.getElementById('budgetTotalInput').addEventListener('calcpreview', e => {
+    renderBudgetLeft(e.detail.value, budgetSummary(getBudgetCategories(), loadBudgetItems()).sum);
+});
 updateBudget();

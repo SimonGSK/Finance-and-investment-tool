@@ -136,6 +136,33 @@ test('budget: en post tilføjes i dialogen, og siden står som diagram, kategori
     await expect(page.locator('#budgetCategoryList')).toBeHidden();
 });
 
+test('budget: under "Samlet beløb" står, hvad der er tilbage, også mens et dansk tal skrives', async ({ page }) => {
+    await page.goto('/index.html');
+    await page.evaluate(() => localStorage.setItem('budgetItems', JSON.stringify({catBolig:[{label:'Husleje', amount:9200}], catMad:[{label:'Dagligvarer', amount:3800}], catOpsparing:[{label:'Aktier', amount:5500}]})));
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    const field = page.locator('#budgetTotalInput');
+    const note = page.locator('#budgetTotalLeft');
+    await expect(note).toBeHidden();   // intet samlet beløb endnu
+
+    // "28.400" holdes tilbage af talfelterne, til man er færdig; svaret følger alligevel med.
+    await field.fill('28.400');
+    await expect(note).toHaveText('9.900 kr. tilbage, når budgettets 18.500 kr. er trukket fra.');
+    await expect(page.locator('#budgetRemaining')).toHaveText('9.900 kr.');
+    await field.press('Tab');
+    await expect(field).toHaveValue('28400');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('budgetData')).budgetTotalInput)).toBe('28400');
+
+    await field.fill('17000');
+    await expect(note).toHaveText('1.500 kr. over – budgettet er på 18.500 kr.');
+    await expect(note).toHaveClass(/hint-warning/);
+    await expect(page.locator('#budgetRemaining')).toHaveText('-1.500 kr.');
+
+    await field.fill('');
+    await expect(note).toBeHidden();
+    await expect(page.locator('#budgetRemaining')).toHaveText('–');
+});
+
 test('budget: en udgift lægges ind og vises som en bjælke i Denne måned, kan slettes og fortrydes @mobil', async ({ page }) => {
     await page.goto('/index.html');
     await page.evaluate(() => {

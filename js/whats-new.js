@@ -9,7 +9,8 @@
 
 const WHATS_NEW = [
     {date: '2026-12-08', items: [
-        'Faste udgifter står nu i deres egne kategorier i Budgets "Denne måned", sammen med det, du skriver ind. Tryk ✕ for at fjerne en – kun i denne måned eller fra nu af – og tryk på en kategori for at se, hvad den koster i snit pr. måned. Og så er der kommet en ny kategori: Studie & skole.'
+        'Faste udgifter står nu i deres egne kategorier i Budgets "Denne måned", sammen med det, du skriver ind. Tryk ✕ for at fjerne en – kun i denne måned eller fra nu af – og tryk på en kategori for at se, hvad den koster i snit pr. måned. Og så er der kommet en ny kategori: Studie & skole.',
+        'I Budget står det nu lige under "Samlet beløb", hvor mange penge der er tilbage – så du kan se det, mens du skriver.'
     ]},
     {date: '2026-12-07', items: [
         'Regn selv på ÅOP under Lær › Tips & viden: se, hvad forskellen på to fondes årlige omkostninger betyder for din opsparing over mange år – med en graf, hvor de to fonde glider fra hinanden.',
