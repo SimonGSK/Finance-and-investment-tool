@@ -1864,6 +1864,8 @@ table.data-table td.empty-cell{ text-align:left; color:var(--muted); white-space
 .settings-group-body{ padding:2px 2px var(--s4); }
 .settings-group-body > .toggle-row{ margin-bottom:var(--s3); }
 .settings-group-body > .toggle-row + .calendar-btn{ margin-top:0; }
+/* Forklaring under et valg, på linje med valgets tekst (18 px felt + 12 px luft). */
+.toggle-hint{ margin:-4px 0 var(--s4) 30px; font-size:12.5px; line-height:1.5; color:var(--muted); }
 .settings-text{ margin:0 0 var(--s3); font-size:13px; line-height:1.5; color:var(--muted); }
 #installAppRow{ margin-top:var(--s4); }
 /* Vælg dine værktøjer (menu-tools.js) og Slet alle data (sync.js). */

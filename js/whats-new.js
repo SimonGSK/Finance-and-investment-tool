@@ -8,6 +8,9 @@
  */
 
 const WHATS_NEW = [
+    {date: '2026-12-21', items: [
+        'Start altid med beløbene skjult: slå det til under Indstillinger › Udseende og app, så viser du ikke dine tal ved et uheld, når du viser appen frem. Tryk på øjet for at se dem.'
+    ]},
     {date: '2026-12-08', items: [
         'Faste udgifter står nu i deres egne kategorier i Budgets "Denne måned", sammen med det, du skriver ind. Tryk ✕ for at fjerne en – kun i denne måned eller fra nu af – og tryk på en kategori for at se, hvad den koster i snit pr. måned. Og så er der kommet en ny kategori: Studie & skole.',
         'I Budget står det nu lige under "Samlet beløb", hvor mange penge der er tilbage – så du kan se det, mens du skriver.'
