@@ -3,13 +3,20 @@
  * man kan vise appen frem eller bruge den på offentlige steder. Procenter, datoer og
  * graferne form er stadig synlige; graferne mister deres beløbsakse og tooltips.
  *
- * Det er kun en visning: tallene ændres ikke, og valget gælder kun denne enhed (det
+ * Det er kun en visning: tallene ændres ikke, og øjets valg gælder kun denne enhed (det
  * kommer ikke med i backupfilen). Et lille script i <head> slører siden, før den tegnes,
  * når valget er slået til. Hvad der tæller som et beløb, afgør containsAmount i calc.js.
+ *
+ * "Start altid med beløbene skjult" (Indstillinger › Udseende og app) skjuler dem, hver
+ * gang siden åbnes, uanset hvad øjet sidst stod på. En app på hjemmeskærmen fortsætter
+ * tit, hvor man slap, i stedet for at starte forfra, så beløbene skjules også, når man
+ * har været væk lige så længe, som kodelåsen venter (RELOCK_AFTER_MS i app-lock.js).
  */
 
 const HIDE_AMOUNTS_KEY = 'hideAmounts';
+const HIDE_ON_START_KEY = 'hideAmountsOnStart';   // '1' til, '0' fra (kommer med i backuppen)
 let amountObserver = null;
+let amountsLeftAt = null;
 
 /** @returns {boolean} true, når beløbene er skjult */
 function amountsHidden(){
@@ -38,16 +45,29 @@ function markAmounts(root){
     });
 }
 
+/** @returns {boolean} true, når appen altid skal starte med beløbene skjult */
+function hidesAmountsOnStart(){
+    try{ return localStorage.getItem(HIDE_ON_START_KEY) === '1'; } catch(e){ return false; }
+}
+
 /**
  * Skjuler eller viser beløbene og husker valget.
  * @param {boolean} hide
  */
 function setAmountsHidden(hide){
-    document.documentElement.classList.toggle('amounts-hidden', hide);
     try{
         if(hide) localStorage.setItem(HIDE_AMOUNTS_KEY, '1');
         else localStorage.removeItem(HIDE_AMOUNTS_KEY);
     } catch(e){}
+    applyAmountsHidden(hide);
+}
+
+/**
+ * Skjuler eller viser beløbene på siden uden at huske det som brugerens valg.
+ * @param {boolean} hide
+ */
+function applyAmountsHidden(hide){
+    document.documentElement.classList.toggle('amounts-hidden', hide);
     const btn = document.getElementById('hideAmountsBtn');
     btn.setAttribute('aria-pressed', String(hide));
     btn.title = hide ? 'Vis beløb' : 'Skjul beløb';
@@ -71,6 +91,31 @@ function setAmountsHidden(hide){
 function toggleAmountsHidden(){
     setAmountsHidden(!amountsHidden());
 }
+
+/**
+ * "Start altid med beløbene skjult" i indstillingerne. Det, man ser lige nu, ændres ikke;
+ * slås det fra, husker øjet igen sit valg - fra det, der vises nu.
+ * @param {boolean} on
+ */
+function setHideAmountsOnStart(on){
+    try{ localStorage.setItem(HIDE_ON_START_KEY, on ? '1' : '0'); } catch(e){}
+    if(!on) setAmountsHidden(amountsHidden());
+}
+
+// Med "Start altid med beløbene skjult" skjules de i det øjeblik, man forlader appen, så de ikke
+// når at blive vist, når man kommer tilbage. Er man hurtigt tilbage, vises de igen som før.
+document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'hidden'){
+        if(!hidesAmountsOnStart() || amountsHidden()) return;
+        amountsLeftAt = Date.now();
+        applyAmountsHidden(true);
+        return;
+    }
+    if(amountsLeftAt === null) return;
+    const away = Date.now() - amountsLeftAt;
+    amountsLeftAt = null;
+    if(away <= RELOCK_AFTER_MS) applyAmountsHidden(false);
+});
 
 // Graferne: aksen med beløb og tooltips slås fra, mens beløbene er skjult. De oprindelige
 // indstillinger huskes pr. graf (Chart.js kopierer indstillingerne ved hver opdatering,
@@ -98,4 +143,5 @@ Chart.register({
     }
 });
 
-if(amountsHidden()) setAmountsHidden(true);
+document.getElementById('hideAmountsOnStart').checked = hidesAmountsOnStart();
+if(amountsHidden()) applyAmountsHidden(true);

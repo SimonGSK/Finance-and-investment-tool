@@ -16,10 +16,11 @@
  */
 
 // Alt, der gemmes i filen og flettes. Indstillinger er rå tekst (ikke JSON) og
-// ligger i filens 'settings'-afsnit. Oversigtens kort og opstilling og de skjulte
-// værktøjer er med, så en ny telefon ser ud som den gamle efter en gendannelse.
+// ligger i filens 'settings'-afsnit. Oversigtens kort og opstilling, de skjulte
+// værktøjer og "Start altid med beløbene skjult" er med, så en ny telefon er sat op
+// som den gamle efter en gendannelse.
 const BACKUP_KEYS = ['budgetItems', 'budgetData', 'budgetCustomCategories', 'budgetExpenses', 'netWorthData', 'netWorthHistory', 'portfolioHistory', 'monthlyStatusLast', 'debtPayoffData', 'netWorthGoals', 'taxTracker'];
-const BACKUP_SETTING_KEYS = ['theme', 'monthlyReminderOff', 'wealthAge', 'showForecast', 'overviewCards', 'overviewLayout', 'hiddenTools'];
+const BACKUP_SETTING_KEYS = ['theme', 'monthlyReminderOff', 'wealthAge', 'showForecast', 'overviewCards', 'overviewLayout', 'hiddenTools', 'hideAmountsOnStart'];
 const SYNC_HISTORY_KEYS = ['netWorthHistory', 'portfolioHistory'];
 // Lister, der flettes på id, så udgifter skrevet på telefonen og på computeren begge beholdes.
 const SYNC_ID_KEYS = ['budgetExpenses'];

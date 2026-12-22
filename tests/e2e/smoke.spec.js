@@ -1163,11 +1163,12 @@ test('synkronisering: en ny, tom enhed foreslår filens tal frem for sine egne s
     await expect(b.getByLabel('Aktier & værdipapirer', { exact: true })).toHaveValue('300000');
 });
 
-test('synkronisering: backuppen tager Oversigtens kort og opstilling og de skjulte værktøjer med', async ({ browser }) => {
+test('synkronisering: backuppen tager Oversigtens kort og opstilling, de skjulte værktøjer og skjulte beløb med', async ({ browser }) => {
     const layout = {
         overviewCards: JSON.stringify(['fire', 'netWorth', 'budget', 'growth']),
         overviewLayout: JSON.stringify({hidden: ['split'], order: null}),
-        hiddenTools: JSON.stringify(['tabBtn3'])
+        hiddenTools: JSON.stringify(['tabBtn3']),
+        hideAmountsOnStart: '1'
     };
     const a = await (await browser.newContext()).newPage();
     await a.goto('/index.html');
@@ -1193,6 +1194,7 @@ test('synkronisering: backuppen tager Oversigtens kort og opstilling og de skjul
     expect(after).toEqual(layout);
     await expect(b.locator('#ovKpis [data-card]').first()).toHaveAttribute('data-card', 'fire');
     await expect(b.locator('#tabBtn3')).toBeHidden();
+    await expect(b.locator('html')).toHaveClass(/amounts-hidden/);
 });
 
 test('Slet i historikken og på lån spørger først, og Annullér beholder data', async ({ page }) => {
@@ -2832,6 +2834,70 @@ test('skjul beløb: øjet slører beløb, felter og grafernes beløbsakse, huske
     expect(await blurred('#ovNetWorth')).toBe(false);
     expect(await historyAxis()).toEqual([true, true]);
     expect(await page.evaluate(() => localStorage.getItem('hideAmounts'))).toBeNull();
+});
+
+test('skjul beløb: "Start altid med beløbene skjult" skjuler dem ved hver åbning og efter mere end 5 minutter væk @mobil', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-21T12:00:00') });
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('netWorthHistory', JSON.stringify([{date:'2026-11-30', value:520000, liquid:520000, netCatKontanter:520000, netCatAktier:0, netCatPension:0, netCatFrivaerdi:0, netCatAndet:0, debt:0}]));
+    });
+    await page.reload();
+    const html = page.locator('html');
+    const hidden = async on => on ? expect(html).toHaveClass(/amounts-hidden/) : expect(html).not.toHaveClass(/amounts-hidden/);
+    const stored = key => page.evaluate(k => localStorage.getItem(k), key);
+    const leaveOrReturn = state => page.evaluate(state => {
+        Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+    const awayFor = async time => { await leaveOrReturn('hidden'); await page.clock.fastForward(time); await leaveOrReturn('visible'); };
+
+    // Slået fra (standard): øjets valg gælder, og man kan være væk uden at noget ændres.
+    await hidden(false);
+    await awayFor('10:00');
+    await hidden(false);
+
+    // Slået til ændrer det ikke på det, man ser nu - men næste gang appen åbnes, er beløbene skjult.
+    await page.evaluate(() => toggleSettings(true, 'look'));
+    const toggle = page.getByLabel('Start altid med beløbene skjult');
+    await expect(toggle).not.toBeChecked();
+    await toggle.check();
+    await hidden(false);
+    await page.reload();
+    await hidden(true);
+    expect(await page.locator('#ovNetWorth').evaluate(n => getComputedStyle(n).filter)).toContain('blur');
+
+    // Øjet viser dem, men kun til appen åbnes igen.
+    await page.getByRole('button', { name: 'Vis beløb' }).click();
+    await hidden(false);
+    await page.reload();
+    await hidden(true);
+
+    // Appen fortsætter, hvor man slap: skjult, mens man er væk, og stadig skjult efter mere end 5 minutter.
+    await page.getByRole('button', { name: 'Vis beløb' }).click();
+    await leaveOrReturn('hidden');
+    await hidden(true);
+    await page.clock.fastForward('02:00');
+    await leaveOrReturn('visible');
+    await hidden(false);                                    // kun væk i 2 minutter
+    await awayFor('05:01');
+    await hidden(true);
+    await expect(page.getByRole('button', { name: 'Vis beløb' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await stored('hideAmounts')).toBeNull();         // det er ikke øjets valg, der er ændret
+
+    // Har man selv skjult beløbene, vises de ikke, bare fordi man er hurtigt tilbage.
+    await awayFor('00:10');
+    await hidden(true);
+
+    // Slået fra igen husker appen øjets valg som før.
+    await page.getByRole('button', { name: 'Vis beløb' }).click();
+    await page.evaluate(() => toggleSettings(true, 'look'));
+    await expect(toggle).toBeChecked();
+    await toggle.uncheck();
+    expect(await stored('hideAmountsOnStart')).toBe('0');
+    await page.reload();
+    await hidden(false);
 });
 
 test('arkene i bundmenuen kan trækkes ned for at lukke, og et kort træk glider tilbage @mobil', async ({ page }) => {
