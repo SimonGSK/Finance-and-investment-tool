@@ -28,6 +28,10 @@ async function withData(page, theme){
         localStorage.setItem('netWorthHistory', JSON.stringify([nw('2026-06-30', 480000), nw('2026-07-31', 500000), nw('2026-08-31', 520000)]));
         localStorage.setItem('portfolioHistory', JSON.stringify([{date: '2026-07-31', value: 300000, deposit: 250000, dividend: 0}, {date: '2026-08-31', value: 310000, deposit: 255000, dividend: 500}]));
         localStorage.setItem('budgetItems', JSON.stringify({catBolig: [{label: 'Husleje', amount: 10000}], catOpsparing: [{label: 'Aktier', amount: 3000}]}));
+        // Udgifter i tre måneder, så Budget har Måned for måned med: én måned over budget og den, der er i gang.
+        const month = shiftMonth(monthOf(todayIso()), -2);
+        localStorage.setItem('budgetExpenses', JSON.stringify([[month, 14000], [shiftMonth(month, 1), 9000], [shiftMonth(month, 2), 500]]
+            .map(([m, amount], i) => ({id: 'u' + i, date: m + '-01', cat: 'catBolig', amount, note: 'Husleje'}))));
         localStorage.setItem('theme', theme);
         localStorage.setItem('hasSeenIntroBanner', 'true');
     }, theme);
@@ -52,6 +56,7 @@ for(const theme of ['dark', 'light']){
         // Dialogerne: indstillinger, månedsstatus, hjælp, feedback og genveje.
         for(const [name, open] of [['indstillinger', () => toggleSettings(true)], ['månedsstatus', () => openMonthlyStatus()],
             ['hjælp', () => openHelp()], ['feedback', () => openFeedbackDialog()], ['genveje', () => openShortcutsDialog()],
+            ['kategori måned for måned', () => openCategoryMonthDialog('catBolig', shiftMonth(monthOf(todayIso()), -2))],
             ['tastefejl', () => { warnSuspiciousAmounts([{key: 'pension', from: 276000, to: 2760000, kind: 'zeros', zeros: 1}]); }],
             ['tilpas oversigt', () => { openOverviewCardsDialog(); document.querySelector('.card-slot-btn').click(); }]]){
             await page.evaluate(open);

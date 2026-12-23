@@ -2956,6 +2956,50 @@ html.booting .site-content{ visibility:hidden; animation:boot-reveal 0s 2s forwa
 .choose-row:has(input:checked) .choose-sum{ color:var(--text); }
 .choose-total{ display:flex; justify-content:space-between; gap:var(--s3); margin-top:var(--s4); padding-top:var(--s3); border-top:1px solid var(--border); font-size:14px; color:var(--muted); }
 .choose-total strong{ color:var(--text); }
+/* ---- Budget: Måned for måned (budget-months.js) ----
+   Én søjle pr. måned: faste nederst, skrevet ind øverst - samme farver som i "Denne måned" - og en streg ved
+   den måneds eget budget. Over budget er den øverste del rød og går over stregen. Den måned, der er i gang,
+   er skraveret, og stregen er stiplet, hvor månedens eget budget ikke er gemt. */
+.budget-note{ margin:var(--s3) 0 0; font-size:12.5px; line-height:1.45; color:var(--subtle); max-width:60ch; }
+.number-input.months-select{ margin-top:var(--s4); max-width:360px; }
+.months-total{ margin:var(--s4) 0 0; font-size:30px; font-weight:700; letter-spacing:-0.03em; line-height:1.1; }
+.months-sub{ margin:2px 0 0; font-size:13.5px; color:var(--muted); }
+.months-chart{ --plot:148px; display:flex; margin:var(--s4) 0 0; }
+.months-col{ flex:1 1 0; min-width:0; max-width:88px; padding:0; border:0; background:transparent; color:var(--subtle); font:inherit; font-size:11px; line-height:1.3; cursor:pointer; display:flex; flex-direction:column; }
+.months-plot{ position:relative; display:flex; flex-direction:column; justify-content:flex-end; align-items:center; gap:2px; height:var(--plot); border-bottom:1px solid var(--border-strong); }
+.months-plot i{ display:block; width:min(18px, 66%); background:var(--akt); }
+.months-plot i.is-fixed{ background:var(--fixed); }
+.months-plot i:first-of-type{ border-radius:4px 4px 0 0; }
+.months-col.is-over .months-plot i:not(.is-fixed){ background:var(--cross); }
+.months-col.is-current .months-plot i{ background:repeating-linear-gradient(135deg, var(--akt) 0 2px, transparent 2px 5px); }
+.months-col.is-current .months-plot i.is-fixed{ background:repeating-linear-gradient(135deg, var(--fixed) 0 2px, transparent 2px 5px); }
+.months-budget{ position:absolute; left:0; right:0; height:0; border-top:2px solid var(--text); }
+.months-budget.is-guess{ border-top:2px dashed var(--text); }
+.months-label{ padding-top:6px; text-align:center; border-radius:8px; }
+.months-col[aria-pressed=true] .months-label{ color:var(--text); font-weight:700; }
+.months-col[aria-pressed=true] .months-label b{ display:inline-block; padding:1px 4px; margin:-1px -4px; border-radius:6px; background:var(--akt-soft); font-weight:700; }
+.months-label b{ font-weight:inherit; }
+.months-year{ display:block; min-height:1.3em; font-weight:400; color:var(--subtle); }
+.months-legend{ display:flex; flex-wrap:wrap; gap:4px 14px; margin:8px 0 0; font-size:12.5px; color:var(--muted); }
+.months-legend span{ display:inline-flex; align-items:center; gap:6px; }
+.months-legend i{ width:8px; height:8px; border-radius:50%; background:var(--akt); }
+.months-legend .is-fixed i{ background:var(--fixed); }
+.months-legend .is-over i{ background:var(--cross); }
+.months-legend .is-budget i{ width:14px; height:2px; border-radius:0; background:var(--text); }
+.months-legend .is-guess i{ width:16px; height:0; border-radius:0; background:none; border-top:2px dashed var(--text); }
+.months-legend .is-current i{ width:10px; height:10px; border-radius:2px; background:repeating-linear-gradient(135deg, var(--akt) 0 2px, transparent 2px 5px); }
+.months-pick{ display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:baseline; gap:2px var(--s3); margin:var(--s4) 0 0; padding:var(--s3); border-radius:var(--r-md); background:var(--panel-sunken); }
+.months-pick strong{ font-size:17px; font-weight:700; letter-spacing:-0.01em; white-space:nowrap; }
+.months-pick-name{ font-size:13.5px; font-weight:600; }
+.months-pick-sub{ font-size:12.5px; line-height:1.45; color:var(--subtle); display:flex; align-items:center; gap:6px; }
+.months-pick.is-over .months-pick-sub{ color:var(--cross); font-weight:600; }
+.months-pick .link-btn{ justify-self:end; font-size:12.5px; white-space:nowrap; }
+.cat-avg .months-chart{ --plot:84px; grid-column:1 / -1; margin-top:var(--s3); }
+.cat-avg .months-legend{ grid-column:1 / -1; }
+/* 13 måneder skal kunne stå ved siden af hinanden i dialogen på en smal telefon. */
+.cat-avg .months-col{ font-size:10px; letter-spacing:-0.02em; }
+.cat-avg .months-col[aria-pressed=true] .months-label b{ padding:1px 2px; margin:-1px -2px; }
+.cat-avg .cat-avg-sub{ margin-top:6px; }
 /* "Denne måned" på Oversigt */
 .ov-spend .panel-title-row{ align-items:center; margin-bottom:0; }
 .ov-spend-total{ margin:var(--s2) 0 0; font-size:30px; font-weight:700; letter-spacing:-0.03em; line-height:1.1; }

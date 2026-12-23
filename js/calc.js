@@ -610,12 +610,15 @@ function budgetUse(spent, budget){
  * @param {Object<string, {amount:number|string, freq?:number, id?:string, fixed?:boolean, fixedFrom?:string, fixedUntil?:string}[]>} p.items budgetposterne
  * @param {{date:string, cat:string, amount:number|string, fixed?:string, skipped?:boolean}[]} p.expenses
  * @param {string} p.month 'YYYY-MM'
+ * @param {Object<string, number>} [p.budget] månedens eget budget, kategori-id -> kr. (budgetInMonth). Mangler
+ *   det, måles der mod posterne, som de er nu
  * @returns {{rows:(ReturnType<typeof budgetUse> & {catId:string, count:number, fixed:number, unknown?:boolean})[],
  *   spent:number, budget:number, over:number, count:number, fixed:{spent:number, count:number, skipped:number}}}
  *   over = antal kategorier over budget eller uden budget; row.fixed = den del af row.spent, der er faste udgifter;
  *   fixed = månedens faste udgifter (skipped = antal fjernet i måneden)
  */
-function monthSpending({categories, items, expenses, month}){
+function monthSpending({categories, items, expenses, month, budget}){
+    const budgets = budget || Object.fromEntries(categories.map(c => [c.id, categoryTotal(items, c.id)]));
     const inMonth = expenses.filter(e => monthOf(e.date) === month);
     const counted = inMonth.filter(e => !e.skipped);
     const spent = spentByCategory(counted, month);
@@ -628,16 +631,16 @@ function monthSpending({categories, items, expenses, month}){
     const restorable = new Set(inMonth.filter(e => e.skipped && e.fixed && fixedActiveIn(findFixedItem(items, e.fixed)?.item, month)).map(e => e.cat));
     const shown = id => counts[id] || restorable.has(id);
     const known = new Set(categories.map(c => c.id));
-    const row = (id, budget, extra) => ({catId: id, count: counts[id] || 0, fixed: fixedSums[id] || 0, ...extra, ...budgetUse(spent[id] || 0, budget)});
+    const row = (id, extra) => ({catId: id, count: counts[id] || 0, fixed: fixedSums[id] || 0, ...extra, ...budgetUse(spent[id] || 0, budgets[id] || 0)});
     const isOver = r => r.state === 'over' || r.state === 'nobudget';
     const rows = categories.filter(c => shown(c.id))
-        .map(c => row(c.id, categoryTotal(items, c.id), {}))
-        .concat(Object.keys(counts).filter(id => !known.has(id)).map(id => row(id, 0, {unknown: true})));
+        .map(c => row(c.id, {}))
+        .concat(Object.keys(counts).filter(id => !known.has(id)).map(id => row(id, {unknown: true})));
     const fixed = counted.filter(e => e.fixed);
     return {
         rows,
         spent: Object.values(spent).reduce((a, b) => a + b, 0),
-        budget: categories.reduce((sum, c) => sum + categoryTotal(items, c.id), 0),
+        budget: Object.values(budgets).reduce((a, b) => a + b, 0),
         over: rows.filter(isOver).length,
         count: counted.length,
         fixed: {
@@ -669,21 +672,201 @@ function spendWatch(rows){
  * ikke er omme, ville trække snittet ned (de løbende udgifter mangler) eller op (de faste er talt med
  * den 1.) - og kun måneder, hvor man selv har skrevet mindst én udgift ind, så måneder med kun de
  * faste udgifter (fx før man begyndte at skrive ind) ikke ser ud som måneder uden forbrug.
+ * Det er de samme måneder, som grafen "Måned for måned" viser (spendingByMonth).
  * @param {object} p
  * @param {{date:string, cat:string, amount:number|string, fixed?:string, skipped?:boolean}[]} p.expenses
  * @param {string} p.catId
  * @param {string} p.month den måned, der er i gang, 'YYYY-MM'
- * @param {number} [p.maxMonths] højst så mange af de seneste måneder
+ * @param {number} [p.maxMonths] kun de seneste så mange måneder før den, der er i gang
  * @returns {{average:number, total:number, months:string[]}|null} null, hvis der ingen hele måneder er endnu
  */
 function categoryAverage({expenses, catId, month, maxMonths = 12}){
-    const months = [...new Set(expenses.filter(e => e && !e.fixed && monthOf(e.date) < month).map(e => monthOf(e.date)))]
-        .sort().slice(-maxMonths);
+    const earliest = shiftMonth(month, -maxMonths);
+    const months = [...new Set(expenses.filter(e => e && !e.fixed && monthOf(e.date) < month && monthOf(e.date) >= earliest).map(e => monthOf(e.date)))].sort();
     if(!months.length) return null;
     const counted = new Set(months);
     const total = expenses.filter(e => e && e.cat === catId && !e.skipped && counted.has(monthOf(e.date)))
         .reduce((sum, e) => sum + (parseFloat(e.amount) || 0), 0);
     return {average: total / months.length, total, months};
+}
+
+// ==== Budget: budgettet måned for måned ====
+// Hver måned måles mod det budget, der gjaldt dengang. Derfor huskes budgettets ændringer med den måned,
+// de begynder i: [{date:'2027-01-01', budget:{catMad:4200, ...}, cats:{...}, at:<ms>}] er budgettet fra
+// januar 2027 og frem til den næste ændring. budget er kr. pr. måned pr. kategori (kun dem med et beløb),
+// cats er navnene på de egne kategorier, så en, der slettes senere, stadig har et navn i de gamle måneder,
+// og at er, hvornår budgettet blev ændret - ved en fletning gælder den nyeste for hver måned.
+// Et øjebliksbillede ved hvert månedsskifte ville kræve, at appen blev åbnet, og en enhed, der ikke har
+// været brugt længe, ville gemme sit gamle budget for måneder, hvor det var ændret på den anden enhed.
+
+/**
+ * Budgettet pr. måned pr. kategori, som det er nu - det, der huskes for måneden.
+ * @param {{id:string, label:string, group:string, color:string, custom?:boolean}[]} categories
+ * @param {Object<string, {amount:number|string, freq?:number}[]>} items
+ * @returns {{budget:Object<string, number>, cats?:Object<string, {label:string, group:string, color:string}>}}
+ */
+function budgetSnapshot(categories, items){
+    const budget = {}, cats = {};
+    categories.forEach(c => {
+        const sum = Math.round(categoryTotal(items, c.id) * 100) / 100;
+        if(sum) budget[c.id] = sum;
+        if(c.custom) cats[c.id] = {label: c.label, group: c.group, color: c.color};
+    });
+    return {budget, ...(Object.keys(cats).length ? {cats} : {})};
+}
+
+/** Den seneste ændring til og med en måned - eller undefined, hvis der ikke er gemt et budget så tidligt. */
+function budgetEntryFor(history, month){
+    return history.reduce((found, h) => monthOf(h.date) <= month && (!found || h.date > found.date) ? h : found, undefined);
+}
+
+/**
+ * Husker budgettet, hvis det er ændret. Kaldes, hver gang "Denne måned" tegnes, ligesom
+ * syncFixedExpenses. En ændring gælder fra den måned, den laves i; flere ændringer i samme måned bliver
+ * til én, så en måned altid måles mod det budget, den endte med. Er appen lukket i flere måneder, er der
+ * intet at gøre: budgettet kan ikke være ændret imens, så det seneste gælder stadig.
+ *
+ * Første gang gemmes budgettet fra den måned, det sidst blev ændret i (since) - det har jo været det
+ * samme siden. Et tomt budget gemmes først, når der har været et.
+ * @param {object} p
+ * @param {{date:string, budget:Object<string, number>, cats?:object, at:number}[]} p.history
+ * @param {ReturnType<typeof budgetSnapshot>} p.snapshot budgettet nu
+ * @param {string} p.month denne måned, 'YYYY-MM'
+ * @param {number} p.now klokken nu (ms)
+ * @param {number} [p.changedAt] hvornår budgettet sidst blev ændret (ms), hvis det vides
+ * @param {string} [p.since] måneden for changedAt, 'YYYY-MM'
+ * @returns {object[]|null} den nye liste, eller null, hvis intet er ændret
+ */
+function recordBudget({history, snapshot, month, now, changedAt = 0, since}){
+    const {budget, cats = {}} = snapshot;
+    const names = c => Object.keys(c).length ? {cats: c} : {};
+    if(!history.length){
+        if(!Object.keys(budget).length) return null;
+        return [{date: (since && since < month ? since : month) + '-01', budget, ...names(cats), at: changedAt}];
+    }
+    const current = budgetEntryFor(history, month);
+    const sameValues = (a, b) => { const keys = new Set([...Object.keys(a), ...Object.keys(b)]); return [...keys].every(k => (a[k] || 0) === (b[k] || 0)); };
+    const known = current?.cats || {};
+    const sameCat = (a, b) => !!a && a.label === b.label && a.group === b.group && a.color === b.color;
+    if(current && sameValues(current.budget, budget) && Object.entries(cats).every(([id, c]) => sameCat(known[id], c))) return null;
+    // Navnet på en slettet kategori bliver stående: tidligere måneder kan have udgifter i den.
+    const entry = {date: month + '-01', budget, ...names({...known, ...cats}), at: now};
+    return history.filter(h => h.date !== entry.date).concat([entry]).sort(byDateThenId);
+}
+
+/**
+ * Det budget, en måned måles mod. Er månedens eget ikke gemt (den er fra før, budgettet blev husket),
+ * bruges det ældste gemte - det er tættest på, og det ændrer sig ikke, når budgettet ændres senere.
+ * @param {{date:string, budget:Object<string, number>}[]} history
+ * @param {string} month 'YYYY-MM'
+ * @returns {{budget:Object<string, number>, saved:boolean, from:string|null}} from = måneden, budgettet er fra;
+ *   saved = false, når det ikke er månedens eget
+ */
+function budgetInMonth(history, month){
+    const own = budgetEntryFor(history, month);
+    const entry = own || history.reduce((first, h) => !first || h.date < first.date ? h : first, undefined);
+    return {budget: entry ? entry.budget : {}, saved: !!own, from: entry ? monthOf(entry.date) : null};
+}
+
+/**
+ * Egne kategorier, der er slettet, men som de gemte budgetter stadig kender navnet på.
+ * @param {{date:string, cats?:Object<string, {label:string, group:string, color:string}>}[]} history
+ * @param {{id:string}[]} categories kategorierne, der findes nu
+ * @returns {{id:string, label:string, group:string, color:string, deleted:true}[]}
+ */
+function deletedCategories(history, categories){
+    const now = new Set(categories.map(c => c.id));
+    const found = new Map();
+    history.slice().sort(byDateThenId).forEach(h => Object.entries(h.cats || {}).forEach(([id, c]) => {
+        if(!now.has(id)) found.set(id, {id, ...c, deleted: true});
+    }));
+    return [...found.values()];
+}
+
+/**
+ * Når en fast post rettes "fra november og frem" i en tidligere måned, skal de gemte budgetter fra
+ * november også følge med. Hver måneds budget flyttes med forskellen på det nye beløb og det, posten
+ * kostede dengang (månedens egen udgift - eller postens beløb før rettelsen, hvis udgiften var rettet).
+ * Måneder før den første gemte får ikke et eget budget af det.
+ * @param {object} p
+ * @param {{date:string, budget:Object<string, number>, at:number}[]} p.history
+ * @param {{date:string, amount:number, fixed?:string, edited?:boolean}[]} p.expenses udgifterne før rettelsen
+ * @param {string} p.itemId
+ * @param {string} p.catId
+ * @param {string} p.month den første måned, rettelsen gælder, 'YYYY-MM'
+ * @param {number} p.from postens beløb pr. måned før
+ * @param {number} p.to postens beløb pr. måned nu
+ * @param {number} p.now klokken nu (ms)
+ * @returns {object[]} den nye liste
+ */
+function changeBudgetFrom({history, expenses, itemId, catId, month, from, to, now}){
+    const start = budgetEntryFor(history, month);
+    const added = start && monthOf(start.date) < month ? {...start, date: month + '-01'} : null;
+    return history.concat(added || []).map(h => {
+        const m = monthOf(h.date);
+        if(m < month) return h;
+        const then = expenses.find(e => e && e.fixed === itemId && monthOf(e.date) === m && !e.edited);
+        const delta = to - (then ? parseFloat(then.amount) || 0 : from);
+        if(!delta) return h;
+        return {...h, budget: {...h.budget, [catId]: Math.max(0, Math.round(((h.budget[catId] || 0) + delta) * 100) / 100)}, at: now};
+    }).filter(h => h !== added).sort(byDateThenId);
+}
+
+/**
+ * Forbruget måned for måned mod hver måneds eget budget: op til maxMonths hele måneder og den, der er i
+ * gang (current), til sidst. Begynder ved den første måned, man selv har skrevet en udgift ind.
+ * @param {object} p
+ * @param {{date:string, cat:string, amount:number|string, fixed?:string, skipped?:boolean}[]} p.expenses
+ * @param {{date:string, budget:Object<string, number>}[]} p.history de gemte budgetter
+ * @param {string} p.month den måned, der er i gang, 'YYYY-MM'
+ * @param {string} [p.catId] kun denne kategori
+ * @param {number} [p.maxMonths]
+ * @returns {{month:string, spent:number, fixed:number, budget:number, saved:boolean, typed:boolean, current:boolean, state:string}[]}
+ *   fixed = den del af spent, der er faste udgifter; saved = budgettet er månedens eget; typed = man har
+ *   selv skrevet mindst én udgift ind i måneden; state som i budgetUse
+ */
+function spendingByMonth({expenses, history, month, catId, maxMonths = 12}){
+    const typed = new Set(expenses.filter(e => e && !e.fixed).map(e => monthOf(e.date)));
+    const first = [...typed].filter(m => m <= month).sort()[0];
+    if(!first) return [];
+    const earliest = shiftMonth(month, -maxMonths);
+    const sums = new Map();
+    expenses.forEach(e => {
+        if(!e || e.skipped || (catId && e.cat !== catId)) return;
+        const m = monthOf(e.date), amount = parseFloat(e.amount) || 0;
+        const sum = sums.get(m) || {spent: 0, fixed: 0};
+        sum.spent += amount;
+        if(e.fixed) sum.fixed += amount;
+        sums.set(m, sum);
+    });
+    const out = [];
+    for(let m = first > earliest ? first : earliest; m <= month; m = shiftMonth(m, 1)){
+        const {spent, fixed} = sums.get(m) || {spent: 0, fixed: 0};
+        const own = budgetInMonth(history, m);
+        const budget = catId ? own.budget[catId] || 0 : Object.values(own.budget).reduce((a, b) => a + b, 0);
+        out.push({month: m, spent, fixed, budget, saved: own.saved, typed: typed.has(m), current: m === month, state: budgetUse(spent, budget).state});
+    }
+    return out;
+}
+
+/**
+ * Snittet og antallet af måneder over budget i spendingByMonth. Den måned, der er i gang, tæller ikke
+ * med, og det gør måneder, hvor man ikke selv har skrevet noget ind, heller ikke (som i categoryAverage).
+ * @param {ReturnType<typeof spendingByMonth>} months
+ * @returns {{average:number, count:number, over:number, budgeted:number, skipped:number}|null} null, hvis der ingen
+ *   hele måneder er endnu; budgeted = måneder med et budget, skipped = hele måneder, der ikke tæller med
+ */
+function monthsSummary(months){
+    const whole = months.filter(m => !m.current);
+    const counted = whole.filter(m => m.typed);
+    if(!counted.length) return null;
+    return {
+        average: counted.reduce((sum, m) => sum + m.spent, 0) / counted.length,
+        count: counted.length,
+        over: counted.filter(m => m.state === 'over').length,
+        budgeted: counted.filter(m => m.budget > 0).length,
+        skipped: whole.length - counted.length
+    };
 }
 
 // ==== Budget: faste udgifter ====
@@ -1126,9 +1309,11 @@ function projectionReaches(projection, target){
  * @param {string[]} p.keys de dele, der sammenlignes
  * @param {string[]} p.historyKeys dele, der er lister af {date, ...}
  * @param {string[]} [p.idKeys] dele, der er lister af {id, date, ...}
- * @returns {{key:string, kind:string, newer:'local'|'incoming'|null, by?:'id', dates?:string[], conflicts?:string[]}[]}
+ * @param {string[]} [p.newestKeys] historikker af {date, at, ...}, hvor den senest ændrede (at) gælder for hver
+ *   dato, så der ikke er noget at vælge (de gemte budgetter): dates er så både nye og nyere datoer fra filen
+ * @returns {{key:string, kind:string, newer:'local'|'incoming'|null, by?:'id', newest?:true, dates?:string[], conflicts?:string[]}[]}
  */
-function planSync({local, localTimes = {}, incoming, incomingTimes = {}, keys, historyKeys = [], idKeys = []}){
+function planSync({local, localTimes = {}, incoming, incomingTimes = {}, keys, historyKeys = [], idKeys = [], newestKeys = []}){
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     return keys.map(key => {
         const hasLocal = local[key] !== undefined && local[key] !== null;
@@ -1139,6 +1324,11 @@ function planSync({local, localTimes = {}, incoming, incomingTimes = {}, keys, h
         if(!hasLocal) return {key, kind:'added', newer:'incoming'};
         if(same(local[key], incoming[key])) return {key, kind:'same', newer:null};
         const by = idKeys.includes(key) ? 'id' : historyKeys.includes(key) ? 'date' : null;
+        if(newestKeys.includes(key) && Array.isArray(local[key]) && Array.isArray(incoming[key])){
+            const mine = new Map(local[key].map(h => [h.date, h]));
+            const dates = incoming[key].filter(h => isNewerEntry(h, mine.get(h.date))).map(h => h.date).sort();
+            return dates.length ? {key, kind:'history', newer, newest:true, dates, conflicts:[]} : {key, kind:'same', newer:null};
+        }
         if(by && Array.isArray(local[key]) && Array.isArray(incoming[key])){
             const mine = new Map(local[key].map(h => [h[by], h]));
             const dates = [], conflicts = [];
@@ -1150,6 +1340,11 @@ function planSync({local, localTimes = {}, incoming, incomingTimes = {}, keys, h
         }
         return {key, kind:'differs', newer};
     });
+}
+
+/** Skal filens punkt bruges i en liste, hvor den nyeste ændring gælder? Ja, hvis datoen ikke findes her, eller filens er nyere. */
+function isNewerEntry(theirs, mine){
+    return !mine || (Number(theirs.at) || 0) > (Number(mine.at) || 0);
 }
 
 /** Rækkefølgen i en flettet liste: efter dato, og på samme dato efter id. */
@@ -1178,7 +1373,7 @@ function applySync(plan, local, incoming, choices = {}){
             const by = item.by || 'date';
             const merged = new Map(local[item.key].map(h => [h[by], h]));
             incoming[item.key].forEach(h => {
-                if(!merged.has(h[by]) || pick === 'incoming') merged.set(h[by], h);
+                if(item.newest ? isNewerEntry(h, merged.get(h[by])) : !merged.has(h[by]) || pick === 'incoming') merged.set(h[by], h);
             });
             changes[item.key] = [...merged.values()].sort(byDateThenId);
             chosen[item.key] = 'merged';
@@ -2806,6 +3001,7 @@ if(typeof module !== 'undefined' && module.exports){
         monthOf, shiftMonth, expensesInMonth, spentByCategory, budgetUse, monthSpending, spendWatch,
         FIXED_FILL_MONTHS, fixedExpenseId, fixedMonthlyAmount, setItemFixed, syncFixedExpenses, findFixedItem,
         fixedActiveIn, fixedNow, stopFixedFrom, changeFixedFrom, categoryAverage, categoryNameKey,
+        budgetSnapshot, recordBudget, budgetInMonth, deletedCategories, changeBudgetFrom, spendingByMonth, monthsSummary,
         upsertByDate, mergeByDate, changedFields, normalizeDate,
         CEPOS_WEALTH_TABLE, CEPOS_PENSION_TAX, CEPOS_SOURCE, findWealthRow, comparableNetWorth, estimatePercentile,
         parseDanishAmount, findHeaderRowIndex, parseCSV,

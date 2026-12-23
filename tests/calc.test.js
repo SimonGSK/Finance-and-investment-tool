@@ -1742,6 +1742,193 @@ describe('faste udgifter', () => {
     });
 });
 
+describe('budgettet huskes måned for måned', () => {
+    const categories = [{id:'catBolig', group:'behov'}, {id:'catMad', group:'behov'}, {id:'custom-dyr', label:'Kæledyr', group:'onsker', color:'#B98D5E', custom:true}];
+    const cats = {'custom-dyr': {label:'Kæledyr', group:'onsker', color:'#B98D5E'}};
+    const items = {catBolig:[{amount:8500}], catMad:[{amount:3000}, {amount:9600, freq:12}], 'custom-dyr':[{amount:400}]};
+    const snap = (i = items, c = categories) => calc.budgetSnapshot(c, i);
+    const record = (history, month, i = items, extra = {}) => calc.recordBudget({history, snapshot: snap(i, extra.categories), month, now: 1000, ...extra});
+    const mad = amount => ({...items, catMad:[{amount}]});
+    const months = list => list.map(h => [h.date, h.budget.catMad]);
+
+    test('budgettet pr. kategori pr. måned, med navnene på de egne kategorier', () => {
+        assert.deepEqual(snap(), {budget:{catBolig:8500, catMad:3800, 'custom-dyr':400}, cats});
+        assert.deepEqual(calc.budgetSnapshot([{id:'catMad'}, {id:'catToej'}], {catMad:[{amount:1000, freq:3}]}), {budget:{catMad:333.33}});
+    });
+
+    test('første gang gemmes budgettet fra den måned, det sidst blev ændret i - ellers fra nu', () => {
+        assert.deepEqual(record([], '2026-12'), [{date:'2026-12-01', budget: snap().budget, cats, at:0}]);
+        assert.deepEqual(months(record([], '2026-12', items, {changedAt: 77, since:'2026-10'})), [['2026-10-01', 3800]]);
+        assert.equal(record([], '2026-12', items, {changedAt: 77, since:'2026-10'})[0].at, 77);
+        assert.equal(record([], '2026-12', items, {changedAt: 77, since:'2027-03'})[0].date, '2026-12-01');   // uret har stået forkert
+        assert.equal(record([], '2026-12', {}), null);                                                        // intet budget endnu
+    });
+
+    test('en ændring i januar rører ikke december, og flere ændringer i samme måned bliver til én', () => {
+        const dec = record([], '2026-12');
+        assert.equal(record(dec, '2026-12'), null);
+        assert.equal(record(dec, '2027-01'), null);                          // et månedsskifte er ikke en ændring
+        const jan = record(record(dec, '2027-01', mad(4000)), '2027-01', mad(4200));
+        assert.deepEqual(months(jan), [['2026-12-01', 3800], ['2027-01-01', 4200]]);
+        assert.equal(jan[1].at, 1000);
+        assert.deepEqual(months(dec), [['2026-12-01', 3800]]);               // den oprindelige liste er uændret
+        // Ændringer sidst i december tæller for december.
+        assert.deepEqual(months(record(dec, '2026-12', mad(3900))), [['2026-12-01', 3900]]);
+    });
+
+    test('appen har været lukket i flere måneder: de måneder måles mod det budget, der gjaldt', () => {
+        const history = record(record([], '2026-12'), '2027-05', mad(4500));
+        const at = m => { const b = calc.budgetInMonth(history, m); return [b.budget.catMad, b.saved, b.from]; };
+        assert.deepEqual(['2026-12', '2027-01', '2027-04', '2027-05', '2028-01'].map(at),
+            [[3800, true, '2026-12'], [3800, true, '2026-12'], [3800, true, '2026-12'], [4500, true, '2027-05'], [4500, true, '2027-05']]);
+    });
+
+    test('måneder fra før budgettet blev gemt måles mod det ældste gemte - også efter en senere ændring', () => {
+        const history = record(record([], '2026-12'), '2027-01', mad(4200));
+        assert.deepEqual(calc.budgetInMonth(history, '2026-08'), {budget: snap().budget, saved:false, from:'2026-12'});
+        assert.deepEqual(calc.budgetInMonth([], '2026-08'), {budget:{}, saved:false, from:null});
+    });
+
+    test('et nulstillet budget gælder fra den måned, det blev nulstillet i', () => {
+        const history = record(record([], '2026-12'), '2027-02', {}, {categories: categories.slice(0, 2)});
+        assert.deepEqual(calc.budgetInMonth(history, '2027-02').budget, {});
+        assert.equal(calc.budgetInMonth(history, '2027-01').budget.catMad, 3800);
+    });
+
+    test('en slettet egen kategori har stadig sit navn og sit budget i de gamle måneder', () => {
+        const left = categories.slice(0, 2);
+        const without = {catBolig: items.catBolig, catMad: items.catMad};
+        const history = record(record([], '2026-12'), '2027-02', without, {categories: left});
+        assert.deepEqual(calc.deletedCategories(history, left), [{id:'custom-dyr', label:'Kæledyr', group:'onsker', color:'#B98D5E', deleted:true}]);
+        assert.deepEqual(calc.deletedCategories(history, categories), []);
+        assert.equal(calc.budgetInMonth(history, '2027-01').budget['custom-dyr'], 400);
+        assert.equal(calc.budgetInMonth(history, '2027-02').budget['custom-dyr'], undefined);
+        // Slettes den i samme måned, som budgettet blev gemt første gang, forsvinder navnet heller ikke.
+        const same = record(record([], '2026-12'), '2026-12', without, {categories: left});
+        assert.equal(same.length, 1);
+        assert.equal(calc.deletedCategories(same, left)[0].label, 'Kæledyr');
+        assert.equal(record(same, '2026-12', without, {categories: left}), null);
+        // Et nyt navn huskes.
+        const renamed = categories.map(c => c.custom ? {...c, label:'Hund'} : c);
+        assert.equal(record(record([], '2026-12'), '2026-12', items, {categories: renamed})[0].cats['custom-dyr'].label, 'Hund');
+    });
+
+    test('månedens forbrug måles mod månedens eget budget, også i en slettet kategori', () => {
+        const history = record(record([], '2026-12'), '2027-01', {catBolig:[{amount:8750}], catMad:[{amount:4200}]}, {categories: categories.slice(0, 2)});
+        const expenses = [{id:'a', date:'2026-12-05', cat:'catMad', amount:4000}, {id:'b', date:'2026-12-09', cat:'custom-dyr', amount:320}, {id:'c', date:'2027-01-05', cat:'catMad', amount:4000}];
+        const now = categories.slice(0, 2), itemsNow = {catBolig:[{amount:8750}], catMad:[{amount:4200}]};
+        const spending = (month, c) => calc.monthSpending({categories: c, items: itemsNow, expenses, month, budget: calc.budgetInMonth(history, month).budget});
+        const dec = spending('2026-12', now.concat(calc.deletedCategories(history, now)));
+        assert.deepEqual([dec.budget, dec.spent, dec.over], [12700, 4320, 1]);
+        assert.deepEqual(dec.rows.map(r => [r.catId, r.budget, r.state, r.unknown]), [['catMad', 3800, 'over', undefined], ['custom-dyr', 400, 'ok', undefined]]);
+        const jan = spending('2027-01', now);
+        assert.deepEqual([jan.budget, jan.rows[0].budget, jan.over], [12950, 4200, 0]);
+        // Uden et gemt budget måles der mod posterne, som før.
+        assert.equal(calc.monthSpending({categories: now, items: itemsNow, expenses, month:'2026-12'}).budget, 12950);
+    });
+
+    test('en fast post, der rettes fra en tidligere måned og frem, flytter også de gemte budgetter derfra', () => {
+        const history = [{date:'2026-10-01', budget:{catTelefoni:448}, at:1}, {date:'2026-12-01', budget:{catTelefoni:498, catMad:3800}, at:2}];
+        const expenses = [{date:'2026-10-01', fixed:'p-net', amount:299}, {date:'2026-11-01', fixed:'p-net', amount:299}, {date:'2026-12-01', fixed:'p-net', amount:349}];
+        const change = p => calc.changeBudgetFrom({history, expenses, itemId:'p-net', catId:'catTelefoni', from:349, to:379, now:9, ...p});
+        // Posten kostede 299 kr. i november og 349 kr. i december: begge ender på 379 kr.
+        assert.deepEqual(change({month:'2026-11'}), [
+            {date:'2026-10-01', budget:{catTelefoni:448}, at:1},
+            {date:'2026-11-01', budget:{catTelefoni:528}, at:9},
+            {date:'2026-12-01', budget:{catTelefoni:528, catMad:3800}, at:9}]);
+        assert.deepEqual(change({month:'2026-12'}).map(h => h.budget.catTelefoni), [448, 528]);
+        // Før det første gemte budget laves der ikke et nyt.
+        assert.deepEqual(change({month:'2026-08'}).map(h => [h.date, h.budget.catTelefoni]), [['2026-10-01', 528], ['2026-12-01', 528]]);
+        assert.deepEqual(change({month:'2026-12', history:[]}), []);
+        // En udgift, der var rettet i måneden, siger ikke noget om budgettet: så bruges postens gamle beløb.
+        assert.equal(change({month:'2026-12', expenses:[{date:'2026-12-01', fixed:'p-net', amount:900, edited:true}]})[1].budget.catTelefoni, 528);
+    });
+
+    describe('forbruget måned for måned', () => {
+        const history = [{date:'2026-12-01', budget:{catBolig:8500, catMad:3800}, at:1}, {date:'2027-01-01', budget:{catBolig:8500, catMad:4200}, at:2}];
+        const fixed = ['2026-09', '2026-10', '2026-11', '2026-12', '2027-01', '2027-02'].map(m => ({date: m + '-01', cat:'catBolig', amount:8500, fixed:'p1'}));
+        const typed = [['2026-10-05', 3900], ['2026-12-05', 4000], ['2027-01-05', 4000], ['2027-02-02', 700]].map(([date, amount]) => ({date, cat:'catMad', amount}));
+        const expenses = fixed.concat(typed);
+
+        test('hver måned mod sit eget budget, fra den første måned man skrev noget ind, og den nuværende for sig', () => {
+            const all = calc.spendingByMonth({expenses, history, month:'2027-02'});
+            assert.deepEqual(all.map(m => [m.month, m.spent, m.budget, m.state, m.saved, m.current]), [
+                ['2026-10', 12400, 12300, 'over', false, false],
+                ['2026-11', 8500, 12300, 'ok', false, false],
+                ['2026-12', 12500, 12300, 'over', true, false],
+                ['2027-01', 12500, 12700, 'ok', true, false],
+                ['2027-02', 9200, 12700, 'ok', true, true]]);
+            assert.equal(all[0].fixed, 8500);
+            // November har kun huslejen: den tæller ikke med i snittet, og det gør februar heller ikke.
+            const s = calc.monthsSummary(all);
+            assert.deepEqual([Math.round(s.average), s.count, s.over, s.budgeted, s.skipped], [12467, 3, 2, 3, 1]);
+        });
+
+        test('én kategori over tid, og snittet er det samme som kategoriens', () => {
+            const food = calc.spendingByMonth({expenses, history, month:'2027-02', catId:'catMad'});
+            assert.deepEqual(food.map(m => [m.spent, m.budget]), [[3900, 3800], [0, 3800], [4000, 3800], [4000, 4200], [700, 4200]]);
+            assert.equal(calc.monthsSummary(food).average, calc.categoryAverage({expenses, catId:'catMad', month:'2027-02'}).average);
+            assert.equal(calc.spendingByMonth({expenses, history, month:'2027-02', catId:'catFerie'})[0].state, 'ok');
+        });
+
+        test('højst 12 hele måneder plus den, der er i gang; hele sidste år kan ses i januar', () => {
+            const long = Array.from({length:30}, (_, i) => ({date: calc.shiftMonth('2025-08', i) + '-10', cat:'catMad', amount:100}));
+            const list = calc.spendingByMonth({expenses: long, history, month:'2028-01'});
+            assert.deepEqual([list.length, list[0].month, list.at(-1).month], [13, '2027-01', '2028-01']);
+            assert.equal(calc.monthsSummary(list).count, 12);
+        });
+
+        test('uden udgifter er der intet at vise, og uden hele måneder intet snit', () => {
+            assert.deepEqual(calc.spendingByMonth({expenses: fixed, history, month:'2027-02'}), []);
+            const only = calc.spendingByMonth({expenses:[{date:'2026-12-04', cat:'catMad', amount:50}], history, month:'2026-12'});
+            assert.equal(only.length, 1);
+            assert.equal(calc.monthsSummary(only), null);
+        });
+
+        test('en fjernet fast udgift tæller ikke med', () => {
+            const skipped = expenses.map(e => e.date === '2026-12-01' ? {...e, skipped:true} : e);
+            assert.equal(calc.spendingByMonth({expenses: skipped, history, month:'2027-02'})[2].spent, 4000);
+        });
+    });
+});
+
+describe('synkronisering: de gemte budgetter flettes måned for måned', () => {
+    const opts = {keys:['budgetHistory'], historyKeys:['budgetHistory'], newestKeys:['budgetHistory']};
+    const h = (month, mad, at) => ({date: month + '-01', budget:{catMad:mad}, at});
+    const merge = (local, incoming) => {
+        const data = [{budgetHistory: local}, {budgetHistory: incoming}];
+        const plan = calc.planSync({local: data[0], incoming: data[1], ...opts});
+        return {plan: plan[0], merged: calc.applySync(plan, ...data).changes.budgetHistory};
+    };
+
+    test('ændringer fra begge enheder beholdes, og for samme måned gælder den seneste', () => {
+        const {plan, merged} = merge([h('2026-12', 3800, 10), h('2027-02', 4500, 40)], [h('2026-12', 3900, 20), h('2027-01', 4200, 30), h('2027-02', 4400, 35)]);
+        assert.deepEqual(plan, {key:'budgetHistory', kind:'history', newer:null, newest:true, dates:['2026-12-01', '2027-01-01'], conflicts:[]});
+        assert.deepEqual(merged, [h('2026-12', 3900, 20), h('2027-01', 4200, 30), h('2027-02', 4500, 40)]);
+    });
+
+    test('er alt i filen ældre, er der intet at hente', () => {
+        const {plan, merged} = merge([h('2026-12', 3800, 10), h('2027-01', 4200, 30)], [h('2026-12', 3700, 5)]);
+        assert.equal(plan.kind, 'same');
+        assert.equal(merged, undefined);
+    });
+
+    test('en gammel backupfil uden gemte budgetter ændrer dem ikke', () => {
+        const plan = calc.planSync({local:{budgetHistory:[h('2026-12', 3800, 10)]}, incoming:{}, ...opts});
+        assert.equal(plan[0].kind, 'onlyLocal');
+        assert.deepEqual(calc.applySync(plan, {}, {}).changes, {});
+    });
+
+    test('en enhed, der ikke har været brugt længe, ændrer ikke de måneder, der er kommet til imens', () => {
+        // Computerens budget er sidst ændret i oktober og gemmes derfra; telefonen ændrede det i december.
+        const items = {catMad:[{amount:3500}]}, categories = [{id:'catMad'}];
+        const pc = calc.recordBudget({history:[], snapshot: calc.budgetSnapshot(categories, items), month:'2027-02', now:99, changedAt:5, since:'2026-10'});
+        const {merged} = merge(pc, [h('2026-12', 3800, 10)]);
+        assert.equal(calc.budgetInMonth(merged, '2027-02').budget.catMad, 3800);
+        assert.equal(calc.budgetInMonth(merged, '2026-11').budget.catMad, 3500);
+    });
+});
+
 test('kategorinavne sammenlignes uden forskel på &, og, / og store bogstaver', () => {
     assert.equal(calc.categoryNameKey('Studie/skole'), calc.categoryNameKey('Studie & skole'));
     assert.equal(calc.categoryNameKey('studie og  skole'), 'studie skole');

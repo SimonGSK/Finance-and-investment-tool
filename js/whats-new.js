@@ -8,6 +8,9 @@
  */
 
 const WHATS_NEW = [
+    {date: '2026-12-23', items: [
+        'Budget husker nu, hvad budgettet var i hver måned: ændrer du det i det nye år, står de gamle måneder, som de var. Og under "Måned for måned" ser du, hvad du har brugt pr. måned mod budgettet – i alt eller for én kategori. Tryk på en måned for at se den.'
+    ]},
     {date: '2026-12-21', items: [
         'Start altid med beløbene skjult: slå det til under Indstillinger › Udseende og app, så viser du ikke dine tal ved et uheld, når du viser appen frem. Tryk på øjet for at se dem.'
     ]},
