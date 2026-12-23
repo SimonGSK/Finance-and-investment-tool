@@ -334,7 +334,8 @@ function updateCustomCategory(catId, patch){
 }
 
 /**
- * Sletter en egen kategori og dens poster efter bekræftelse - med fortryd.
+ * Sletter en egen kategori, dens poster og månedens udgifter i den efter bekræftelse - med fortryd.
+ * Tidligere måneder beholder deres udgifter og budget i kategorien, så de ikke ændrer sig bagefter.
  * @param {string} catId
  * @param {{close:Function}} categoryDialog dialogen, der lukkes, når kategorien er væk
  */
@@ -345,11 +346,15 @@ async function deleteCustomCategory(catId, categoryDialog){
     const catItems = items[catId] || [];
     const monthly = categoryTotal(items, catId);
     const allExpenses = loadExpenses();
-    const catExpenses = allExpenses.filter(e => e.cat === catId);
+    const month = monthOf(todayIso());
+    const inCategory = allExpenses.filter(e => e.cat === catId);
+    const catExpenses = inCategory.filter(e => monthOf(e.date) >= month);
+    const keepsOld = catExpenses.length < inCategory.length;
     const parts = [];
     if(catItems.length) parts.push(`${catItems.length} ${catItems.length === 1 ? 'post' : 'poster'} (${DK.format(monthly)} kr. pr. måned)`);
-    if(catExpenses.length) parts.push(`${catExpenses.length} ${catExpenses.length === 1 ? 'udgift' : 'udgifter'}`);
-    const detail = parts.length ? `Kategorien og dens ${parts.join(' og ')} slettes.` : 'Kategorien er tom.';
+    if(catExpenses.length) parts.push(`${catExpenses.length} ${catExpenses.length === 1 ? 'udgift' : 'udgifter'}${keepsOld ? ` i ${monthName(month)}` : ''}`);
+    const detail = (parts.length ? `Kategorien og dens ${parts.join(' og ')} slettes.` : keepsOld ? 'Kategorien slettes.' : 'Kategorien er tom.')
+        + (keepsOld ? ' Udgifterne i tidligere måneder bliver stående.' : '');
     const ok = await confirmDialog({title:`Slet "${cat.label}"?`, message:detail, confirmLabel:'Slet kategori', danger:true});
     if(!ok) return;
 
@@ -357,7 +362,7 @@ async function deleteCustomCategory(catId, categoryDialog){
     saveCustomCategories(cats.filter(c => c.id !== catId));
     delete items[catId];
     saveBudgetItems(items);
-    if(catExpenses.length) saveExpenses(allExpenses.filter(e => e.cat !== catId));
+    if(catExpenses.length) saveExpenses(allExpenses.filter(e => !catExpenses.includes(e)));
     categoryDialog.close();
     updateBudget();
     notify(`Kategorien "${cat.label}" er slettet.`, {actionLabel:'Fortryd', onAction: () => {

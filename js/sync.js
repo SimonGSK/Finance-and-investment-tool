@@ -5,7 +5,8 @@
  * den anden enhed. Ved hentning flettes dataene i stedet for at blive
  * overskrevet: historikker samles dato for dato, og hvor noget er forskelligt,
  * vælger brugeren - med den senest ændrede foreslået. Budgettets udgifter samles
- * udgift for udgift (på id). Kan fortrydes.
+ * udgift for udgift (på id), og budgettet for hver måned (budget-months.js) samles måned
+ * for måned, hvor den seneste ændring gælder. Kan fortrydes.
  *
  * For at vide, hvad der er nyest, huskes det, hvornår hver del sidst blev
  * ændret (localStorage 'syncTimes'). Det sker ved at lytte på localStorage.setItem
@@ -19,14 +20,17 @@
 // ligger i filens 'settings'-afsnit. Oversigtens kort og opstilling, de skjulte
 // værktøjer og "Start altid med beløbene skjult" er med, så en ny telefon er sat op
 // som den gamle efter en gendannelse.
-const BACKUP_KEYS = ['budgetItems', 'budgetData', 'budgetCustomCategories', 'budgetExpenses', 'netWorthData', 'netWorthHistory', 'portfolioHistory', 'monthlyStatusLast', 'debtPayoffData', 'netWorthGoals', 'taxTracker'];
+const BACKUP_KEYS = ['budgetItems', 'budgetData', 'budgetCustomCategories', 'budgetExpenses', 'budgetHistory', 'netWorthData', 'netWorthHistory', 'portfolioHistory', 'monthlyStatusLast', 'debtPayoffData', 'netWorthGoals', 'taxTracker'];
 const BACKUP_SETTING_KEYS = ['theme', 'monthlyReminderOff', 'wealthAge', 'showForecast', 'overviewCards', 'overviewLayout', 'hiddenTools', 'hideAmountsOnStart'];
-const SYNC_HISTORY_KEYS = ['netWorthHistory', 'portfolioHistory'];
+const SYNC_HISTORY_KEYS = ['netWorthHistory', 'portfolioHistory', 'budgetHistory'];
+// Historikker, hvor den seneste ændring af hver måned gælder, så der ikke er noget at vælge.
+const SYNC_NEWEST_KEYS = ['budgetHistory'];
 // Lister, der flettes på id, så udgifter skrevet på telefonen og på computeren begge beholdes.
 const SYNC_ID_KEYS = ['budgetExpenses'];
 // Dele, brugeren skal tage stilling til, hvis de er forskellige. Resten (fx tema) følger den nyeste.
 const SYNC_LABELS = {
     budgetItems: 'Budgetposter', budgetData: 'Budgettets samlede beløb', budgetCustomCategories: 'Egne budgetkategorier', budgetExpenses: 'Udgifter i budgettet',
+    budgetHistory: 'Budgettet måned for måned',
     netWorthData: 'Formue-felterne', netWorthHistory: 'Formuehistorik', portfolioHistory: 'Porteføljehistorik',
     debtPayoffData: 'Lån i gældsafvikling', netWorthGoals: 'Mål', taxTracker: 'Skattegrænse'
 };
@@ -200,7 +204,7 @@ function openSyncDialog({incoming, incomingTimes, fileTime, device}){
     const local = readLocalData();
     const localTimes = readSyncTimes();
     const keys = BACKUP_KEYS.concat(BACKUP_SETTING_KEYS.filter(k => k !== 'theme'));   // temaet følger enheden
-    const plan = planSync({local, localTimes, incoming, incomingTimes, keys, historyKeys: SYNC_HISTORY_KEYS, idKeys: SYNC_ID_KEYS});
+    const plan = planSync({local, localTimes, incoming, incomingTimes, keys, historyKeys: SYNC_HISTORY_KEYS, idKeys: SYNC_ID_KEYS, newestKeys: SYNC_NEWEST_KEYS});
     const visible = plan.filter(p => SYNC_LABELS[p.key] && p.kind !== 'same' && p.kind !== 'onlyLocal');
     const choices = {};
 
@@ -214,6 +218,7 @@ function openSyncDialog({incoming, incomingTimes, fileTime, device}){
     const rows = visible.map(item => {
         const label = SYNC_LABELS[item.key];
         if(item.kind === 'added') return syncRow(label, 'Findes kun i filen – hentes.');
+        if(item.newest) return syncRow(label, `Budgettet fra ${item.dates.map(d => monthLabel(monthOf(d))).join(', ')} hentes fra filen. Dine andre måneder beholdes.`);
         if(item.kind === 'history' && item.by === 'id'){
             const parts = [];
             if(item.dates.length) parts.push(`${item.dates.length} ${item.dates.length === 1 ? 'ny udgift' : 'nye udgifter'} fra filen lægges til`);

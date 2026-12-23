@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#0A0B14">
     <!-- Sidens version (sættes af npm run stamp). Den åbne side tjekker, om der er en nyere (js/update-check.js). -->
-    <meta name="app-version" content="4ef0dc03">
+    <meta name="app-version" content="c35b1f01">
     <meta name="description" content="Budget, formue, investering og lån – danske økonomiværktøjer, hvor dine tal bliver på din egen enhed.">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -39,7 +39,7 @@
     <script>document.documentElement.classList.add('booting');</script>
     <!-- Skjul beløb: sløres med det samme, før siden tegnes (se js/hide-amounts.js). -->
     <script>try{ if(localStorage.getItem('hideAmounts') || localStorage.getItem('hideAmountsOnStart') === '1') document.documentElement.classList.add('amounts-hidden'); }catch(e){}</script>
-    <link rel="stylesheet" href="styles.css?v=f62272fa">
+    <link rel="stylesheet" href="styles.css?v=10237a4b">
 </head>
 <body>
 
@@ -1082,7 +1082,7 @@
     <div class="tool-head">
         <details class="tool-about">
             <summary>Hvad gør dette værktøj?</summary>
-            <p class="tool-intro">Byg dit budget op fra bunden, eller indtast et samlet beløb og fordel det ud på kategorier for at se, hvor meget der er tilbage. Skriv dine udgifter ind, når du har dem, så viser "Denne måned", hvor meget af budgettet der er brugt i hver kategori.</p>
+            <p class="tool-intro">Byg dit budget op fra bunden, eller indtast et samlet beløb og fordel det ud på kategorier for at se, hvor meget der er tilbage. Skriv dine udgifter ind, når du har dem, så viser "Denne måned", hvor meget af budgettet der er brugt i hver kategori, og "Måned for måned", hvordan det er gået over tid.</p>
         </details>
         <div class="tool-actions">
             <button class="btn btn-secondary btn-sm" type="button" onclick="downloadBudget()">Download budget</button>
@@ -1149,6 +1149,16 @@
             <div class="spend-summary" id="spendSummary"></div>
             <button class="btn btn-primary spend-add" type="button" onclick="openExpenseDialogForMonth()">+ Tilføj udgift</button>
             <div class="spend-list" id="spendList"></div>
+        </section>
+
+        <!-- Måned for måned: forbruget i op til 12 hele måneder mod hver måneds eget budget (js/budget-months.js). -->
+        <section class="panel" id="budgetMonthsPanel" aria-labelledby="monthsTitle" hidden>
+            <div class="spend-head-text">
+                <h2 class="panel-title" id="monthsTitle">Måned for måned</h2>
+                <p class="spend-month" id="monthsRange"></p>
+            </div>
+            <select class="number-input months-select" id="monthsCategory" aria-label="Kategori i grafen" onchange="renderMonths()"></select>
+            <div id="monthsBody"></div>
         </section>
 
         <div class="panel">
@@ -2474,8 +2484,8 @@
             </details>
         </div>
     </template>
-    <script src="js/calc.js?v=b60bbe5c"></script>
-    <script src="js/sync.js?v=4ebd0542"></script>
+    <script src="js/calc.js?v=c32c0163"></script>
+    <script src="js/sync.js?v=1f3acf60"></script>
     <script src="js/shared.js?v=81edb5c2"></script>
     <script src="js/ui.js?v=aa264e1d"></script>
     <script src="js/field-help.js?v=6a83e008"></script>
@@ -2502,13 +2512,14 @@
     <script src="js/app-lock.js?v=83667aad"></script>
     <script src="js/feedback.js?v=1b47a367"></script>
     <script src="js/update-check.js?v=fd5ae5be"></script>
-    <script src="js/whats-new.js?v=4cc84795"></script>
+    <script src="js/whats-new.js?v=63d78289"></script>
     <script src="js/pwa.js?v=bb6e0a7a"></script>
     <script src="js/report.js?v=d2fb079b"></script>
     <script src="js/overview-cards.js?v=f0969602"></script>
     <script src="js/overview.js?v=80126389"></script>
-    <script src="js/budget.js?v=99eb0df0"></script>
-    <script src="js/expenses.js?v=8fe4119b"></script>
+    <script src="js/budget.js?v=9bdab244"></script>
+    <script src="js/budget-months.js?v=d43e5df1"></script>
+    <script src="js/expenses.js?v=6eebd146"></script>
     <script src="js/net-worth.js?v=0d0897fb"></script>
     <script src="js/month-overview.js?v=c94ed5c1"></script>
     <script src="js/monthly-status.js?v=5b8c228e"></script>

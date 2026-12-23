@@ -384,7 +384,8 @@ test('budget: en kategori viser sit snit pr. måned - hele måneder, hvor der er
     const dialog = page.getByRole('dialog', { name: 'Transport · december' });
     // Oktober og november: (600 + 515 + 600 + 455) / 2. August og september har kun rejsekortet og tæller ikke,
     // og december er ikke omme.
-    await expect(dialog.locator('.cat-avg')).toHaveText('Snit pr. måned1.085 kr.Snit af 2 måneder (oktober–november), faste udgifter med. December kommer med, når den er omme.');
+    await expect(dialog.locator('.cat-avg > strong')).toHaveText('1.085 kr.');
+    await expect(dialog.locator('.cat-avg-sub')).toHaveText('Snit af 2 måneder, faste udgifter med. December kommer med, når den er omme.');
     await expect(dialog.locator('.expense-item')).toHaveText([/Shell\s*420 kr\./, /Rejsekort\s*Fast\s*600 kr\./]);
 });
 
@@ -532,6 +533,297 @@ test('budget: står appen åben ind i en ny måned, følger Denne måned med @mo
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await expect(page.locator('#spendTitle')).toHaveText('Denne måned');
     await expect(page.locator('#spendMonth')).toHaveText('December 2026');
+});
+
+/** Budget med to kategorier og en udgift i december 2026; uret står på en dag i december. */
+async function budgetInDecember(page, extra = {}){
+    await page.clock.setFixedTime(new Date('2026-12-28T10:00:00'));
+    await page.goto('/index.html');
+    await page.evaluate(extra => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('budgetItems', JSON.stringify({catMad: [{label: 'Dagligvarer', amount: 3800, freq: 1}], catToej: [{label: 'Tøj', amount: 500, freq: 1}]}));
+        localStorage.setItem('budgetExpenses', JSON.stringify([{id: 'd1', date: '2026-12-10', cat: 'catMad', amount: 4000, note: 'Jul'}, {id: 'd2', date: '2026-12-12', cat: 'catToej', amount: 400}]));
+        Object.entries(extra).forEach(([key, value]) => localStorage.setItem(key, JSON.stringify(value)));
+    }, extra);
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+}
+
+/** Åbner appen igen på en ny dag, i Budget. */
+async function reopenBudget(page, day){
+    await page.clock.setFixedTime(new Date(day + 'T10:00:00'));
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+}
+
+/** Retter den første post i en kategori i Budget. */
+async function setBudgetPost(page, category, amount){
+    await page.evaluate(label => openCategoryDialog(getBudgetCategories().find(c => c.label === label).id), category);
+    const dialog = page.getByRole('dialog', { name: category });
+    await dialog.getByLabel('Beløb i kroner').first().fill(String(amount));
+    await dialog.getByRole('button', { name: 'Færdig' }).click();
+    await expect(dialog).toBeHidden();
+}
+
+test('budget: december måles mod decembers budget, når budgettet ændres i det nye år - også efter flere måneder @mobil', async ({ page }) => {
+    await budgetInDecember(page);
+    const panel = page.locator('#budgetSpendPanel');
+    const mad = panel.locator('.spend-row', { hasText: 'Mad & dagligvarer' });
+    await expect(mad).toContainText('200 kr. over budget');
+    await expect(panel.locator('.budget-note')).toHaveCount(0);                          // denne måned: budgettet, som det er nu
+    // En ændring i december gælder for december.
+    await setBudgetPost(page, 'Mad & dagligvarer', 3900);
+    await expect(mad).toContainText('4.000 af 3.900 kr.');
+
+    // Januar: budgettet hæves. December er uændret.
+    await reopenBudget(page, '2027-01-03');
+    await setBudgetPost(page, 'Mad & dagligvarer', 4300);
+    await page.locator('#spendPrev').click();
+    await expect(page.locator('#spendTitle')).toHaveText('December 2026');
+    await expect(mad).toContainText('4.000 af 3.900 kr.');
+    await expect(mad).toContainText('100 kr. over budget');
+    await expect(panel.locator('.spend-total-sub')).toContainText('brugt af 4.400 kr. i budgettet');
+    await expect(panel.locator('.budget-note')).toHaveText('Målt mod budgettet, som det var i december 2026.');
+    // Dialogen og en ny udgift i december regner også med decembers budget.
+    await mad.click();
+    const dialog = page.getByRole('dialog', { name: 'Mad & dagligvarer · december 2026' });
+    await expect(dialog.locator('.cat-month-head')).toHaveText('4.000 kr.af 3.900 kr.');
+    await dialog.getByRole('button', { name: '+ Tilføj udgift' }).click();
+    const add = page.getByRole('dialog', { name: 'Ny udgift' });
+    await expect(add.locator('.expense-status')).toContainText('4.000 af 3.900 kr.');
+    await add.getByLabel('Dato').fill('2027-01-03');
+    await expect(add.locator('.expense-status')).toContainText('0 af 4.300 kr.');
+    await add.getByRole('button', { name: 'Annullér' }).click();
+    await dialog.getByRole('button', { name: 'Færdig' }).click();
+
+    // Appen åbnes først igen i maj, og budgettet ændres dér: januar til april har januars budget.
+    await reopenBudget(page, '2027-05-20');
+    await setBudgetPost(page, 'Mad & dagligvarer', 5000);
+    expect(await page.evaluate(() => ['2026-12', '2027-01', '2027-04', '2027-05'].map(m => budgetInMonth(loadBudgetHistory(), m).budget.catMad))).toEqual([3900, 4300, 4300, 5000]);
+    expect(await page.evaluate(() => loadBudgetHistory().map(h => h.date))).toEqual(['2026-12-01', '2027-01-01', '2027-05-01']);
+});
+
+test('budget: står appen åben hen over nytår, gælder en ændring i januar kun fra januar @mobil', async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-31T23:50:00') });
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('budgetItems', JSON.stringify({catMad: [{label: 'Dagligvarer', amount: 3800, freq: 1}]}));
+        localStorage.setItem('budgetExpenses', JSON.stringify([{id: 'd1', date: '2026-12-10', cat: 'catMad', amount: 3700}]));
+    });
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    await page.clock.runFor('15:00');
+    // Budgettet sænkes uden at siden er genindlæst eller har været skjult.
+    await setBudgetPost(page, 'Mad & dagligvarer', 3000);
+    await expect(page.locator('#spendMonth')).toHaveText('Januar 2027');
+    await page.locator('#spendPrev').click();
+    await expect(page.locator('#budgetSpendPanel .spend-row')).toContainText('3.700 af 3.800 kr.');
+    await expect(page.locator('#budgetMonthsPanel .months-sub')).toHaveText('i snit pr. måned · over budget i 0 af 1 måned');
+});
+
+test('budget: Måned for måned viser hver måned mod sit eget budget, en kategori over tid og skjuler beløbene @mobil', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2027-02-10T10:00:00'));
+    await page.goto('/index.html');
+    await page.evaluate(() => {
+        localStorage.setItem('hasSeenIntroBanner', 'true');
+        localStorage.setItem('budgetItems', JSON.stringify({
+            catBolig: [{label: 'Husleje', amount: 8000, freq: 1, id: 'p-leje', fixed: true, fixedFrom: '2026-10'}],
+            catMad: [{label: 'Dagligvarer', amount: 4200, freq: 1}]
+        }));
+        localStorage.setItem('budgetHistory', JSON.stringify([
+            {date: '2026-12-01', budget: {catBolig: 8000, catMad: 3800}, at: 1}, {date: '2027-01-01', budget: {catBolig: 8000, catMad: 4200}, at: 2}]));
+        localStorage.setItem('budgetExpenses', JSON.stringify([
+            ['2026-10-05', 3500], ['2026-11-05', 4000], ['2026-12-05', 4000], ['2027-01-05', 4000], ['2027-02-03', 600]
+        ].map(([date, amount], i) => ({id: 'm' + i, date, cat: 'catMad', amount, note: 'Netto'}))));
+    });
+    await page.reload();
+    await page.evaluate(() => showSection('budget'));
+    const panel = page.locator('#budgetMonthsPanel');
+    await expect(page.locator('#monthsRange')).toHaveText('Oktober 2026 – februar 2027');
+    // Snittet er af de fire hele måneder. Februar er i gang og tæller ikke med.
+    await expect(panel.locator('.months-total')).toHaveText('11.875 kr.');
+    await expect(panel.locator('.months-sub')).toHaveText('i snit pr. måned · over budget i 2 af 4 måneder');
+    const cols = panel.locator('.months-col');
+    await expect(cols).toHaveCount(5);
+    // 4.000 kr. på mad er over decembers budget, men ikke over januars.
+    await expect(cols.nth(2)).toHaveAttribute('aria-label', 'December 2026: 12.000 kr. af 11.800 kr. · 200 kr. over');
+    await expect(cols.nth(2)).toHaveClass(/is-over/);
+    await expect(cols.nth(3)).toHaveAttribute('aria-label', 'Januar 2027: 12.000 kr. af 12.200 kr. · 200 kr. under');
+    await expect(cols.nth(4)).toHaveAttribute('aria-label', 'Februar 2027 (i gang): 8.600 kr. af 12.200 kr. · 3.600 kr. tilbage');
+    await expect(cols.nth(4)).toHaveClass(/is-current/);
+    await expect(panel.locator('.months-legend')).toContainText('Februar er i gang');
+    // Oktober og november har intet gemt budget: stiplet, og det siges.
+    await expect(panel.locator('.months-budget.is-guess')).toHaveCount(2);
+    await expect(panel.locator('.budget-note')).toHaveText('Budgettet før december 2026 er ikke gemt (stiplet). De måneder er målt mod budgettet fra december.');
+
+    // Et tryk på en måned viser dens tal, og "Se" åbner den i Denne måned.
+    await expect(panel.locator('.months-pick-name')).toHaveText('Januar 2027');
+    // Med tastaturet bliver man stående på måneden (Safari giver ikke en knap fokus ved et tryk).
+    await cols.nth(2).focus();
+    await page.keyboard.press('Enter');
+    await expect(panel.locator('.months-pick')).toContainText('af 11.800 kr. · 200 kr. over');
+    await expect(panel.locator('.months-pick svg.spend-icon')).toHaveCount(1);
+    await expect(cols.nth(2)).toBeFocused();
+    await panel.getByRole('button', { name: 'Se december' }).click();
+    await expect(page.locator('#spendTitle')).toHaveText('December 2026');
+    await expect(page.locator('#budgetSpendPanel')).toBeInViewport();
+
+    // Én kategori i grafen.
+    await panel.getByLabel('Kategori i grafen').selectOption({ label: 'Mad & dagligvarer' });
+    await expect(panel.locator('.months-total')).toHaveText('3.875 kr.');
+    await expect(cols.nth(3)).toHaveAttribute('aria-label', 'Januar 2027: 4.000 kr. af 4.200 kr. · 200 kr. under');
+
+    // Og i kategoriens dialog, hvor et tryk skifter måned.
+    await page.locator('#budgetSpendPanel .spend-row', { hasText: 'Mad & dagligvarer' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog.locator('.dialog-title')).toHaveText('Mad & dagligvarer · december 2026');
+    await expect(dialog.locator('.cat-avg > strong')).toHaveText('3.875 kr.');
+    await dialog.getByRole('button', { name: /^Januar 2027:/ }).click();
+    await expect(dialog.locator('.dialog-title')).toHaveText('Mad & dagligvarer · januar');
+    await expect(dialog.locator('.cat-month-head')).toHaveText('4.000 kr.af 4.200 kr.');
+    await expect(dialog.locator('.months-col[aria-pressed=true]')).toBeFocused();
+    await expect(dialog.locator('.expense-item')).toHaveCount(1);
+    await dialog.getByRole('button', { name: 'Færdig' }).click();
+
+    // Skjul beløb: beløbene sløres, søjlerne og månederne kan stadig ses.
+    await page.evaluate(() => setAmountsHidden(true));
+    await expect(panel.locator('.months-total')).toHaveClass(/has-amount/);
+    await expect(panel.locator('.months-pick strong')).toHaveClass(/has-amount/);
+    await expect(panel.locator('.months-pick-sub .has-amount')).toHaveCount(1);
+    await cols.nth(0).click();
+    await expect(panel.locator('.months-pick strong')).toHaveClass(/has-amount/);
+    await expect(panel.locator('.months-label.has-amount, .months-label .has-amount')).toHaveCount(0);
+    // Siden kan ikke rulles sidelæns.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('budget: måneder fra før budgettet blev gemt måles mod det ældste gemte, og grafen venter på den første hele måned', async ({ page }) => {
+    await budgetInDecember(page, {budgetExpenses: [{id: 'd2', date: '2026-12-12', cat: 'catToej', amount: 400}]});
+    const months = page.locator('#budgetMonthsPanel');
+    await expect(months).toContainText('Grafen kommer, når december er omme.');
+    await expect(months.locator('.months-col')).toHaveCount(0);
+    await expect(months.getByLabel('Kategori i grafen')).toBeHidden();
+
+    // En udgift i november: måneden er fra før, og det siges under tallene - også når budgettet ændres i januar.
+    await page.evaluate(() => { saveExpenses(loadExpenses().concat([{id: 'n1', date: '2026-11-12', cat: 'catMad', amount: 3700}])); renderSpending(); });
+    await reopenBudget(page, '2027-01-03');
+    await setBudgetPost(page, 'Mad & dagligvarer', 3000);
+    await page.evaluate(() => showSpendMonth('2026-11'));
+    const panel = page.locator('#budgetSpendPanel');
+    await expect(panel.locator('.spend-row')).toContainText('3.700 af 3.800 kr.');
+    await expect(panel.locator('.budget-note')).toHaveText('Budgettet for november er ikke gemt. Måneden er målt mod budgettet fra december 2026.');
+    await expect(months.locator('.months-col')).toHaveCount(3);
+
+    // Uden udgifter er kortet helt væk.
+    await page.evaluate(() => { saveExpenses([]); renderSpending(); });
+    await expect(months).toBeHidden();
+});
+
+test('budget: slettes en egen kategori, står den stadig i de gamle måneder med sit budget - med fortryd @mobil', async ({ page }) => {
+    await budgetInDecember(page, {
+        budgetCustomCategories: [{id: 'custom-dyr', label: 'Kæledyr', group: 'onsker', color: '#B98D5E'}],
+        budgetItems: {catMad: [{label: 'Dagligvarer', amount: 3800, freq: 1}], 'custom-dyr': [{label: 'Foder', amount: 400, freq: 1}]},
+        budgetExpenses: [{id: 'd1', date: '2026-12-10', cat: 'catMad', amount: 3000}, {id: 'k1', date: '2026-12-11', cat: 'custom-dyr', amount: 320, note: 'Foder'}]
+    });
+    await reopenBudget(page, '2027-01-05');
+    await page.evaluate(() => { saveExpenses(loadExpenses().concat([{id: 'k2', date: '2027-01-04', cat: 'custom-dyr', amount: 90}])); renderSpending(); openCategoryDialog('custom-dyr'); });
+    await page.getByRole('dialog', { name: 'Kæledyr' }).getByRole('button', { name: 'Slet kategori' }).click();
+    const confirm = page.getByRole('dialog', { name: 'Slet "Kæledyr"?' });
+    await expect(confirm).toContainText('Kategorien og dens 1 post (400 kr. pr. måned) og 1 udgift i januar slettes. Udgifterne i tidligere måneder bliver stående.');
+    await confirm.getByRole('button', { name: 'Slet kategori' }).click();
+    const panel = page.locator('#budgetSpendPanel');
+    await expect(panel).toContainText('Ingen udgifter i januar endnu.');
+    await page.locator('.toast', { hasText: 'er slettet' }).getByRole('button', { name: 'Fortryd' }).click();
+    await expect(panel.locator('.spend-row')).toContainText('90 af 400 kr.');
+    await page.evaluate(() => openCategoryDialog('custom-dyr'));
+    await page.getByRole('dialog', { name: 'Kæledyr' }).getByRole('button', { name: 'Slet kategori' }).click();
+    await page.getByRole('dialog', { name: 'Slet "Kæledyr"?' }).getByRole('button', { name: 'Slet kategori' }).click();
+
+    // December er, som den var.
+    await page.evaluate(() => showSpendMonth('2026-12'));
+    await expect(panel.locator('.spend-total-sub')).toHaveText('brugt af 4.200 kr. i budgettet');
+    const row = panel.locator('.spend-row', { hasText: 'Kæledyr' });
+    await expect(row).toContainText('320 af 400 kr.');
+    await expect(row).toContainText('80 kr. tilbage · 80 % · slettet siden');
+    await row.click();
+    const dialog = page.getByRole('dialog', { name: 'Kæledyr · december 2026' });
+    await expect(dialog.locator('.expense-item')).toHaveCount(1);
+    await expect(dialog.getByRole('button', { name: '+ Tilføj udgift' })).toHaveCount(0);
+    await dialog.getByRole('button', { name: 'Færdig' }).click();
+    await expect(page.locator('#monthsCategory option', { hasText: 'Kæledyr (slettet)' })).toHaveCount(1);
+});
+
+test('budget: en fast udgift, der rettes fra en tidligere måned og frem, flytter også de måneders budget - med fortryd', async ({ page }) => {
+    await budgetInDecember(page, {
+        budgetItems: {catTelefoni: [{label: 'Internet', amount: 299, freq: 1, id: 'p-net', fixed: true, fixedFrom: '2026-11'}, {label: 'Mobil', amount: 149, freq: 1}]},
+        budgetHistory: [{date: '2026-11-01', budget: {catTelefoni: 448}, at: 1}]
+    });
+    await reopenBudget(page, '2027-01-05');
+    const saved = () => page.evaluate(() => ['2026-11', '2026-12', '2027-01'].map(m => budgetInMonth(loadBudgetHistory(), m).budget.catTelefoni));
+    expect(await saved()).toEqual([448, 448, 448]);
+    await page.evaluate(() => openCategoryMonthDialog('catTelefoni', '2026-12'));
+    const dialog = page.getByRole('dialog', { name: 'Telefoni og internet · december 2026' });
+    await dialog.getByRole('button', { name: /^Ret fast udgift: Internet/ }).click();
+    const edit = page.getByRole('dialog', { name: 'Internet · december 2026', exact: true });
+    await edit.getByLabel('Beløb i december 2026').fill('349');
+    await edit.getByRole('radio', { name: /og alle kommende måneder/ }).check();
+    await edit.getByRole('button', { name: 'Gem' }).click();
+    await expect(dialog.locator('.cat-month-head')).toHaveText('349 kr.af 498 kr.');
+    expect(await saved()).toEqual([448, 498, 498]);
+    await page.locator('.toast', { hasText: 'Internet er rettet' }).getByRole('button', { name: 'Fortryd' }).click();
+    await expect(dialog.locator('.cat-month-head')).toHaveText('299 kr.af 448 kr.');
+    expect(await saved()).toEqual([448, 448, 448]);
+});
+
+test('synkronisering: budgettet for hver måned flettes, den seneste ændring gælder, og en gammel fil kan stadig hentes', async ({ browser }) => {
+    const seed = (page, budget, at) => page.evaluate(([budget, at]) => {
+        localStorage.setItem('budgetItems', JSON.stringify({catMad: [{label: 'Mad', amount: budget.at(-1)[1], freq: 1}]}));
+        localStorage.setItem('budgetExpenses', JSON.stringify([{id: 'd1', date: '2026-12-10', cat: 'catMad', amount: 100}]));
+        localStorage.setItem('budgetHistory', JSON.stringify(budget.map(([date, mad], i) => ({date, budget: {catMad: mad}, at: at + i}))));
+    }, [budget, at]);
+    const open = async () => {
+        const page = await (await browser.newContext()).newPage();
+        await page.clock.setFixedTime(new Date('2027-03-10T10:00:00'));
+        await page.goto('/index.html');
+        return page;
+    };
+    // Telefonen: december er rettet senest her, og februar findes kun her.
+    const phone = await open();
+    await seed(phone, [['2026-12-01', 3900], ['2027-02-01', 4500]], 100);
+    await phone.reload();
+    await openSettings(phone, 'Data og backup');
+    const [download] = await Promise.all([phone.waitForEvent('download'), phone.getByRole('button', { name: 'Gem mine data' }).click()]);
+    const file = JSON.parse(require('fs').readFileSync(await download.path(), 'utf8'));
+    expect(file.budgetHistory.map(h => h.date)).toEqual(['2026-12-01', '2027-02-01']);
+
+    // Computeren har en ældre december og sin egen januar.
+    const pc = await open();
+    await seed(pc, [['2026-12-01', 3800], ['2027-01-01', 4000]], 50);
+    await pc.reload();
+    await pc.locator('#settingsBtn').click();
+    const load = async data => {
+        await pc.locator('#allDataUpload').setInputFiles({name: 'data.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data))});
+        return pc.getByRole('dialog', { name: 'Hent data fra fil' });
+    };
+    const mad = () => pc.evaluate(() => loadBudgetHistory().map(h => [h.date, h.budget.catMad]));
+    const dialog = await load(file);
+    await expect(dialog.locator('.sync-row', { hasText: 'Budgettet måned for måned' })).toContainText('Budgettet fra december 2026, februar 2027 hentes fra filen.');
+    await dialog.getByLabel('Brug – Budgetposter').selectOption('incoming');
+    await dialog.getByRole('button', { name: 'Hent og flet' }).click();
+    await expect(pc.locator('.toast')).toContainText('hentet og flettet');
+    expect(await mad()).toEqual([['2026-12-01', 3900], ['2027-01-01', 4000], ['2027-02-01', 4500]]);
+
+    // En backupfil fra før budgettet blev gemt pr. måned: de gemte måneder står, og det gamle budget gælder fra nu.
+    const old = {...file, exportedAt: file.exportedAt + 1000, budgetItems: {catMad: [{label: 'Mad', amount: 3000, freq: 1}]}};
+    delete old.budgetHistory;
+    await pc.locator('#settingsBtn').click();
+    const again = await load(old);
+    await expect(again).not.toContainText('Budgettet måned for måned');
+    await again.getByLabel('Brug – Budgetposter').selectOption('incoming');
+    await again.getByRole('button', { name: 'Hent og flet' }).click();
+    await pc.waitForFunction(() => typeof loadBudgetHistory === 'function' && loadBudgetHistory().length === 4);   // siden genindlæses
+    expect(await mad()).toEqual([['2026-12-01', 3900], ['2027-01-01', 4000], ['2027-02-01', 4500], ['2027-03-01', 3000]]);
 });
 
 test('månedsstatus gemmer i begge trackere og advarer, før en dato overskrives', async ({ page }) => {
